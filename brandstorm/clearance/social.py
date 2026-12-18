@@ -114,8 +114,9 @@ def check_display_name(display_name: str) -> dict:
     }
 
 
-def check_social(compact_name: str, display_name: str | None = None) -> dict:
-    handles = handle_variants(compact_name)
+def check_social(compact_name: str, display_name: str | None = None,
+                 handles: list[str] | None = None) -> dict:
+    handles = handles or handle_variants(compact_name)
     platforms: dict[str, dict[str, str]] = {}
     for platform, template in _LIVE_STATUS_PLATFORMS.items():
         platforms[platform] = {

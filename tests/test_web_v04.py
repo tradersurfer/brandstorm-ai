@@ -1,0 +1,153 @@
+"""v0.4 web: single-name check, all-class USPTO, open-data state lookups. No network."""
+
+import json
+import unittest
+from unittest import mock
+
+from brandstorm import check
+from brandstorm.clearance import state, state_open, uspto
+
+
+class QueryVariants(unittest.TestCase):
+    def test_camel_case_split(self):
+        self.assertEqual(uspto.query_variants("myCEO"), ["myCEO", "my CEO"])
+
+    def test_spaced_gets_squashed(self):
+        self.assertEqual(uspto.query_variants("My CEO"), ["My CEO", "MyCEO"])
+
+    def test_class_codes(self):
+        self.assertEqual(uspto._class_codes(["IC 041", "35"]), ["041", "035"])
+        self.assertEqual(uspto._class_codes("041"), ["041"])
+        self.assertEqual(uspto._class_codes(None), [])
+
+
+class UsptoAll(unittest.TestCase):
+    def _fake(self, hits):
+        def fake_search(word, nice_class, size=10, alive_only=True, all_words=False):
+            self.assertIsNone(nice_class)  # all-class search
+            self.assertTrue(all_words)
+            rows = [dict(h) for h in hits if h["alive"] or not alive_only]
+            return rows, "ok"
+        return fake_search
+
+    def test_exact_in_target_flagged(self):
+        hits = [{"wordmark": "MYCEO", "serial": "86493100", "status": "Registered",
+                 "alive": True, "classes": ["041"], "kind": "prefix"}]
+        with mock.patch.object(uspto, "search_marks", self._fake(hits)):
+            r = uspto.check_uspto_all("myCEO", ["041"])
+        self.assertEqual(r["status"], "ok")
+        self.assertEqual(len(r["matches"]), 1)  # merged across both spellings
+        m = r["matches"][0]
+        self.assertEqual(m["kind"], "exact")
+        self.assertTrue(m["in_target"])
+        self.assertTrue(r["exact_live_in_target"])
+
+    def test_blocked_is_unknown_not_clear(self):
+        with mock.patch.object(uspto, "search_marks", lambda *a, **k: ([], "unknown")):
+            r = uspto.check_uspto_all("myCEO", ["041"])
+        self.assertEqual(r["status"], "unknown")
+        self.assertEqual(r["matches"], [])
+
+
+    def test_cancelled_mark_is_history_not_conflict(self):
+        hits = [{"wordmark": "MYCEO", "serial": "86493100", "status": "CANCELLED - SECTION 8",
+                 "alive": False, "classes": ["IC 041"], "kind": "exact"}]
+        with mock.patch.object(uspto, "search_marks", self._fake(hits)):
+            r = uspto.check_uspto_all("myCEO", ["041"])
+        self.assertEqual(r["matches"], [])
+        self.assertEqual(len(r["history"]), 1)
+        self.assertEqual(r["history"][0]["class_codes"], ["041"])
+        level, reasons = check.verdict({"name": "myCEO", "uspto": r, "domain": {"tlds": {"com": "available"}},
+                                        "state": {"states": {}}})
+        self.assertEqual(level, "clear")
+        self.assertIn("no longer live", reasons[0])
+
+
+class OpenData(unittest.TestCase):
+    def test_norm_drops_entity_words(self):
+        self.assertEqual(state_open.norm_entity("MyCEO, LLC"), "myceo")
+        self.assertEqual(state_open.norm_entity("The My CEO Company Inc."), "my ceo")
+
+    def test_exact_and_similar(self):
+        rows = [{"current_entity_name": "MY CEO LLC", "dos_id": "1"},
+                {"current_entity_name": "MYCEO HOLDINGS INC"}]
+        out = state_open.classify_rows("myCEO", rows)
+        self.assertTrue(out["exact"])
+        self.assertEqual(out["evidence"][0]["entity"], "MY CEO LLC")
+
+    def test_http_error_is_unknown(self):
+        with mock.patch.object(state_open, "http_get", lambda *a, **k: (503, b"", "")):
+            out = state_open.check_open_data("myCEO", "NY")
+        self.assertEqual(out["status"], "unknown")
+        self.assertIsNone(out["found"])
+
+    def test_live_no_match(self):
+        body = json.dumps([{"entityname": "Something Else LLC"}]).encode()
+        with mock.patch.object(state_open, "http_get", lambda *a, **k: (200, body, "")):
+            out = state_open.check_open_data("myCEO", "CO")
+        self.assertEqual(out["status"], "live")
+        self.assertFalse(out["found"])
+
+    def test_query_url_uses_full_text(self):
+        url = state_open.build_url("NY", "my CEO")
+        self.assertTrue(url.startswith("https://data.ny.gov/resource/n9v6-gdp6.json?"))
+        self.assertIn("%24q=my+CEO", url)
+
+    def test_state_tier_uses_open_data_only_when_asked(self):
+        with mock.patch.object(state_open, "check_open_data",
+                               lambda n, c: {"status": "live", "found": False, "exact": False,
+                                             "evidence": None, "method": "open-data",
+                                             "reason": "x", "source": "NY open data"}):
+            on = state.check_state("myCEO", ["NY", "DC"], open_data=True)
+        self.assertEqual(on["states"]["NY"]["check"], "live")
+        self.assertEqual(on["states"]["DC"]["check"], "manual")
+        off = state.check_state("myCEO", ["NY"])
+        self.assertEqual(off["states"]["NY"]["check"], "manual")
+
+
+class Verdict(unittest.TestCase):
+    def base(self, matches, targets):
+        return {"name": "myCEO", "uspto": {"status": "ok", "matches": matches, "target_classes": targets},
+                "domain": {"tlds": {"com": "available"}}, "state": {"states": {}}}
+
+    def test_conflict_in_target(self):
+        m = [{"wordmark": "MYCEO", "serial": "1", "kind": "exact", "alive": True,
+              "in_target": True, "class_codes": ["041"]}]
+        level, _ = check.verdict(self.base(m, ["041"]))
+        self.assertEqual(level, "conflict")
+
+    def test_other_class_is_caution(self):
+        m = [{"wordmark": "MYCEO", "serial": "1", "kind": "exact", "alive": True,
+              "in_target": False, "class_codes": ["041"]}]
+        level, reasons = check.verdict(self.base(m, ["009"]))
+        self.assertEqual(level, "caution")
+        self.assertIn("overlap", reasons[0])
+
+    def test_unknown_uspto_never_clear(self):
+        r = self.base([], ["041"])
+        r["uspto"]["status"] = "unknown"
+        self.assertEqual(check.verdict(r)[0], "caution")
+
+    def test_disclaimer_present(self):
+        self.assertIn("not legal advice", check.DISCLAIMER)
+
+
+if __name__ == "__main__":
+    unittest.main()
+
+
+class RateLimit(unittest.TestCase):
+    def test_eleventh_request_in_a_minute_is_refused(self):
+        import importlib, sys, os
+        sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+        common = importlib.import_module("api._common")
+        common._hits.clear()
+
+        class H:
+            headers = {"x-forwarded-for": "203.0.113.9, 10.0.0.1"}
+
+        results = [common.rate_limited(H()) for _ in range(11)]
+        self.assertEqual(results[:10], [False] * 10)
+        self.assertTrue(results[10])
+        H.headers = {"x-forwarded-for": "203.0.113.10"}
+        self.assertFalse(common.rate_limited(H()))

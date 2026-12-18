@@ -209,24 +209,30 @@ def _verify_matches_tsdr(matches: list[dict]) -> tuple[list[dict], str | None]:
     return verified, None
 
 
-def search_marks(wordmark: str, nice_class: str, size: int = 10) -> tuple[list[dict], str]:
+def search_marks(wordmark: str, nice_class: str | None, size: int = 10,
+                 alive_only: bool = True, all_words: bool = False) -> tuple[list[dict], str]:
     """Search live marks for a wordmark in a Nice class.
+
+    ``nice_class=None`` searches live marks in EVERY class (v0.4 name
+    check); each match still carries its own ``classes`` so callers can
+    flag the ones in the classes the user cares about.
 
     Returns (matches, status) where status is 'ok' | 'unknown'.
     Each match: {wordmark, serial, status, alive, classes, kind}.
     Keyed matches also carry tsdr_verified=True and tsdr_status.
     """
     base = _discover_base()
+    # all_words: every word must appear ("my ceo" won't pull in every
+    # mark containing "my"). v0.3 storm runs keep the original match.
+    match = ({"wordmark": {"query": wordmark, "operator": "and"}} if all_words
+             else {"wordmark": wordmark})
+    must: list[dict] = [{"match": match}]
+    if nice_class:
+        must.append({"term": {"internationalClass": nice_class}})
+    if alive_only:
+        must.append({"term": {"alive": True}})
     body = {
-        "query": {
-            "bool": {
-                "must": [
-                    {"match": {"wordmark": wordmark}},
-                    {"term": {"internationalClass": nice_class}},
-                    {"term": {"alive": True}},
-                ]
-            }
-        },
+        "query": {"bool": {"must": must}},
         "size": size,
     }
     status, data, err = http_post_json(base + _SEARCH_PATH, body, timeout=20.0)
@@ -303,4 +309,103 @@ def check_uspto(name: str, nice_class: str = "025") -> dict:
     }
     if _LAST_ERROR is not None:
         result["error"] = _LAST_ERROR
+    return result
+
+
+def _class_codes(classes) -> list[str]:
+    """Normalize a hit's class field ("041", "IC 041", 41, [..]) to 3-digit codes."""
+    if classes is None:
+        return []
+    items = classes if isinstance(classes, (list, tuple)) else [classes]
+    out: list[str] = []
+    for item in items:
+        for digits in re.findall(r"\d{1,3}", str(item)):
+            code = digits.zfill(3)
+            if code not in out:
+                out.append(code)
+    return out
+
+
+def query_variants(name: str) -> list[str]:
+    """Spellings to search for one name: as typed, camelCase split, and
+    squashed. 'myCEO' -> ['myCEO', 'my CEO']; 'My CEO' -> ['My CEO', 'MyCEO']."""
+    raw = (name or "").strip()
+    out = [raw]
+    split = re.sub(r"(?<=[a-z0-9])(?=[A-Z])", " ", raw)
+    if split != raw:
+        out.append(split)
+    squashed = re.sub(r"\s+", "", raw)
+    if squashed != raw and squashed not in out:
+        out.append(squashed)
+    return [v for v in out if v]
+
+
+def check_uspto_all(name: str, target_classes: list[str] | None = None, size: int = 25) -> dict:
+    """v0.4 single-name check: live marks in ALL classes, with the user's
+    target classes flagged. Searches every spelling from query_variants
+    and merges hits by serial. Matching is local (exact/prefix/phonetic)
+    against every variant, so 'MYCEO' is exact for 'myCEO' and 'My CEO'.
+
+    A blocked or failed search makes the tier "unknown" — never a clear.
+    """
+    targets = [c.zfill(3) for c in (target_classes or []) if str(c).strip()]
+    merged: dict[str, dict] = {}
+    status = "ok"
+    error: str | None = None
+    history: dict[str, dict] = {}
+    for variant in query_variants(name):
+        matches, st = search_marks(variant, None, size=size, all_words=True)
+        if st != "ok":
+            status, error = "unknown", _LAST_ERROR
+            break
+        for m in matches:
+            key = str(m.get("serial") or m.get("wordmark"))
+            best = m
+            # Re-classify against every variant; keep the strongest kind.
+            rank = {"exact": 0, "prefix": 1, "phonetic": 2}
+            for v in query_variants(name):
+                k = _classify_hit(m.get("wordmark") or "", v)
+                if k and rank[k] < rank.get(best.get("kind"), 9):
+                    best = dict(best, kind=k)
+            prev = merged.get(key)
+            if prev is None or rank.get(best["kind"], 9) < rank.get(prev["kind"], 9):
+                merged[key] = best
+        # History: dead marks with this exact name (cancelled, abandoned,
+        # expired). They don't block a name, but they tell the story — a
+        # cancelled registration is often why a name looks taken elsewhere.
+        dead, dst = search_marks(variant, None, size=10, alive_only=False, all_words=True)
+        if dst == "ok":
+            for m in dead:
+                if m.get("alive"):
+                    continue
+                if any(_classify_hit(m.get("wordmark") or "", v) == "exact" for v in query_variants(name)):
+                    history[str(m.get("serial") or m.get("wordmark"))] = dict(
+                        m, kind="exact", class_codes=_class_codes(m.get("classes")))
+    matches = []
+    for m in merged.values():
+        codes = _class_codes(m.get("classes"))
+        m = dict(m, class_codes=codes,
+                 in_target=bool(targets) and any(c in targets for c in codes))
+        matches.append(m)
+    order = {"exact": 0, "prefix": 1, "phonetic": 2}
+    matches.sort(key=lambda m: (not m["in_target"], order.get(m["kind"], 9), str(m.get("wordmark"))))
+    result = {
+        "tier": 2,
+        "name": "USPTO Trademark Search",
+        "live": status == "ok",
+        "method": "tsdr" if uspto_key_present() else "companion",
+        "method_detail": (
+            "tmsearch.uspto.gov companion API (undocumented, no key); live marks in "
+            "every class, spellings searched: " + ", ".join(query_variants(name))
+        ),
+        "nice_class": ",".join(targets) if targets else "all",
+        "target_classes": targets,
+        "status": status,
+        "matches": matches if status == "ok" else [],
+        "exact_live": any(m["kind"] == "exact" and m["alive"] for m in matches),
+        "exact_live_in_target": any(m["kind"] == "exact" and m["alive"] and m["in_target"] for m in matches),
+        "history": list(history.values()) if status == "ok" else [],
+    }
+    if error:
+        result["error"] = error
     return result

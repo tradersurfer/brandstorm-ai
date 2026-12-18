@@ -134,3 +134,20 @@ class Verdict(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class RateLimit(unittest.TestCase):
+    def test_eleventh_request_in_a_minute_is_refused(self):
+        import importlib, sys, os
+        sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+        common = importlib.import_module("api._common")
+        common._hits.clear()
+
+        class H:
+            headers = {"x-forwarded-for": "203.0.113.9, 10.0.0.1"}
+
+        results = [common.rate_limited(H()) for _ in range(11)]
+        self.assertEqual(results[:10], [False] * 10)
+        self.assertTrue(results[10])
+        H.headers = {"x-forwarded-for": "203.0.113.10"}
+        self.assertFalse(common.rate_limited(H()))

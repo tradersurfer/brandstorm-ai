@@ -10,9 +10,9 @@ serverless time limit. State checks here are manual links only; use
 from http.server import BaseHTTPRequestHandler
 
 try:
-    from api._common import as_list, read_json, send_json
+    from api._common import as_list, rate_limited, read_json, send_json
 except ImportError:
-    from _common import as_list, read_json, send_json
+    from _common import as_list, rate_limited, read_json, send_json
 
 MAX_NAMES = 24
 
@@ -22,6 +22,8 @@ class handler(BaseHTTPRequestHandler):
         pass
 
     def do_POST(self):
+        if rate_limited(self, limit=3):
+            return send_json(self, {"error": "Too many checks in a minute. Wait a moment and try again."}, 429)
         try:
             body = read_json(self)
         except Exception as e:

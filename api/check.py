@@ -7,9 +7,9 @@ Body: {"name": "myCEO", "classes": ["041","035"], "states": ["DC","NC"],
 from http.server import BaseHTTPRequestHandler
 
 try:
-    from api._common import as_list, read_json, send_json
+    from api._common import as_list, rate_limited, read_json, send_json
 except ImportError:  # Vercel may load the file as a top-level module
-    from _common import as_list, read_json, send_json
+    from _common import as_list, rate_limited, read_json, send_json
 
 
 class handler(BaseHTTPRequestHandler):
@@ -20,6 +20,8 @@ class handler(BaseHTTPRequestHandler):
         send_json(self, {"error": "POST a JSON body: {\"name\": \"...\"}"}, 405)
 
     def do_POST(self):
+        if rate_limited(self):
+            return send_json(self, {"error": "Too many checks in a minute. Wait a moment and try again."}, 429)
         try:
             body = read_json(self)
         except Exception as e:

@@ -41,6 +41,8 @@ and Hermes plugin; nothing is forked.
 1. Vercel project `brandstorm`, domain `brandstorm.jecigroup.co`.
 2. jecigroup.co DNS is at Namecheap: a CNAME `brandstorm` points to
    the target Vercel shows for the domain.
-3. Vercel firewall rate-limit rule on `/api/*` per IP, so one visitor
-   can't hammer USPTO or the state portals through BrandStorm.
+3. Rate limit: `api/_common.py` allows 10 checks and 3 storms a minute
+   per IP on each serverless instance. A Vercel firewall rule on
+   `/api/*` is the stronger layer; the API refused to create one from
+   here (permission), so it can be added in the Vercel dashboard.
 4. The myCEO self-test endpoint used during the build was removed.

@@ -23,7 +23,38 @@ class handler(BaseHTTPRequestHandler):
 
     def do_GET(self):
         from brandstorm.check import check_name
+        if "diag" in (self.path or ""):
+            return send_json(self, _diag())
         try:
             send_json(self, check_name(NAME, classes=CLASSES, states=STATES))
         except Exception as e:
             send_json(self, {"error": f"{type(e).__name__}: {e}"}, 500)
+
+
+def _diag() -> dict:
+    """Raw companion-API answers for the fixed test name (no alive filter)."""
+    from brandstorm.clearance import http_post_json
+    from brandstorm.clearance.uspto import _SEARCH_PATH, _discover_base
+    base = _discover_base()
+    out = {"base": base, "queries": {}}
+    bodies = {
+        "match_myceo": {"query": {"match": {"wordmark": "myceo"}}, "size": 5},
+        "match_my_ceo": {"query": {"match": {"wordmark": "my ceo"}}, "size": 5},
+        "serial": {"query": {"term": {"id": "86493100"}}, "size": 2},
+    }
+    for key, body in bodies.items():
+        status, data, err = http_post_json(base + _SEARCH_PATH, body, timeout=20.0)
+        hits = ((data or {}).get("hits") or {})
+        out["queries"][key] = {
+            "status": status, "error": err,
+            "total": hits.get("totalValue"),
+            "top_keys": sorted((data or {}).keys())[:10],
+            "hits": [
+                {k: (h.get("source") or {}).get(k) for k in
+                 ("wordmark", "serialNumber", "id", "alive", "statusDescription",
+                  "internationalClass", "registrationNumber")}
+                | {"source_keys": sorted((h.get("source") or {}).keys())[:40]}
+                for h in (hits.get("hits") or [])[:5]
+            ],
+        }
+    return out

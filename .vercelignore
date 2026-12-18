@@ -1,0 +1,11 @@
+api/server.py
+tests/
+data/
+demo/
+plugin/
+plugin.yaml
+scripts/
+briefs/
+frontend/
+docs/
+*.md

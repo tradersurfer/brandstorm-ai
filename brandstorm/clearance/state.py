@@ -25,6 +25,7 @@ from __future__ import annotations
 
 from .registries import get_registry
 from . import state_live as _live
+from . import state_open as _open
 
 GUIDANCE = (
     "No states requested in this brief. Add a \"states\" list "
@@ -65,6 +66,9 @@ def _live_entry(code: str, outcome: dict) -> dict:
         "method": outcome.get("method") or "playwright",
         "manual_url": outcome.get("manual_url") or entry["url"],
     })
+    for extra in ("source", "query_url", "similar_count"):
+        if outcome.get(extra) is not None:
+            entry[extra] = outcome[extra]
     return entry
 
 
@@ -106,7 +110,7 @@ def _assemble(name: str, per_state: dict[str, dict], requested: bool = True) -> 
             f"({codes}) — no live adapter for these states."
         )
     elif status == "live":
-        method = f"Live Playwright check via the state portals ({codes})."
+        method = f"Live check via the state portals or open-data registries ({codes})."
     elif status == "unknown":
         method = (
             "Live check attempted but inconclusive for every state "
@@ -127,7 +131,8 @@ def _assemble(name: str, per_state: dict[str, dict], requested: bool = True) -> 
     }
 
 
-def check_state(name: str, states: list[str] | None = None, live: bool = False) -> dict:
+def check_state(name: str, states: list[str] | None = None, live: bool = False,
+                open_data: bool = False) -> dict:
     """Return state-filing outcomes for the requested states.
 
     states=None/[] -> {"status": "not_requested", ...} with guidance.
@@ -144,7 +149,16 @@ def check_state(name: str, states: list[str] | None = None, live: bool = False) 
         entry = get_registry(code)
         if not entry:
             continue  # unknown code dropped, as in v0.2
-        if live and _live.has_adapter(code):
+        if open_data and _open.has_open_data(code):
+            try:
+                outcome = _open.check_open_data(name, code)
+            except Exception as e:  # noqa: BLE001 — lookup crash is "unknown"
+                outcome = {"status": "unknown", "found": None, "exact": False,
+                           "evidence": None, "method": "open-data",
+                           "reason": f"open-data error: {e}"}
+            outcome.setdefault("manual_url", entry["url"])
+            per_state[code] = _live_entry(code, outcome)
+        elif live and _live.has_adapter(code):
             try:
                 outcome = _live.check_state_live(name, code)
             except Exception as e:  # noqa: BLE001 — adapter crash is "unknown"

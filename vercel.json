@@ -1,0 +1,15 @@
+{
+  "functions": {
+    "api/check.py": { "maxDuration": 60, "includeFiles": "{brandstorm/**,api/_common.py}" },
+    "api/storm.py": { "maxDuration": 120, "includeFiles": "{brandstorm/**,api/_common.py}" }
+  },
+  "rewrites": [
+    { "source": "/", "destination": "/web/index.html" }
+  ],
+  "headers": [
+    { "source": "/(.*)", "headers": [
+      { "key": "X-Content-Type-Options", "value": "nosniff" },
+      { "key": "Referrer-Policy", "value": "no-referrer" }
+    ] }
+  ]
+}

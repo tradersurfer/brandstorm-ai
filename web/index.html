@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>BrandStorm — check a business name fast</title>
+<meta name="description" content="Check a business or brand name against USPTO trademarks, state business registries, domains and social handles in one search. Nothing you search is stored.">
+<meta name="theme-color" content="#4b3fe0">
+<link rel="manifest" href="/web/manifest.webmanifest">
+<link rel="icon" href="/web/icon.svg" type="image/svg+xml">
+<style>
+:root{--bg:#f7f7fb;--card:#fff;--text:#14142b;--muted:#5c5c7a;--line:#e3e3ee;--accent:#4b3fe0;--accent-2:#7c6cff;
+--ok:#0f8a4b;--ok-bg:#e6f6ee;--warn:#9a6200;--warn-bg:#fff4dc;--bad:#b42318;--bad-bg:#fdeceb;--unk:#55556d;--unk-bg:#eeeef4;--r:14px}
+@media (prefers-color-scheme:dark){:root{--bg:#0e0e18;--card:#171726;--text:#ececf6;--muted:#a3a3bf;--line:#2a2a40;--accent:#8b80ff;--accent-2:#a99fff;
+--ok:#4ade80;--ok-bg:#10301f;--warn:#fbbf24;--warn-bg:#33270b;--bad:#f87171;--bad-bg:#3a1414;--unk:#b9b9cf;--unk-bg:#24243a}}
+*{box-sizing:border-box}body{margin:0;font:16px/1.5 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:var(--bg);color:var(--text)}
+header{padding:28px 18px 8px;max-width:860px;margin:auto}
+.brand{display:flex;align-items:center;gap:10px;font-weight:800;font-size:24px;letter-spacing:-.02em}
+.brand svg{width:34px;height:34px}.tag{color:var(--muted);margin:6px 0 0}
+main{max-width:860px;margin:auto;padding:8px 18px 60px}
+.tabs{display:flex;gap:6px;margin:14px 0}.tabs button{flex:1;border:1px solid var(--line);background:var(--card);color:var(--text);padding:10px;border-radius:999px;font-weight:600;cursor:pointer}
+.tabs button[aria-selected=true]{background:var(--accent);border-color:var(--accent);color:#fff}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:18px;margin:12px 0}
+label{display:block;font-weight:600;font-size:14px;margin:12px 0 6px}
+input[type=text]{width:100%;font-size:17px;padding:12px 14px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--text)}
+.big{font-size:22px!important;font-weight:700}
+.chips{display:flex;flex-wrap:wrap;gap:6px}.chip{border:1px solid var(--line);border-radius:999px;padding:6px 11px;font-size:14px;cursor:pointer;user-select:none;background:var(--bg)}
+.chip[aria-pressed=true]{background:var(--accent);color:#fff;border-color:var(--accent)}
+.hint{color:var(--muted);font-size:13px;margin-top:4px}
+.go{margin-top:16px;width:100%;padding:14px;border:0;border-radius:12px;background:linear-gradient(90deg,var(--accent),var(--accent-2));color:#fff;font-size:17px;font-weight:700;cursor:pointer}
+.go:disabled{opacity:.6;cursor:progress}
+.verdict{display:flex;gap:12px;align-items:flex-start}.pill{font-weight:800;border-radius:999px;padding:4px 12px;font-size:14px;white-space:nowrap}
+.clear{background:var(--ok-bg);color:var(--ok)}.caution{background:var(--warn-bg);color:var(--warn)}.conflict{background:var(--bad-bg);color:var(--bad)}.unknown{background:var(--unk-bg);color:var(--unk)}
+.available{background:var(--ok-bg);color:var(--ok)}.taken{background:var(--warn-bg);color:var(--warn)}.free{background:var(--ok-bg);color:var(--ok)}
+h2{font-size:18px;margin:0 0 8px}h3{font-size:15px;margin:14px 0 6px}
+table{width:100%;border-collapse:collapse;font-size:14px}td,th{padding:8px 6px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+.s{font-size:12px;font-weight:700;border-radius:6px;padding:2px 7px;display:inline-block}
+.muted{color:var(--muted)}.small{font-size:13px}a{color:var(--accent)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:8px}
+.tile{border:1px solid var(--line);border-radius:10px;padding:10px}.tile b{display:block;font-size:14px}
+.disc{font-size:13px;color:var(--muted);border-left:3px solid var(--accent);padding-left:10px}
+.spin{display:inline-block;width:16px;height:16px;border:2px solid #fff;border-right-color:transparent;border-radius:50%;animation:r .8s linear infinite;vertical-align:-3px;margin-right:8px}@keyframes r{to{transform:rotate(360deg)}}
+footer{max-width:860px;margin:auto;padding:0 18px 40px;color:var(--muted);font-size:13px}
+</style>
+</head>
+<body>
+<header>
+  <div class="brand"><svg viewBox="0 0 64 64" aria-hidden="true"><defs><linearGradient id="g" x1="0" x2="1"><stop offset="0" stop-color="#4b3fe0"/><stop offset="1" stop-color="#a99fff"/></linearGradient></defs><rect width="64" height="64" rx="16" fill="url(#g)"/><path d="M36 8 18 36h12l-4 20 20-30H34z" fill="#fff"/></svg>BrandStorm</div>
+  <p class="tag">Check a business or brand name against trademarks, state registries, domains and handles in one search. Nothing you search is stored.</p>
+</header>
+<main>
+  <div class="tabs" role="tablist">
+    <button role="tab" aria-selected="true" data-tab="check">Check a name</button>
+    <button role="tab" aria-selected="false" data-tab="storm">Storm new names</button>
+  </div>
+
+  <section id="tab-check">
+    <form class="card" id="checkForm">
+      <label for="name">Name to check</label>
+      <input id="name" class="big" type="text" placeholder="e.g. myCEO" maxlength="80" autocomplete="off" required>
+      <label>What will you sell under it? <span class="muted small">(trademark classes)</span></label>
+      <div class="chips" id="classChips"></div>
+      <div class="hint">Leave all off to see live marks in every class.</div>
+      <label for="states">States to search <span class="muted small">(where you'll register or operate)</span></label>
+      <input id="states" type="text" placeholder="e.g. DC, NC, NY" autocomplete="off">
+      <div class="hint">NY, CO, OR, CT and PA are searched live from their open-data registries. Other states get a direct link to the state's search.</div>
+      <button class="go" type="submit" id="checkBtn">Check it</button>
+    </form>
+    <div id="checkOut"></div>
+  </section>
+
+  <section id="tab-storm" hidden>
+    <form class="card" id="stormForm">
+      <label for="industry">Industry</label>
+      <input id="industry" type="text" placeholder="e.g. AI business tools">
+      <label for="anchors">Words the name should build on</label>
+      <input id="anchors" type="text" placeholder="e.g. CEO, Boss Desk" required>
+      <label for="stormClass">Trademark class</label>
+      <input id="stormClass" type="text" placeholder="e.g. 042" value="042">
+      <label for="stormStates">States <span class="muted small">(optional)</span></label>
+      <input id="stormStates" type="text" placeholder="e.g. DC">
+      <button class="go" type="submit" id="stormBtn">Storm 16 names</button>
+    </form>
+    <div id="stormOut"></div>
+  </section>
+</main>
+<footer>
+  <p>BrandStorm is part of <a href="https://jecigroup.co">JECI Group</a>. Results are information from public sources, not legal advice or a trademark clearance. Searches run on public services (USPTO, state open-data portals, DNS and social sites), so those services see the name you check; BrandStorm itself keeps no record of it.</p>
+</footer>
+<script>
+const CLASSES=[["009","Apps & software"],["035","Business & marketing"],["036","Finance & insurance"],["041","Training & education"],["042","SaaS & tech"],["025","Clothing"],["030","Coffee & food"],["043","Restaurants"],["044","Health & beauty"],["045","Legal services"],["037","Repair & cleaning"],["039","Moving & hauling"]];
+const $=s=>document.querySelector(s), esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const chips=$("#classChips");CLASSES.forEach(([c,l])=>{const b=document.createElement("span");b.className="chip";b.tabIndex=0;b.dataset.c=c;b.setAttribute("aria-pressed","false");b.textContent=`${l} · ${c}`;
+ const t=()=>b.setAttribute("aria-pressed",b.getAttribute("aria-pressed")!=="true");b.onclick=t;b.onkeydown=e=>{if(e.key===" "||e.key==="Enter"){e.preventDefault();t()}};chips.appendChild(b)});
+document.querySelectorAll(".tabs button").forEach(b=>b.onclick=()=>{document.querySelectorAll(".tabs button").forEach(x=>x.setAttribute("aria-selected",x===b));
+ $("#tab-check").hidden=b.dataset.tab!=="check";$("#tab-storm").hidden=b.dataset.tab!=="storm"});
+const list=v=>v.split(/[,;\s]+/).map(s=>s.trim()).filter(Boolean);
+async function post(url,body){const r=await fetch(url,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)});const j=await r.json().catch(()=>({error:"unreadable response"}));if(!r.ok||j.error)throw new Error(j.error||r.status);return j}
+const busy=(btn,on,label)=>{btn.disabled=on;btn.innerHTML=on?'<span class="spin"></span>Checking…':label};
+const S={available:"Likely free",taken:"In use",unknown:"No answer",free:"Likely free"};
+function pill(st){const cls={available:"available",free:"free",taken:"taken"}[st]||"unknown";return `<span class="s ${cls}">${esc(S[st]||st)}</span>`}
+
+$("#checkForm").onsubmit=async e=>{e.preventDefault();const btn=$("#checkBtn");busy(btn,true);$("#checkOut").innerHTML="";
+ try{const classes=[...document.querySelectorAll('#classChips .chip[aria-pressed=true]')].map(c=>c.dataset.c);
+  const r=await post("/api/check",{name:$("#name").value,classes,states:list($("#states").value.toUpperCase())});renderCheck(r)}
+ catch(err){$("#checkOut").innerHTML=`<div class="card"><b>That check didn't finish.</b> <span class="muted">${esc(err.message)}</span></div>`}
+ finally{busy(btn,false,"Check it")}};
+
+function renderCheck(r){const v={clear:"Looks open",caution:"Take a closer look",conflict:"Likely conflict"}[r.verdict]||r.verdict;
+ const us=r.uspto,m=us.matches||[];
+ let h=`<div class="card"><div class="verdict"><span class="pill ${esc(r.verdict)}">${esc(v)}</span><div><h2>${esc(r.name)}</h2><ul class="small">${r.reasons.map(x=>`<li>${esc(x)}</li>`).join("")}</ul></div></div><p class="disc">${esc(r.disclaimer)}</p></div>`;
+ h+=`<div class="card"><h2>Trademarks (USPTO)</h2>`;
+ if(us.status!=="ok")h+=`<p><span class="s unknown">No answer</span> <span class="small muted">${esc(us.error||"The USPTO search didn't respond.")}</span></p>`;
+ else if(!m.length)h+=`<p class="small">No live marks matched ${esc(r.name)} in ${us.target_classes.length?"your classes or any other class":"any class"}.</p>`;
+ else h+=`<table><tr><th>Mark</th><th>Match</th><th>Class</th><th>Status</th></tr>${m.map(x=>`<tr><td><b>${esc(x.wordmark)}</b><br><span class="muted small">serial ${esc(x.serial)}${x.tsdr_url?` · <a href="${esc(x.tsdr_url)}" target="_blank" rel="noopener">USPTO record</a>`:""}</span></td><td>${esc(x.kind)}</td><td>${esc((x.class_codes||[]).join(", "))}${x.in_target?' <span class="s conflict">yours</span>':""}</td><td class="small">${esc(x.status||"")}</td></tr>`).join("")}</table>`;
+ h+=`<p class="small muted">Live marks only. Spellings searched: ${esc(us.method_detail.split("searched: ")[1]||r.name)}.</p></div>`;
+ h+=`<div class="card"><h2>Domains</h2><div class="grid">${Object.entries(r.domain.tlds||{}).map(([t,s])=>`<div class="tile"><b>${esc(r.compact)}.${esc(t)}</b>${pill(s)}</div>`).join("")}</div><p class="small muted">From DNS records. "Likely free" means no site answers there yet, not that a registrar confirmed it.</p></div>`;
+ const st=r.state||{};h+=`<div class="card"><h2>State business registries</h2>`;
+ if(st.status==="not_requested")h+=`<p class="small">Add states above to search them.</p>`;
+ else h+=`<table><tr><th>State</th><th>Result</th></tr>${Object.entries(st.states||{}).map(([c,x])=>{let res;
+  if(x.check==="live")res=x.exact?`<span class="s taken">Entity found</span> ${esc(((x.evidence||[])[0]||{}).entity||"")} ${esc(((x.evidence||[])[0]||{}).status||"")}`:`<span class="s available">No match</span>${x.similar_count?` <span class="small muted">${x.similar_count} similar</span>`:""}`;
+  else if(x.check==="unknown")res=`<span class="s unknown">No answer</span> <span class="small muted">${esc(x.reason)}</span>`;else res=`<span class="small">Search it on the state site</span>`;
+  return `<tr><td><b>${esc(c)}</b><br><span class="small muted">${esc(x.source||x.portal||x.name)}</span></td><td>${res}${x.manual_url?`<br><a class="small" href="${esc(x.manual_url)}" target="_blank" rel="noopener">Open ${esc(c)} search</a>`:""}${x.check==="live"&&x.reason?`<br><span class="small muted">${esc(x.reason)}</span>`:""}</td></tr>`}).join("")}</table>`;
+ h+=`<p class="small muted">${esc(r.national_note)}</p></div>`;
+ const so=r.social||{};if(so.platforms){h+=`<div class="card"><h2>Social handles</h2><table><tr><th>Platform</th>${so.handles.map(x=>`<th>@${esc(x)}</th>`).join("")}</tr>${Object.entries(so.platforms).map(([p,hs])=>`<tr><td>${esc(p)}</td>${so.handles.map(x=>`<td>${pill(hs[x])}</td>`).join("")}</tr>`).join("")}</table><p class="small muted">Instagram and TikTok need a sign-in to check, so they show No answer.</p></div>`}
+ h+=`<p class="small muted">Checked ${esc(new Date(r.checked_at).toLocaleString())} in ${esc(r.duration_seconds)}s.</p>`;
+ $("#checkOut").innerHTML=h}
+
+$("#stormForm").onsubmit=async e=>{e.preventDefault();const btn=$("#stormBtn");busy(btn,true);$("#stormOut").innerHTML="";
+ try{const r=await post("/api/storm",{industry:$("#industry").value,anchors:$("#anchors").value.split(",").map(s=>s.trim()).filter(Boolean),class:$("#stormClass").value,states:list($("#stormStates").value.toUpperCase()),count:16});
+  const b={clean:"clear",partial:"caution",conflict:"conflict"};
+  $("#stormOut").innerHTML=`<div class="card"><h2>${r.summary.total} names · ${r.summary.clean} open · ${r.summary.partial} to review · ${r.summary.conflict} conflicts</h2><table>${r.results.map(x=>`<tr><td><b>${esc(x.name)}</b><br><span class="small muted">${esc(x.reason)}</span></td><td><span class="pill ${b[x.badge]}">${esc({clean:"Open",partial:"Review",conflict:"Conflict"}[x.badge])}</span></td></tr>`).join("")}</table><p class="disc">${esc(r.disclaimer)}</p></div>`}
+ catch(err){$("#stormOut").innerHTML=`<div class="card"><b>That storm didn't finish.</b> <span class="muted">${esc(err.message)}</span></div>`}
+ finally{busy(btn,false,"Storm 16 names")}};
+if("serviceWorker" in navigator){/* PWA install comes with the mobile step */}
+</script>
+</body>
+</html>

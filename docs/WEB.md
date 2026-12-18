@@ -36,11 +36,11 @@ and Hermes plugin; nothing is forked.
   services that answer the checks do see the name; the footer says so.
 - No registrations, purchases or filings of any kind.
 
-## Before it goes live
+## Live setup (Dec 18, 2026)
 
-1. Vercel project `brandstorm` → add domain `brandstorm.jecigroup.co`.
-2. At the registrar for jecigroup.co (Namecheap DNS), add the CNAME
-   Vercel shows (normally `cname.vercel-dns.com`).
-3. Add a rate limit (Vercel firewall rule on `/api/*`) so one visitor
-   can't hammer USPTO through us.
-4. Merge `web-v0.4` to `main`.
+1. Vercel project `brandstorm`, domain `brandstorm.jecigroup.co`.
+2. jecigroup.co DNS is at Namecheap: a CNAME `brandstorm` points to
+   the target Vercel shows for the domain.
+3. Vercel firewall rate-limit rule on `/api/*` per IP, so one visitor
+   can't hammer USPTO or the state portals through BrandStorm.
+4. The myCEO self-test endpoint used during the build was removed.

@@ -7,10 +7,6 @@
     "api/storm.py": {
       "maxDuration": 120,
       "includeFiles": "{brandstorm/**,api/_common.py}"
-    },
-    "api/selftest.py": {
-      "maxDuration": 60,
-      "includeFiles": "{brandstorm/**,api/_common.py}"
     }
   },
   "rewrites": [

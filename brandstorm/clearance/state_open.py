@@ -119,7 +119,7 @@ def classify_rows(name: str, rows: list[dict]) -> dict:
     }
 
 
-def check_open_data(name: str, code: str, timeout: float = 12.0) -> dict:
+def check_open_data(name: str, code: str, timeout: float = 20.0) -> dict:
     """One state, one name. Shape matches state_live outcomes."""
     code = code.upper()
     ds = DATASETS[code]

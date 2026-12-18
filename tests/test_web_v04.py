@@ -23,9 +23,11 @@ class QueryVariants(unittest.TestCase):
 
 class UsptoAll(unittest.TestCase):
     def _fake(self, hits):
-        def fake_search(word, nice_class, size=10):
+        def fake_search(word, nice_class, size=10, alive_only=True, all_words=False):
             self.assertIsNone(nice_class)  # all-class search
-            return [dict(h) for h in hits], "ok"
+            self.assertTrue(all_words)
+            rows = [dict(h) for h in hits if h["alive"] or not alive_only]
+            return rows, "ok"
         return fake_search
 
     def test_exact_in_target_flagged(self):
@@ -45,6 +47,20 @@ class UsptoAll(unittest.TestCase):
             r = uspto.check_uspto_all("myCEO", ["041"])
         self.assertEqual(r["status"], "unknown")
         self.assertEqual(r["matches"], [])
+
+
+    def test_cancelled_mark_is_history_not_conflict(self):
+        hits = [{"wordmark": "MYCEO", "serial": "86493100", "status": "CANCELLED - SECTION 8",
+                 "alive": False, "classes": ["IC 041"], "kind": "exact"}]
+        with mock.patch.object(uspto, "search_marks", self._fake(hits)):
+            r = uspto.check_uspto_all("myCEO", ["041"])
+        self.assertEqual(r["matches"], [])
+        self.assertEqual(len(r["history"]), 1)
+        self.assertEqual(r["history"][0]["class_codes"], ["041"])
+        level, reasons = check.verdict({"name": "myCEO", "uspto": r, "domain": {"tlds": {"com": "available"}},
+                                        "state": {"states": {}}})
+        self.assertEqual(level, "clear")
+        self.assertIn("no longer live", reasons[0])
 
 
 class OpenData(unittest.TestCase):

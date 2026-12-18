@@ -209,7 +209,8 @@ def _verify_matches_tsdr(matches: list[dict]) -> tuple[list[dict], str | None]:
     return verified, None
 
 
-def search_marks(wordmark: str, nice_class: str | None, size: int = 10) -> tuple[list[dict], str]:
+def search_marks(wordmark: str, nice_class: str | None, size: int = 10,
+                 alive_only: bool = True, all_words: bool = False) -> tuple[list[dict], str]:
     """Search live marks for a wordmark in a Nice class.
 
     ``nice_class=None`` searches live marks in EVERY class (v0.4 name
@@ -221,10 +222,15 @@ def search_marks(wordmark: str, nice_class: str | None, size: int = 10) -> tuple
     Keyed matches also carry tsdr_verified=True and tsdr_status.
     """
     base = _discover_base()
-    must: list[dict] = [{"match": {"wordmark": wordmark}}]
+    # all_words: every word must appear ("my ceo" won't pull in every
+    # mark containing "my"). v0.3 storm runs keep the original match.
+    match = ({"wordmark": {"query": wordmark, "operator": "and"}} if all_words
+             else {"wordmark": wordmark})
+    must: list[dict] = [{"match": match}]
     if nice_class:
         must.append({"term": {"internationalClass": nice_class}})
-    must.append({"term": {"alive": True}})
+    if alive_only:
+        must.append({"term": {"alive": True}})
     body = {
         "query": {"bool": {"must": must}},
         "size": size,
@@ -346,8 +352,9 @@ def check_uspto_all(name: str, target_classes: list[str] | None = None, size: in
     merged: dict[str, dict] = {}
     status = "ok"
     error: str | None = None
+    history: dict[str, dict] = {}
     for variant in query_variants(name):
-        matches, st = search_marks(variant, None, size=size)
+        matches, st = search_marks(variant, None, size=size, all_words=True)
         if st != "ok":
             status, error = "unknown", _LAST_ERROR
             break
@@ -363,6 +370,17 @@ def check_uspto_all(name: str, target_classes: list[str] | None = None, size: in
             prev = merged.get(key)
             if prev is None or rank.get(best["kind"], 9) < rank.get(prev["kind"], 9):
                 merged[key] = best
+        # History: dead marks with this exact name (cancelled, abandoned,
+        # expired). They don't block a name, but they tell the story — a
+        # cancelled registration is often why a name looks taken elsewhere.
+        dead, dst = search_marks(variant, None, size=10, alive_only=False, all_words=True)
+        if dst == "ok":
+            for m in dead:
+                if m.get("alive"):
+                    continue
+                if any(_classify_hit(m.get("wordmark") or "", v) == "exact" for v in query_variants(name)):
+                    history[str(m.get("serial") or m.get("wordmark"))] = dict(
+                        m, kind="exact", class_codes=_class_codes(m.get("classes")))
     matches = []
     for m in merged.values():
         codes = _class_codes(m.get("classes"))
@@ -386,6 +404,7 @@ def check_uspto_all(name: str, target_classes: list[str] | None = None, size: in
         "matches": matches if status == "ok" else [],
         "exact_live": any(m["kind"] == "exact" and m["alive"] for m in matches),
         "exact_live_in_target": any(m["kind"] == "exact" and m["alive"] and m["in_target"] for m in matches),
+        "history": list(history.values()) if status == "ok" else [],
     }
     if error:
         result["error"] = error

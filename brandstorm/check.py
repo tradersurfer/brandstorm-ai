@@ -107,6 +107,10 @@ def verdict(result: dict) -> tuple[str, list[str]]:
             bump(CAUTION)
             ent = (entry.get("evidence") or [{}])[0].get("entity") or result["name"]
             reasons.append(f"{code} registry has an entity named {ent}.")
+    for m in (us.get("history") or [])[:2]:
+        reasons.append(f"Past mark {m['wordmark']} (serial {m['serial']}, class "
+                       f"{', '.join(m.get('class_codes') or []) or '?'}) is no longer live: "
+                       f"{(m.get('status') or 'dead').lower()}.")
     if not reasons:
         reasons.append("Nothing found in the checks that answered.")
     return level, reasons
@@ -135,7 +139,7 @@ def check_name(name: str, classes: list[str] | None = None, states: list[str] | 
             "state": f_st.result(),
             "social": f_so.result() if f_so else {"status": "skipped"},
         }
-    for m in result["uspto"].get("matches") or []:
+    for m in (result["uspto"].get("matches") or []) + (result["uspto"].get("history") or []):
         m["tsdr_url"] = tsdr_link(m.get("serial"))
     level, reasons = verdict(result)
     ended = _dt.datetime.now(_dt.timezone.utc)

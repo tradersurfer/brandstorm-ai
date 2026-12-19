@@ -151,3 +151,28 @@ class RateLimit(unittest.TestCase):
         self.assertTrue(results[10])
         H.headers = {"x-forwarded-for": "203.0.113.10"}
         self.assertFalse(common.rate_limited(H()))
+
+
+class TestPublicLanding(unittest.TestCase):
+    """The public site (web/index.html) wires the hero form to /api/check
+    and never claims more live tiers than the engine has."""
+
+    def setUp(self):
+        import os
+        root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+        with open(os.path.join(root, "web", "index.html")) as f:
+            self.html = f.read()
+
+    def test_form_posts_to_check_endpoint(self):
+        self.assertIn("fetch('/api/check'", self.html)
+        self.assertNotIn("/api/run", self.html)
+
+    def test_no_five_live_tier_claim(self):
+        self.assertIn("<strong>04</strong><span>Live data tiers", self.html)
+        self.assertNotIn("five-tier", self.html)
+
+    def test_unbuilt_features_labelled_and_no_checkout(self):
+        self.assertGreaterEqual(self.html.count("at launch"), 3)
+        self.assertIn("Illustrative sample, not a real check", self.html)
+        self.assertIn('href="https://jecigroup.co"', self.html)
+        self.assertNotIn("checkout.", self.html)

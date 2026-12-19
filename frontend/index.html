@@ -1,352 +1,53 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>BrandStorm AI — Clearance Dashboard</title>
-<script>
-  /* Theme before first paint: Light / Dark / System, LIGHT default.
-     Choice persists in localStorage under 'brandstorm-theme'. */
-  (function () {
-    try {
-      var choice = localStorage.getItem('brandstorm-theme') || 'light';
-      if (choice !== 'light' && choice !== 'dark' && choice !== 'system') choice = 'light';
-      var effective = choice === 'system'
-        ? (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light')
-        : choice;
-      document.documentElement.setAttribute('data-theme', effective);
-      document.documentElement.setAttribute('data-theme-choice', choice);
-    } catch (e) {
-      document.documentElement.setAttribute('data-theme', 'light');
-      document.documentElement.setAttribute('data-theme-choice', 'light');
-    }
-  })();
-</script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#f1f0eb">
+<title>BrandStorm — Check before you commit.</title>
 <style>
-  /* Theme variables. Dark is the original v0.2 palette, unchanged.
-     Light is white / very-light-gray with dark text, same gold accent. */
-  :root, [data-theme="light"] {
-    --bg: #f7f7f8; --text: #1a1a1e; --muted: #5f5f6b;
-    --panel: #ffffff; --panel-2: #f0f0f2; --border: #e0e0e5; --border-soft: #ececf0;
-    --input-bg: #ffffff; --input-border: #d4d4da; --input-text: #1a1a1e;
-    --btn-bg: #ffffff; --btn-text: #33333a;
-    --chip-bg: #ececf0; --chip-text: #33333a;
-    --ok-bg: #dcfce7; --ok-text: #166534;
-    --bad-bg: #fee2e2; --bad-text: #991b1b;
-    --warn-bg: #fef3c7; --warn-text: #92400e;
-    --mut-bg: #ececf0; --mut-text: #5f5f6b;
-    --reason: #44444e; --detail-bg: #f0f0f2;
-    --accent: #f5c518; --accent-text: #111;
-  }
-  [data-theme="dark"] {
-    --bg: #0e0e11; --text: #f2f2f2; --muted: #9a9aa3;
-    --panel: #16161a; --panel-2: #1c1c21; --border: #2a2a30; --border-soft: #1e1e23;
-    --input-bg: #1c1c21; --input-border: #33333a; --input-text: #f2f2f2;
-    --btn-bg: #1c1c21; --btn-text: #ddd;
-    --chip-bg: #26262b; --chip-text: #ddd;
-    --ok-bg: #14532d; --ok-text: #4ade80;
-    --bad-bg: #450a0a; --bad-text: #f87171;
-    --warn-bg: #451a03; --warn-text: #fbbf24;
-    --mut-bg: #26262b; --mut-text: #9a9aa3;
-    --reason: #c9c9d1; --detail-bg: #131316;
-    --accent: #f5c518; --accent-text: #111;
-  }
-  * { box-sizing: border-box; margin: 0; padding: 0; }
-  body { background: var(--bg); color: var(--text); font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; font-size: 16px; line-height: 1.55; padding: 26px; }
-  .headrow { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; flex-wrap: wrap; }
-  h1 { font-size: 30px; letter-spacing: -0.5px; }
-  h1 span { color: var(--accent); }
-  .theme-toggle { display: flex; gap: 6px; align-items: center; padding-top: 6px; }
-  .theme-toggle span { font-size: 13px; color: var(--muted); margin-right: 2px; }
-  .theme-toggle button { background: var(--btn-bg); color: var(--btn-text); border: 1px solid var(--input-border); border-radius: 8px; padding: 7px 13px; font-size: 13px; cursor: pointer; }
-  .theme-toggle button.active { background: var(--accent); color: var(--accent-text); border-color: var(--accent); font-weight: 700; }
-  .sub { color: var(--muted); font-size: 14px; margin: 6px 0 20px; line-height: 1.6; }
-  .cards { display: flex; gap: 14px; flex-wrap: wrap; margin-bottom: 20px; }
-  .stat { background: var(--panel); border: 1px solid var(--border); border-radius: 12px; padding: 18px 22px; min-width: 140px; }
-  .stat .num { font-size: 34px; font-weight: 800; line-height: 1.1; }
-  .stat .lbl { font-size: 13px; color: var(--muted); text-transform: uppercase; letter-spacing: 1px; margin-top: 4px; }
-  .stat.green .num { color: #22c55e; } .stat.yellow .num { color: #f59e0b; } .stat.red .num { color: #ef4444; }
-  [data-theme="light"] .stat.green .num { color: #15803d; }
-  [data-theme="light"] .stat.yellow .num { color: #b45309; }
-  [data-theme="light"] .stat.red .num { color: #dc2626; }
-  .toolbar { display: flex; gap: 10px; margin-bottom: 16px; flex-wrap: wrap; align-items: center; }
-  .toolbar button { background: var(--btn-bg); color: var(--btn-text); border: 1px solid var(--input-border); border-radius: 8px; padding: 10px 16px; font-size: 14px; cursor: pointer; }
-  .toolbar button.active { background: var(--accent); color: var(--accent-text); border-color: var(--accent); font-weight: 700; }
-  .toolbar input { background: var(--input-bg); color: var(--input-text); border: 1px solid var(--input-border); border-radius: 8px; padding: 10px 14px; font-size: 14px; flex: 1; min-width: 180px; }
-  .notes { background: var(--panel); border: 1px solid var(--border); border-radius: 10px; padding: 16px 18px; font-size: 14px; color: var(--reason); line-height: 1.7; margin-bottom: 18px; }
-  .notes b { color: var(--text); }
-  table { width: 100%; border-collapse: collapse; font-size: 14.5px; }
-  th { text-align: left; padding: 12px 10px; color: var(--muted); font-size: 12.5px; text-transform: uppercase; letter-spacing: 0.5px; border-bottom: 1px solid var(--border); }
-  td { padding: 14px 10px; border-bottom: 1px solid var(--border-soft); vertical-align: top; }
-  tr.detail td { background: var(--detail-bg); font-size: 13.5px; color: var(--reason); line-height: 1.7; padding: 18px 14px; }
-  .name { font-weight: 700; cursor: pointer; font-size: 15px; }
-  .badge { display: inline-block; padding: 4px 12px; border-radius: 20px; font-size: 13px; font-weight: 700; white-space: nowrap; }
-  .badge.clean { background: var(--ok-bg); color: var(--ok-text); }
-  .badge.partial { background: var(--warn-bg); color: var(--warn-text); }
-  .badge.conflict { background: var(--bad-bg); color: var(--bad-text); }
-  .chip { display: inline-block; padding: 3px 9px; border-radius: 6px; font-size: 12.5px; margin: 2px 3px 2px 0; background: var(--chip-bg); color: var(--chip-text); line-height: 1.5; }
-  .chip.ok { background: var(--ok-bg); color: var(--ok-text); }
-  .chip.bad { background: var(--bad-bg); color: var(--bad-text); }
-  .chip.warn { background: var(--warn-bg); color: var(--warn-text); }
-  .chip.mut { background: var(--mut-bg); color: var(--mut-text); }
-  .reason { color: var(--reason); line-height: 1.55; }
-  #loading { color: var(--muted); padding: 30px 0; }
-  a { color: #b8860b; }
-  [data-theme="dark"] a { color: var(--accent); }
-  .runform { background: var(--panel); border: 1px solid var(--border); border-radius: 10px; padding: 18px; margin-bottom: 18px; }
-  .runform h2 { font-size: 17px; margin-bottom: 12px; }
-  .runform .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; }
-  .runform label { display: block; font-size: 13px; color: var(--muted); margin-bottom: 5px; }
-  .runform input { width: 100%; background: var(--input-bg); color: var(--input-text); border: 1px solid var(--input-border); border-radius: 8px; padding: 10px 12px; font-size: 14px; }
-  .runform button { background: var(--accent); color: var(--accent-text); border: none; border-radius: 8px; padding: 12px 20px; font-size: 14px; font-weight: 700; cursor: pointer; margin-top: 14px; }
-  .runform button:disabled { opacity: 0.5; cursor: wait; }
-  #runStatus { font-size: 13.5px; color: var(--reason); margin-top: 12px; line-height: 1.6; }
-  .sampletag { display: inline-block; background: var(--chip-bg); color: #b8860b; border-radius: 6px; padding: 2px 8px; font-size: 12px; font-weight: 700; margin-left: 6px; }
-  [data-theme="dark"] .sampletag { color: var(--accent); }
+:root{--paper:#f1f0eb;--ink:#141619;--muted:#62666a;--line:#c9c9c3;--acid:#d8ff35;--red:#fa553d;--blue:#3448e8;--white:#fff;--serif:Georgia,'Times New Roman',serif;--sans:Inter,Arial,Helvetica,sans-serif}
+*{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;background:var(--paper);color:var(--ink);font-family:var(--sans);-webkit-font-smoothing:antialiased}a{color:inherit}button,input,select{font:inherit}button{cursor:pointer}.wrap{width:min(1240px,calc(100% - 64px));margin:auto}.top{height:82px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--line)}.brand{display:flex;align-items:center;gap:12px;text-decoration:none;font-size:17px;font-weight:850;letter-spacing:-.7px}.brand img{width:38px;height:38px;object-fit:cover;border-radius:50%;background:#050b20}.brand small{display:block;font-size:9px;letter-spacing:2px;font-weight:700;color:var(--muted);margin-top:2px}.nav{display:flex;gap:28px;align-items:center;font-size:12px;font-weight:700}.nav a{text-decoration:none}.nav .navcta{padding:13px 18px;background:var(--ink);color:white;border-radius:2px}.hero{min-height:690px;padding:86px 0 70px;position:relative;overflow:hidden}.eyebrow{font-size:10px;font-weight:800;letter-spacing:2.5px;text-transform:uppercase;color:var(--muted)}.hero h1{font-size:clamp(66px,11vw,150px);line-height:.82;letter-spacing:-.095em;max-width:1020px;margin:30px 0 34px;font-weight:850}.hero h1 em{font-family:var(--serif);font-weight:400;letter-spacing:-.09em}.hero-foot{display:grid;grid-template-columns:1fr minmax(280px,460px);gap:40px;align-items:end}.hero-copy{max-width:340px;font-size:15px;line-height:1.55;color:#4d5155}.checkbox{background:var(--ink);color:white;padding:22px;box-shadow:18px 18px 0 var(--acid);position:relative;z-index:2}.checkbox label{font-size:10px;letter-spacing:1.8px;text-transform:uppercase;color:#aeb2b6;font-weight:800}.checkline{display:flex;margin-top:13px;border-bottom:1px solid #686b6d}.checkline input{min-width:0;flex:1;background:transparent;border:0;color:white;padding:14px 0;font-size:22px;outline:none}.checkline input::placeholder{color:#777d81}.checkline button{border:0;background:var(--acid);color:#111;font-size:11px;font-weight:900;padding:0 17px}.hint{font-size:10px;color:#aeb2b6;margin-top:12px;line-height:1.5}.hero-mark{position:absolute;right:8%;top:90px;width:min(29vw,360px);opacity:.08;pointer-events:none}.ticker{background:var(--acid);padding:18px 0;overflow:hidden;white-space:nowrap;font-size:11px;font-weight:900;letter-spacing:2px;text-transform:uppercase}.ticker span{margin-right:44px}.section{padding:118px 0;border-top:1px solid var(--line)}.section-head{display:grid;grid-template-columns:1fr 1fr;gap:40px;margin-bottom:64px}.section h2{font-size:clamp(42px,6vw,78px);line-height:.93;letter-spacing:-.075em;margin:18px 0 0;max-width:650px}.section-intro{align-self:end;max-width:400px;color:var(--muted);font-size:14px;line-height:1.7}.bigstats{display:grid;grid-template-columns:repeat(3,1fr);border-top:1px solid var(--ink);border-bottom:1px solid var(--ink)}.stat{padding:26px 18px 28px 0;border-right:1px solid var(--line)}.stat+ .stat{padding-left:24px}.stat:last-child{border:0}.stat strong{display:block;font-size:clamp(48px,7vw,90px);letter-spacing:-.09em;line-height:1}.stat span{display:block;margin-top:14px;font-size:10px;text-transform:uppercase;letter-spacing:1.5px;color:var(--muted);font-weight:800}.investigation{background:#171a1e;color:white;padding:110px 0}.investigation .eyebrow{color:#9ba0a4}.investigation h2{font-size:clamp(44px,7vw,90px);line-height:.9;letter-spacing:-.08em;max-width:760px;margin:22px 0 56px}.steps{display:grid;grid-template-columns:repeat(5,1fr);border-top:1px solid #4a4e52}.step{padding:24px 16px 0 0;border-right:1px solid #3a3e42;min-height:170px}.step+ .step{padding-left:18px}.step b{font-size:11px;color:var(--acid);letter-spacing:1px}.step h3{font-size:16px;margin:28px 0 8px}.step p{font-size:11px;color:#a8adb1;line-height:1.6;margin:0}.truth{display:grid;grid-template-columns:1fr 1fr;gap:60px;align-items:center}.truth h2{font-size:clamp(44px,6vw,76px)}.truth p{max-width:460px;color:var(--muted);font-size:15px;line-height:1.8}.truth-mark{background:var(--red);padding:45px;color:#111;min-height:310px;display:flex;flex-direction:column;justify-content:space-between}.truth-mark strong{font-size:clamp(34px,5vw,62px);letter-spacing:-.07em;line-height:.95}.truth-mark span{font-size:10px;letter-spacing:2px;text-transform:uppercase;font-weight:900}.pricing{background:#dfe0da}.price-line{display:grid;grid-template-columns:1.2fr 1fr 1fr 1fr;gap:0;border-top:1px solid #aeb0aa}.price{padding:24px 18px 20px 0;border-right:1px solid #b9bbb5}.price+ .price{padding-left:20px}.price:last-child{border:0}.price small{font-size:10px;text-transform:uppercase;letter-spacing:1.4px;font-weight:800;color:#62666a}.price strong{display:block;font-size:42px;letter-spacing:-.07em;margin:22px 0 6px}.price p{font-size:12px;color:#555a5e;line-height:1.6}.price .wait{font-size:9px;font-weight:900;letter-spacing:1px;text-transform:uppercase;color:var(--blue)}.start{padding:110px 0;background:var(--blue);color:white}.start h2{font-size:clamp(52px,9vw,110px);line-height:.85;letter-spacing:-.09em;margin:20px 0 40px;max-width:850px}.start button{background:var(--acid);border:0;padding:17px 23px;font-size:11px;font-weight:900;text-transform:uppercase;letter-spacing:1px}.footer{padding:32px 0;display:flex;justify-content:space-between;gap:20px;font-size:10px;color:var(--muted)}.results{display:none;padding:72px 0;border-top:1px solid var(--line)}.results.show{display:block}.resulttop{display:flex;justify-content:space-between;align-items:end;gap:20px}.resulttop h2{font-size:clamp(38px,6vw,68px);letter-spacing:-.08em;margin:10px 0}.resultlist{margin-top:30px;border-top:1px solid var(--ink)}.resultrow{display:grid;grid-template-columns:1.2fr .7fr 2fr;gap:20px;padding:18px 0;border-bottom:1px solid var(--line);align-items:start}.resultrow strong{font-size:18px}.verdict{font-size:10px;letter-spacing:1px;font-weight:900;text-transform:uppercase}.verdict.clean{color:#287d48}.verdict.partial{color:#a46b00}.verdict.conflict{color:#c22d25}.reason{font-size:12px;color:var(--muted);line-height:1.6}.error{color:#ff927f;font-size:12px;margin-top:10px;min-height:16px}
+@media(max-width:760px){.wrap{width:calc(100% - 36px)}.top{height:68px}.nav a:not(.navcta){display:none}.hero{min-height:690px;padding:70px 0 60px}.hero h1{font-size:clamp(62px,17vw,110px);margin-top:28px}.hero-mark{width:220px;right:-45px;top:90px}.hero-foot,.section-head,.truth{grid-template-columns:1fr}.hero-foot{gap:30px}.section{padding:82px 0}.section-head{gap:20px;margin-bottom:42px}.bigstats{grid-template-columns:1fr}.stat,.stat+.stat{padding:22px 0;border-right:0;border-bottom:1px solid var(--line)}.stat:last-child{border:0}.stat strong{font-size:64px}.investigation{padding:82px 0}.steps{grid-template-columns:1fr 1fr}.step{min-height:130px;padding:18px 10px 16px 0}.step+.step{padding-left:12px}.price-line{grid-template-columns:1fr 1fr}.price,.price+.price{padding:20px 12px 18px 0}.price:nth-child(even){padding-left:14px;border-right:0}.price strong{font-size:34px}.resultrow{grid-template-columns:1fr .8fr}.reason{grid-column:1/-1}.footer{flex-direction:column}.truth-mark{min-height:240px}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
 </style>
 </head>
 <body>
-<div class="headrow">
-  <h1>BrandStorm <span>AI</span> — Clearance Dashboard</h1>
-  <div class="theme-toggle" id="themeToggle" role="group" aria-label="Theme">
-    <span>Theme</span>
-    <button type="button" data-theme-choice="light">Light</button>
-    <button type="button" data-theme-choice="dark">Dark</button>
-    <button type="button" data-theme-choice="system">System</button>
-  </div>
-</div>
-<p class="sub" id="briefLine">Loading run…</p>
-
-<div class="cards" id="stats"></div>
-<div class="notes" id="tierNotes"></div>
-
-<div class="runform" id="runForm">
-  <h2>Run a new brief</h2>
-  <div class="grid">
-    <div><label>Industry</label><input id="fIndustry" type="text" placeholder="e.g. Specialty Coffee Roastery"></div>
-    <div><label>Geographic scope (free text)</label><input id="fGeo" type="text" placeholder="e.g. Phoenix, Arizona / US National"></div>
-    <div><label>States for Tier 3 (comma-separated codes)</label><input id="fStates" type="text" placeholder="e.g. AZ, CA — leave blank to skip state filings"></div>
-    <div><label>Nice Class</label><input id="fClass" type="text" placeholder="e.g. 030" value="030"></div>
-    <div><label>Batch size</label><input id="fBatch" type="number" min="5" max="100" value="50"></div>
-    <div><label>Brand aesthetic (comma-separated)</label><input id="fAesthetic" type="text" placeholder="e.g. Rustic, Artisan, Modern"></div>
-    <div><label>Must-include variations (comma-separated)</label><input id="fAnchors" type="text" placeholder="e.g. Desert Roast, Sonora Roast"></div>
-  </div>
-  <button id="runBtn" type="button">Run clearance</button>
-  <div id="runStatus">Tier 3 checks only the states you list (or a region in the scope). Leave states blank and no state filings are checked.</div>
-</div>
-
-<div class="toolbar">
-  <button data-f="all" class="active">All</button>
-  <button data-f="clean">🟢 Clean</button>
-  <button data-f="partial">🟡 Partial</button>
-  <button data-f="conflict">🔴 Conflict</button>
-  <input id="q" type="text" placeholder="Search names…">
-</div>
-
-<table>
-  <thead><tr><th>Name</th><th>Badge</th><th>.com</th><th>USPTO (Class)</th><th>Social</th><th>State</th><th>Why</th></tr></thead>
-  <tbody id="rows"><tr><td colspan="7" id="loading">Loading results… run <code>python3 -m scripts.run_brief briefs/sample-arizona-coffee.json</code> first if nothing appears.</td></tr></tbody>
-</table>
-
+<header class="wrap top"><a class="brand" href="#"><img src="/assets/brandstorm-logo.jpg" alt="BrandStorm B-bolt"><span>BRANDSTORM<small>NAME WITH CONFIDENCE</small></span></a><nav class="nav"><a href="#method">THE METHOD</a><a href="#pricing">PRICING</a><a class="navcta" href="#check">CHECK A NAME ↗</a></nav></header>
+<main>
+<section class="wrap hero" id="check">
+<img class="hero-mark" src="/assets/brandstorm-logo.jpg" alt="">
+<div class="eyebrow">A clearer start for what comes next / 01</div>
+<h1>A name<br>worth <em>building.</em></h1>
+<div class="hero-foot"><p class="hero-copy">Before you put a name on the door, the product, or the paperwork, see what the available evidence says.</p><form class="checkbox" id="checkForm"><label for="nameInput">Put a name under pressure</label><div class="checkline"><input id="nameInput" required maxlength="80" placeholder="Your name idea"><button type="submit" id="checkBtn">CHECK IT ↗</button></div><p class="hint">A first storm is free. We'll use your name as an anchor for a candidate scan. This is screening, not legal clearance.</p><div class="error" id="checkError" role="status"></div></form></div>
+</section>
+<div class="ticker"><span>FIVE LIVE CHECKS</span><span>NO INVENTED SIGNALS</span><span>UNKNOWN MEANS UNKNOWN</span><span>CHECK BEFORE YOU COMMIT</span></div>
+<section class="wrap section">
+<div class="section-head"><div><div class="eyebrow">Evidence over enthusiasm / 02</div><h2>Good names deserve a proper look.</h2></div><p class="section-intro">A name can sound perfect and still collide with a live mark, a domain, or an existing business. BrandStorm brings the available signals into one readable investigation.</p></div>
+<div class="bigstats"><div class="stat"><strong>05</strong><span>Live check categories</span></div><div class="stat"><strong>50 + DC</strong><span>State registry links</span></div><div class="stat"><strong>1</strong><span>Verdict for every name</span></div></div>
+</section>
+<section class="investigation" id="method"><div class="wrap"><div class="eyebrow">The investigation / 03</div><h2>One name. Five angles. No wishful thinking.</h2><div class="steps">
+<div class="step"><b>01 / DOMAIN</b><h3>DNS checks</h3><p>Signals across supported domain endings. DNS is not a registrar guarantee.</p></div>
+<div class="step"><b>02 / TRADEMARK</b><h3>USPTO</h3><p>Live mark search, class-aware matching, and disclosed limitations.</p></div>
+<div class="step"><b>03 / STATE</b><h3>Registries</h3><p>State portal links and live attempts where supported. Blocked means unknown.</p></div>
+<div class="step"><b>04 / SOCIAL</b><h3>Handles</h3><p>Platform checks where a real signal is available. No guessed availability.</p></div>
+<div class="step"><b>05 / APPS</b><h3>App stores</h3><p>Store checks and manual paths with their actual status clearly shown.</p></div>
+</div></div></section>
+<section class="wrap section truth"><div><div class="eyebrow">The trust contract / 04</div><h2>We won't turn a question mark green.</h2><p>Every source has limits. Every check reports what it actually found. If a source blocks access, errors, or cannot establish an answer, that result stays unknown. A PRELIMINARY PASS is a screening signal, never legal clearance or a promise that a name is available to register.</p></div><div class="truth-mark"><span>BrandStorm standard / Always</span><strong>Evidence.<br>Not theater.</strong><span>Unknown stays unknown.</span></div></section>
+<section class="section pricing" id="pricing"><div class="wrap"><div class="section-head"><div><div class="eyebrow">Simple entry / 05</div><h2>Start free. Go deeper when you need to.</h2></div><p class="section-intro">The first storm is free. Paid plans are currently waitlist-only. No checkout, no charges.</p></div><div class="price-line">
+<div class="price"><small>Free first storm</small><strong>$0</strong><p>One run, up to 25 names, five-tier verdicts and a shortlist.</p><span class="wait">Available now</span></div>
+<div class="price"><small>Starter</small><strong>$19</strong><p>10 storms/month, 50 name checks, Library and PDF reports.</p><span class="wait">Waitlist only</span></div>
+<div class="price"><small>Pro</small><strong>$49</strong><p>Unlimited storms with fair use, five projects and priority runs.</p><span class="wait">Waitlist only</span></div>
+<div class="price"><small>Full report</small><strong>$29</strong><p>One deep report for a single brand. No subscription.</p><span class="wait">Waitlist only</span></div>
+</div></div></section>
+<section class="start"><div class="wrap"><div class="eyebrow" style="color:#d5d8ff">Before the big idea gets a big budget</div><h2>Give your name a storm to weather.</h2><button onclick="document.getElementById('nameInput').focus();window.scrollTo({top:0,behavior:'smooth'})">Check a name ↗</button></div></section>
+<section class="wrap results" id="results"><div class="resulttop"><div><div class="eyebrow">Your first investigation / 06</div><h2>What the evidence says.</h2></div><div class="eyebrow" id="resultMeta"></div></div><div class="resultlist" id="resultList"></div></section>
+</main>
+<footer class="wrap footer"><span>BRANDSTORM · CHECK BEFORE YOU COMMIT</span><span>Screening information only. Not legal advice or trademark clearance.</span></footer>
 <script>
-let DATA = null;
-let filter = 'all';
-
-/* Theme toggle: Light / Dark / System, LIGHT default, persisted in
-   localStorage, applied before first paint by the <head> script. */
-function applyTheme(choice) {
-  const effective = choice === 'system'
-    ? (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light')
-    : choice;
-  document.documentElement.setAttribute('data-theme', effective);
-  document.documentElement.setAttribute('data-theme-choice', choice);
-  try { localStorage.setItem('brandstorm-theme', choice); } catch (e) { /* private mode */ }
-  document.querySelectorAll('#themeToggle button').forEach(b =>
-    b.classList.toggle('active', b.dataset.themeChoice === choice));
-}
-document.querySelectorAll('#themeToggle button').forEach(btn => {
-  btn.addEventListener('click', () => applyTheme(btn.dataset.themeChoice));
-});
-applyTheme(document.documentElement.getAttribute('data-theme-choice') || 'light');
-if (window.matchMedia) {
-  window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => {
-    if ((document.documentElement.getAttribute('data-theme-choice') || 'light') === 'system') applyTheme('system');
-  });
-}
-
-function chip(text, cls) { return '<span class="chip ' + cls + '">' + text + '</span>'; }
-function esc(s) { return String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])); }
-
-function tierChips(r) {
-  const d = r.domain || {};
-  const com = (d.tlds || {}).com;
-  const comChip = com === 'available' ? chip('.com ✓ free', 'ok') : com === 'taken' ? chip('.com ✗ taken', 'bad') : chip('.com ?', 'warn');
-  const u = r.uspto || {};
-  let uChip = chip('USPTO ?', 'warn');
-  if (u.status === 'ok') {
-    if (!u.matches || !u.matches.length) uChip = chip('USPTO ✓ clear', 'ok');
-    else if (u.exact_live) uChip = chip('USPTO ✗ exact live', 'bad');
-    else uChip = chip('USPTO ~ similar live', 'warn');
-  }
-  const s = r.social || {};
-  const plats = s.platforms || {};
-  const live = s.live_platforms || ['X', 'YouTube'];
-  const taken = Object.entries(plats).flatMap(([p, hs]) => Object.entries(hs || {}).filter(([, v]) => v === 'taken').map(([h]) => '@' + h + ' ' + p));
-  const sChip = taken.length ? chip('✗ ' + esc(taken.join(', ')), 'bad') : chip('✓ free on ' + esc(live.join(', ')), 'ok');
-  const st = r.state || {};
-  let stChip;
-  if (st.status === 'not_requested') stChip = chip('State: not requested', 'mut');
-  else {
-    const codes = Object.keys(st.states || {}).join(', ');
-    stChip = chip('State: manual check' + (codes ? ' (' + codes + ')' : ''), 'mut');
-  }
-  return { comChip, uChip, sChip, stChip };
-}
-
-function detailHtml(r) {
-  const d = r.domain || {};
-  const tlds = Object.entries(d.tlds || {}).map(([t, s]) =>
-    chip('.' + t + ': ' + s, s === 'available' ? 'ok' : s === 'taken' ? 'bad' : 'warn')).join(' ');
-  const dMethod = '<b>Domain method:</b> ' + esc(d.method || 'doh') +
-    (d.method_detail ? ' — ' + esc(d.method_detail) : '') +
-    (d.error ? ' <span style="color:#dc2626">(' + esc(d.error) + ')</span>' : '');
-  const u = r.uspto || {};
-  const uMethod = '<b>USPTO method:</b> ' + esc(u.method || 'companion') +
-    (u.method_detail ? ' — ' + esc(u.method_detail) : '') +
-    (u.error ? ' <span style="color:#dc2626">(' + esc(u.error) + ')</span>' : '');
-  const matches = (u.matches || []).map(m =>
-    esc(m.wordmark) + ' — ' + esc(m.kind) + ', ' + esc(m.status || '') + ' (serial ' + esc(m.serial || '?') + ')' +
-    (m.tsdr_verified ? ' [TSDR verified' + (m.tsdr_status ? ': ' + esc(m.tsdr_status) : '') + ']' : '')).join('<br>') || 'No live matches in class.';
-  const s = r.social || {};
-  const socialLines = Object.entries(s.platforms || {}).map(([p, handles]) =>
-    esc(p) + ': ' + Object.entries(handles).map(([h, v]) => '@' + esc(h) + ' → ' + esc(v)).join(', ')).join('<br>');
-  const dn = s.display_name || {};
-  const dnLines = Object.entries(dn.platforms || {}).map(([p, v]) =>
-    esc(p) + ': ' + esc(v.status) + ' — ' + esc(v.reason || '')).join('<br>');
-  const st = r.state || {};
-  let stateHtml;
-  if (st.status === 'not_requested') {
-    stateHtml = 'Not requested — ' + esc(st.guidance || '');
-  } else {
-    stateHtml = Object.entries(st.states || {}).map(([k, v]) =>
-      '<a href="' + esc(v.url) + '" target="_blank">' + esc(k) + ' — ' + esc(v.portal || v.name) + '</a>' +
-      (v.verified ? ' (link verified)' : ' (link not re-verified this build)') +
-      (v.note ? ' — ' + esc(v.note) : '')).join('<br>');
-  }
-  return '<b>Domains:</b> ' + tlds + '<br>' + dMethod +
-    '<br><b>USPTO (Class ' + esc(u.nice_class || '') + '):</b><br>' + matches + '<br>' + uMethod +
-    '<br><b>Social — usernames (per platform × handle):</b><br>' + socialLines +
-    '<br><b>Social — display name "' + esc(dn.name || '') + '" (informational only, never affects the badge):</b><br>' + (dnLines || 'n/a') +
-    '<br><b>State registries (manual — never blocks green):</b><br>' + stateHtml;
-}
-
-function render() {
-  if (!DATA) return;
-  const b = DATA.brief || {};
-  const label = b.label ? ' <span class="sampletag">' + esc(b.label) + '</span>' : '';
-  const geo = DATA.geography || {};
-  const statesTxt = (geo.states && geo.states.length) ? ' · States: ' + esc(geo.states.join(', ')) : ' · States: none requested';
-  document.getElementById('briefLine').innerHTML =
-    esc(b.industry || '') + ' · ' + esc(b.geographic_scope || '') + ' · Class ' + esc(b.nice_class || '') +
-    ' · ' + (DATA.results ? DATA.results.length : 0) + ' candidates · run ' + esc((DATA.generated_at || '').slice(0, 10)) +
-    (DATA.duration_seconds ? ' · ' + DATA.duration_seconds + 's' : '') + statesTxt + label;
-  const s = DATA.summary || {};
-  document.getElementById('stats').innerHTML =
-    '<div class="stat"><div class="num">' + (s.total || 0) + '</div><div class="lbl">Total</div></div>' +
-    '<div class="stat green"><div class="num">' + (s.clean || 0) + '</div><div class="lbl">🟢 Clean</div></div>' +
-    '<div class="stat yellow"><div class="num">' + (s.partial || 0) + '</div><div class="lbl">🟡 Partial</div></div>' +
-    '<div class="stat red"><div class="num">' + (s.conflict || 0) + '</div><div class="lbl">🔴 Conflict</div></div>' +
-    '<div class="stat"><div class="num">' + (s.com_available || 0) + '</div><div class="lbl">.com free</div></div>';
-  const tn = DATA.tier_notes || {};
-  const ks = DATA.keys_status || {};
-  const keysLine = Object.keys(ks).length
-    ? '<br>· <b>Keys:</b> domain ' + esc(ks.domain || 'keyless') + ' · USPTO ' + esc(ks.uspto || 'keyless') +
-      ' · LLM ' + esc(ks.llm || 'keyless') + ' — keys are optional upgrades; see docs/KEY_SETUP.md.'
-    : '';
-  document.getElementById('tierNotes').innerHTML =
-    '<b>What each tier actually did:</b><br>' +
-    '· <b>Domain:</b> ' + esc(tn.domain || '') + '<br>' +
-    '· <b>USPTO:</b> ' + esc(tn.uspto || '') + '<br>' +
-    '· <b>State:</b> ' + esc(tn.state || '') + '<br>' +
-    '· <b>Social:</b> ' + esc(tn.social || '') + keysLine;
-  const q = (document.getElementById('q').value || '').toLowerCase();
-  const rows = DATA.results.filter(r =>
-    (filter === 'all' || r.badge === filter) &&
-    (!q || r.name.toLowerCase().includes(q)));
-  const tb = document.getElementById('rows');
-  tb.innerHTML = '';
-  rows.forEach(r => {
-    const c = tierChips(r);
-    const tr = document.createElement('tr');
-    const badgeCls = r.badge === 'clean' ? 'clean' : r.badge === 'conflict' ? 'conflict' : 'partial';
-    const badgeTxt = r.badge === 'clean' ? '🟢 Clean' : r.badge === 'conflict' ? '🔴 Conflict' : '🟡 Partial';
-    tr.innerHTML = '<td class="name">' + esc(r.name) + '</td><td><span class="badge ' + badgeCls + '">' + badgeTxt + '</span></td>' +
-      '<td>' + c.comChip + '</td><td>' + c.uChip + '</td><td>' + c.sChip + '</td><td>' + c.stChip + '</td>' +
-      '<td class="reason">' + esc(r.reason || '') + '</td>';
-    tr.querySelector('.name').addEventListener('click', () => {
-      const next = tr.nextSibling;
-      if (next && next.classList && next.classList.contains('detail')) { next.remove(); return; }
-      const dtr = document.createElement('tr');
-      dtr.className = 'detail';
-      dtr.innerHTML = '<td colspan="7">' + detailHtml(r) + '</td>';
-      tr.after(dtr);
-    });
-    tb.appendChild(tr);
-  });
-  if (!rows.length) tb.innerHTML = '<tr><td colspan="7" style="color:#777">No names match this filter.</td></tr>';
-}
-
-document.getElementById('runBtn').addEventListener('click', async () => {
-  const btn = document.getElementById('runBtn');
-  const statusEl = document.getElementById('runStatus');
-  const splitList = v => (v || '').split(',').map(s => s.trim()).filter(Boolean);
-  const brief = {
-    industry: document.getElementById('fIndustry').value.trim() || 'Untitled brief',
-    geographic_scope: document.getElementById('fGeo').value.trim(),
-    states: splitList(document.getElementById('fStates').value).map(s => s.toUpperCase()),
-    nice_class: document.getElementById('fClass').value.trim() || '025',
-    candidate_batch_size: parseInt(document.getElementById('fBatch').value, 10) || 50,
-    brand_aesthetic: splitList(document.getElementById('fAesthetic').value),
-    direct_anchor_rules: {
-      must_include_exact_variations: splitList(document.getElementById('fAnchors').value),
-      enforce_compound_structure: true,
-    },
-    tlds: ['com', 'co', 'studio', 'supply', 'app'],
-  };
-  btn.disabled = true;
-  statusEl.textContent = 'Running clearance — live DNS + USPTO + social checks take a few minutes…';
-  try {
-    const res = await fetch('/api/run', {
-      method: 'POST', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ brief, limit: brief.candidate_batch_size }),
-    });
-    const data = await res.json();
-    if (!res.ok) throw new Error(data.error || ('HTTP ' + res.status));
-    const s = data.summary || {};
-    statusEl.textContent = 'Done: ' + s.total + ' total · 🟢 ' + s.clean + ' clean · 🟡 ' + s.partial + ' partial · 🔴 ' + s.conflict +
-      ' conflict · States checked: ' + ((data.geography && data.geography.states && data.geography.states.join(', ')) || 'none requested') + '.';
-    const fresh = await fetch('/api/results').then(r => r.json());
-    DATA = fresh; render();
-  } catch (e) {
-    statusEl.textContent = 'Run failed: ' + e.message;
-  } finally {
-    btn.disabled = false;
-  }
-});
-
-document.querySelectorAll('.toolbar button').forEach(btn => {
-  btn.addEventListener('click', () => {
-    document.querySelectorAll('.toolbar button').forEach(b => b.classList.remove('active'));
-    btn.classList.add('active');
-    filter = btn.dataset.f;
-    render();
-  });
-});
-document.getElementById('q').addEventListener('input', render);
-
-fetch('/api/results').then(r => r.json()).then(d => { DATA = d; render(); })
-  .catch(() => fetch('/data/results.json').then(r => r.json()).then(d => { DATA = d; render(); })
-  .catch(() => { document.getElementById('loading').textContent = 'No results yet — run: python3 -m scripts.run_brief briefs/sample-arizona-coffee.json'; }));
+const form=document.getElementById('checkForm'),btn=document.getElementById('checkBtn'),error=document.getElementById('checkError');
+function esc(s){return String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));}
+form.addEventListener('submit',async e=>{e.preventDefault();const name=document.getElementById('nameInput').value.trim();if(!name)return;btn.disabled=true;btn.textContent='CHECKING…';error.textContent='';try{const brief={industry:'Name check',geographic_scope:'United States',states:[],nice_class:'025',candidate_batch_size:25,brand_aesthetic:['Modern','Minimalist'],direct_anchor_rules:{must_include_exact_variations:[name],enforce_compound_structure:true},tlds:['com','co','studio','supply','app']};const res=await fetch('/api/run',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({brief,limit:25})});const data=await res.json();if(!res.ok)throw new Error(data.error||'The scan could not be completed.');renderResults(data,name);}catch(err){error.textContent=err.message||'The scan could not be completed.';}finally{btn.disabled=false;btn.textContent='CHECK IT ↗';}});
+function renderResults(data,name){const section=document.getElementById('results'),list=document.getElementById('resultList');const rows=data.results||[];document.getElementById('resultMeta').textContent=(data.summary?.total??rows.length)+' CANDIDATES · '+esc(name.toUpperCase());list.innerHTML=rows.map(r=>'<article class="resultrow"><strong>'+esc(r.name)+'</strong><span class="verdict '+esc(r.badge||'partial')+'">'+(r.badge==='clean'?'PRELIMINARY PASS':r.badge==='conflict'?'REJECT':'HOLD')+'</span><span class="reason">'+esc(r.reason||'Review the individual evidence before making a decision.')+'</span></article>').join('')||'<p class="reason">No candidates were returned. Try another name.</p>';section.classList.add('show');section.scrollIntoView({behavior:'smooth'});}
 </script>
-</body>
-</html>
+</body></html>

@@ -303,3 +303,41 @@ Full list, with the Hermes submission path, in `PRODUCTION_CHECKLIST.md`.
   labeled as such.
 - Nobody hosts a backend and nobody hosts keys. Keys belong to the
   installer, in their own account and their own Hermes install.
+
+## Web app preview (December 2026)
+
+The public-facing web experience is being developed as a preview on the
+existing BrandStorm project. The intended delivery order is web first,
+Android second, iOS third. This work does not change the Hermes plugin
+v0.3.0 or authorize a production deployment.
+
+The current preview design, as reported by the build owner on 2026-12-19,
+includes:
+
+- A landing page with the promise “A name worth building. Checked before
+  you commit.” and one primary naming action.
+- A five-step guided naming brief with editable summary and business
+  presets.
+- A live-check experience that reports source status honestly.
+- Verdict-first results with per-tier Checked, Review, and Unknown
+  evidence, plus a shortlist that preserves the brief and evidence
+  snapshot.
+- A visual system using the gold B/lightning mark, deep navy, warm ivory,
+  and light-default working screens.
+
+The domain tier is described as DNS checks unless a registrar API result
+has actually been obtained. DNS absence is not a registrar guarantee.
+Unknown, blocked, or errored checks must remain visibly unknown; this
+preview is not legal clearance or a guarantee that a name is available.
+
+**Verification status:** this section records the reported preview scope
+and design, not an independent acceptance test. The preview is not
+publicly deployed. The builder reported a phone-width walkthrough on
+2026-12-19; the storming screen was code-reviewed rather than fully
+driven in that walkthrough. The 134-test figure reported in the project
+kickoff refers to a suite run and repository head verified on 2026-11-21,
+not a fresh test run of the December web changes.
+
+**Current review gate:** Adrian must review the merged preview and approve
+any subdomain, DNS change, production deployment, pricing, or public
+launch. No such approval is implied by this README.

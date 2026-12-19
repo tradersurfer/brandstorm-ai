@@ -2,138 +2,88 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>BrandStorm — check a business name fast</title>
-<meta name="description" content="Check a business or brand name against USPTO trademarks, state business registries, domains and social handles in one search. Nothing you search is stored.">
-<meta name="theme-color" content="#4b3fe0">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#f1f0eb">
+<title>BrandStorm — Check before you commit.</title>
+<meta name="description" content="Check a business or brand name against live USPTO marks, domains, social handles and state registry links in one search. Screening, not legal clearance. Nothing you search is stored.">
 <link rel="manifest" href="/web/manifest.webmanifest">
-<link rel="icon" href="/web/icon.svg" type="image/svg+xml">
+<link rel="icon" href="/assets/brandstorm-logo.svg" type="image/svg+xml">
 <style>
-:root{--bg:#f7f7fb;--card:#fff;--text:#14142b;--muted:#5c5c7a;--line:#e3e3ee;--accent:#4b3fe0;--accent-2:#7c6cff;
---ok:#0f8a4b;--ok-bg:#e6f6ee;--warn:#9a6200;--warn-bg:#fff4dc;--bad:#b42318;--bad-bg:#fdeceb;--unk:#55556d;--unk-bg:#eeeef4;--r:14px}
-@media (prefers-color-scheme:dark){:root{--bg:#0e0e18;--card:#171726;--text:#ececf6;--muted:#a3a3bf;--line:#2a2a40;--accent:#8b80ff;--accent-2:#a99fff;
---ok:#4ade80;--ok-bg:#10301f;--warn:#fbbf24;--warn-bg:#33270b;--bad:#f87171;--bad-bg:#3a1414;--unk:#b9b9cf;--unk-bg:#24243a}}
-*{box-sizing:border-box}body{margin:0;font:16px/1.5 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:var(--bg);color:var(--text)}
-header{padding:28px 18px 8px;max-width:860px;margin:auto}
-.brand{display:flex;align-items:center;gap:10px;font-weight:800;font-size:24px;letter-spacing:-.02em}
-.brand svg{width:34px;height:34px}.tag{color:var(--muted);margin:6px 0 0}
-main{max-width:860px;margin:auto;padding:8px 18px 60px}
-.tabs{display:flex;gap:6px;margin:14px 0}.tabs button{flex:1;border:1px solid var(--line);background:var(--card);color:var(--text);padding:10px;border-radius:999px;font-weight:600;cursor:pointer}
-.tabs button[aria-selected=true]{background:var(--accent);border-color:var(--accent);color:#fff}
-.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:18px;margin:12px 0}
-label{display:block;font-weight:600;font-size:14px;margin:12px 0 6px}
-input[type=text]{width:100%;font-size:17px;padding:12px 14px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--text)}
-.big{font-size:22px!important;font-weight:700}
-.chips{display:flex;flex-wrap:wrap;gap:6px}.chip{border:1px solid var(--line);border-radius:999px;padding:6px 11px;font-size:14px;cursor:pointer;user-select:none;background:var(--bg)}
-.chip[aria-pressed=true]{background:var(--accent);color:#fff;border-color:var(--accent)}
-.hint{color:var(--muted);font-size:13px;margin-top:4px}
-.go{margin-top:16px;width:100%;padding:14px;border:0;border-radius:12px;background:linear-gradient(90deg,var(--accent),var(--accent-2));color:#fff;font-size:17px;font-weight:700;cursor:pointer}
-.go:disabled{opacity:.6;cursor:progress}
-.verdict{display:flex;gap:12px;align-items:flex-start}.pill{font-weight:800;border-radius:999px;padding:4px 12px;font-size:14px;white-space:nowrap}
-.clear{background:var(--ok-bg);color:var(--ok)}.caution{background:var(--warn-bg);color:var(--warn)}.conflict{background:var(--bad-bg);color:var(--bad)}.unknown{background:var(--unk-bg);color:var(--unk)}
-.available{background:var(--ok-bg);color:var(--ok)}.taken{background:var(--warn-bg);color:var(--warn)}.free{background:var(--ok-bg);color:var(--ok)}
-h2{font-size:18px;margin:0 0 8px}h3{font-size:15px;margin:14px 0 6px}
-table{width:100%;border-collapse:collapse;font-size:14px}td,th{padding:8px 6px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
-.s{font-size:12px;font-weight:700;border-radius:6px;padding:2px 7px;display:inline-block}
-.muted{color:var(--muted)}.small{font-size:13px}a{color:var(--accent)}
-.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:8px}
-.tile{border:1px solid var(--line);border-radius:10px;padding:10px}.tile b{display:block;font-size:14px}
-.disc{font-size:13px;color:var(--muted);border-left:3px solid var(--accent);padding-left:10px}
-.spin{display:inline-block;width:16px;height:16px;border:2px solid #fff;border-right-color:transparent;border-radius:50%;animation:r .8s linear infinite;vertical-align:-3px;margin-right:8px}@keyframes r{to{transform:rotate(360deg)}}
-footer{max-width:860px;margin:auto;padding:0 18px 40px;color:var(--muted);font-size:13px}
+:root{--paper:#f1f0eb;--ink:#141619;--muted:#62666a;--line:#c9c9c3;--acid:#d8ff35;--red:#fa553d;--blue:#3448e8;--white:#fff;--serif:Georgia,'Times New Roman',serif;--sans:Inter,Arial,Helvetica,sans-serif}
+*{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;background:var(--paper);color:var(--ink);font-family:var(--sans);-webkit-font-smoothing:antialiased}a{color:inherit}button,input,select{font:inherit}button{cursor:pointer}.wrap{width:min(1240px,calc(100% - 64px));margin:auto}.top{height:82px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--line)}.brand{display:flex;align-items:center;gap:12px;text-decoration:none;font-size:17px;font-weight:850;letter-spacing:-.7px}.brand img{width:38px;height:38px;object-fit:cover;border-radius:50%;background:#050b20}.brand small{display:block;font-size:9px;letter-spacing:2px;font-weight:700;color:var(--muted);margin-top:2px}.nav{display:flex;gap:28px;align-items:center;font-size:12px;font-weight:700}.nav a{text-decoration:none}.nav .navcta{padding:13px 18px;background:var(--ink);color:white;border-radius:2px}.hero{min-height:690px;padding:86px 0 70px;position:relative;overflow:hidden}.eyebrow{font-size:10px;font-weight:800;letter-spacing:2.5px;text-transform:uppercase;color:var(--muted)}.hero h1{font-size:clamp(66px,11vw,150px);line-height:.82;letter-spacing:-.095em;max-width:1020px;margin:30px 0 34px;font-weight:850}.hero h1 em{font-family:var(--serif);font-weight:400;letter-spacing:-.09em}.hero-foot{display:grid;grid-template-columns:1fr minmax(280px,460px);gap:40px;align-items:end}.hero-copy{max-width:340px;font-size:15px;line-height:1.55;color:#4d5155}.checkbox{background:var(--ink);color:white;padding:22px;box-shadow:18px 18px 0 var(--acid);position:relative;z-index:2}.checkbox label{font-size:10px;letter-spacing:1.8px;text-transform:uppercase;color:#aeb2b6;font-weight:800}.checkline{display:flex;margin-top:13px;border-bottom:1px solid #686b6d}.checkline input{min-width:0;flex:1;background:transparent;border:0;color:white;padding:14px 0;font-size:22px;outline:none}.checkline input::placeholder{color:#777d81}.checkline button{border:0;background:var(--acid);color:#111;font-size:11px;font-weight:900;padding:0 17px}.hint{font-size:10px;color:#aeb2b6;margin-top:12px;line-height:1.5}.hero-mark{position:absolute;right:2%;top:90px;width:min(29vw,360px);opacity:.05;pointer-events:none;z-index:0}.hero h1,.hero-copy{position:relative;z-index:1}.ticker{background:var(--acid);padding:18px 0;overflow:hidden;white-space:nowrap;font-size:11px;font-weight:900;letter-spacing:2px;text-transform:uppercase}.ticker span{margin-right:44px}.section{padding:118px 0;border-top:1px solid var(--line)}.section-head{display:grid;grid-template-columns:1fr 1fr;gap:40px;margin-bottom:64px}.section h2{font-size:clamp(42px,6vw,78px);line-height:.93;letter-spacing:-.075em;margin:18px 0 0;max-width:650px}.section-intro{align-self:end;max-width:400px;color:var(--muted);font-size:14px;line-height:1.7}.bigstats{display:grid;grid-template-columns:repeat(3,1fr);border-top:1px solid var(--ink);border-bottom:1px solid var(--ink)}.stat{padding:26px 18px 28px 0;border-right:1px solid var(--line)}.stat+ .stat{padding-left:24px}.stat:last-child{border:0}.stat strong{display:block;font-size:clamp(48px,7vw,90px);letter-spacing:-.09em;line-height:1}.stat span{display:block;margin-top:14px;font-size:10px;text-transform:uppercase;letter-spacing:1.5px;color:var(--muted);font-weight:800}.investigation{background:#171a1e;color:white;padding:110px 0}.investigation .eyebrow{color:#9ba0a4}.investigation h2{font-size:clamp(44px,7vw,90px);line-height:.9;letter-spacing:-.08em;max-width:760px;margin:22px 0 56px}.steps{display:grid;grid-template-columns:repeat(5,1fr);border-top:1px solid #4a4e52}.step{padding:24px 16px 0 0;border-right:1px solid #3a3e42;min-height:170px}.step+ .step{padding-left:18px}.step b{font-size:11px;color:var(--acid);letter-spacing:1px}.step h3{font-size:16px;margin:28px 0 8px}.step p{font-size:11px;color:#a8adb1;line-height:1.6;margin:0}.truth{display:grid;grid-template-columns:1fr 1fr;gap:60px;align-items:center}.truth h2{font-size:clamp(44px,6vw,76px)}.truth p{max-width:460px;color:var(--muted);font-size:15px;line-height:1.8}.truth-mark{background:var(--red);padding:45px;color:#111;min-height:310px;display:flex;flex-direction:column;justify-content:space-between}.truth-mark strong{font-size:clamp(34px,5vw,62px);letter-spacing:-.07em;line-height:.95}.truth-mark span{font-size:10px;letter-spacing:2px;text-transform:uppercase;font-weight:900}.pricing{background:#dfe0da}.price-line{display:grid;grid-template-columns:1.2fr 1fr 1fr 1fr;gap:0;border-top:1px solid #aeb0aa}.price{padding:24px 18px 20px 0;border-right:1px solid #b9bbb5}.price+ .price{padding-left:20px}.price:last-child{border:0}.price small{font-size:10px;text-transform:uppercase;letter-spacing:1.4px;font-weight:800;color:#62666a}.price strong{display:block;font-size:42px;letter-spacing:-.07em;margin:22px 0 6px}.price p{font-size:12px;color:#555a5e;line-height:1.6}.price .wait{font-size:9px;font-weight:900;letter-spacing:1px;text-transform:uppercase;color:var(--blue)}.start{padding:110px 0;background:var(--blue);color:white}.start h2{font-size:clamp(52px,9vw,110px);line-height:.85;letter-spacing:-.09em;margin:20px 0 40px;max-width:850px}.start button{background:var(--acid);border:0;padding:17px 23px;font-size:11px;font-weight:900;text-transform:uppercase;letter-spacing:1px}.footer{padding:32px 0;display:flex;justify-content:space-between;gap:20px;font-size:10px;color:var(--muted)}.results{display:none;padding:72px 0;border-top:1px solid var(--line)}.results.show{display:block}.resulttop{display:flex;justify-content:space-between;align-items:end;gap:20px}.resulttop h2{font-size:clamp(38px,6vw,68px);letter-spacing:-.08em;margin:10px 0}.resultlist{margin-top:30px;border-top:1px solid var(--ink)}.resultrow{display:grid;grid-template-columns:1.2fr .7fr 2fr;gap:20px;padding:18px 0;border-bottom:1px solid var(--line);align-items:start}.resultrow strong{font-size:18px}.verdict{font-size:10px;letter-spacing:1px;font-weight:900;text-transform:uppercase}.verdict.clean{color:#287d48}.verdict.partial{color:#a46b00}.verdict.conflict{color:#c22d25}.reason{font-size:12px;color:var(--muted);line-height:1.6}.error{color:#ff927f;font-size:12px;margin-top:10px;min-height:16px}body{overflow-x:hidden}.hint,.hero-copy,.reason{overflow-wrap:anywhere}.checkstates{display:block;width:100%;margin-top:12px;background:transparent;border:0;border-bottom:1px solid #3d4043;color:#fff;padding:9px 0;font-size:13px;outline:none}.checkstates::placeholder{color:#777d81}.vhead{display:grid;grid-template-columns:1fr auto;gap:20px;align-items:end;padding:26px 0;border-bottom:1px solid var(--ink)}.vhead strong{font-size:clamp(34px,6vw,64px);letter-spacing:-.07em;line-height:1}.vword{font-size:12px;letter-spacing:1.5px;font-weight:900;text-transform:uppercase;padding:9px 12px;border:1px solid currentColor}.vword.clear{color:#287d48}.vword.caution{color:#a46b00}.vword.conflict{color:#c22d25}.vreasons{margin:18px 0 6px;padding-left:18px;font-size:13px;line-height:1.7;color:#3d4145}.tierrow{display:grid;grid-template-columns:150px 110px 1fr;gap:18px;padding:16px 0;border-bottom:1px solid var(--line);align-items:start}.tierrow b{font-size:13px}.tstate{font-size:10px;letter-spacing:1px;font-weight:900;text-transform:uppercase}.tstate.checked{color:#287d48}.tstate.review{color:#a46b00}.tstate.unknown{color:#62666a}.tdetail{font-size:12px;color:var(--muted);line-height:1.6}.tdetail a{color:var(--blue)}.disc{font-size:11px;color:var(--muted);line-height:1.6;margin-top:22px;max-width:760px}.sample{margin-top:46px;border-top:1px solid var(--ink)}.sample .tierrow{grid-template-columns:120px 90px 1fr}.sampletag{font-size:9px;font-weight:900;letter-spacing:1.5px;text-transform:uppercase;color:var(--red)}.atlaunch{font-size:9px;font-weight:900;letter-spacing:1px;text-transform:uppercase;color:var(--muted);white-space:nowrap}.footer a{color:var(--ink)}
+@media(max-width:760px){.wrap{width:calc(100% - 36px)}.checkbox{box-shadow:8px 8px 0 var(--acid);margin-right:8px;padding:18px}.checkline{flex-direction:column;border-bottom:0}.checkline input{border-bottom:1px solid #686b6d;font-size:20px}.checkline button{margin-top:14px;padding:15px 17px;width:100%}.ticker{white-space:normal;padding:14px 18px;line-height:1.9}.ticker span{display:inline-block;margin-right:22px}.tierrow,.sample .tierrow{grid-template-columns:1fr auto}.tierrow .tdetail{grid-column:1/-1}.vhead{grid-template-columns:1fr}.top{height:68px}.nav a:not(.navcta){display:none}.hero{min-height:690px;padding:70px 0 60px}.hero h1{font-size:clamp(62px,17vw,110px);margin-top:28px}.hero-mark{width:200px;right:-90px;top:70px;opacity:.04}.hero-foot,.section-head,.truth{grid-template-columns:1fr}.hero-foot{gap:30px}.section{padding:82px 0}.section-head{gap:20px;margin-bottom:42px}.bigstats{grid-template-columns:1fr}.stat,.stat+.stat{padding:22px 0;border-right:0;border-bottom:1px solid var(--line)}.stat:last-child{border:0}.stat strong{font-size:64px}.investigation{padding:82px 0}.steps{grid-template-columns:1fr 1fr}.step{min-height:130px;padding:18px 10px 16px 0}.step+.step{padding-left:12px}.price-line{grid-template-columns:1fr 1fr}.price,.price+.price{padding:20px 12px 18px 0}.price:nth-child(even){padding-left:14px;border-right:0}.price strong{font-size:34px}.resultrow{grid-template-columns:1fr .8fr}.reason{grid-column:1/-1}.footer{flex-direction:column}.truth-mark{min-height:240px}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
 </style>
 </head>
 <body>
-<header>
-  <div class="brand"><svg viewBox="0 0 64 64" aria-hidden="true"><defs><linearGradient id="g" x1="0" x2="1"><stop offset="0" stop-color="#4b3fe0"/><stop offset="1" stop-color="#a99fff"/></linearGradient></defs><rect width="64" height="64" rx="16" fill="url(#g)"/><path d="M36 8 18 36h12l-4 20 20-30H34z" fill="#fff"/></svg>BrandStorm</div>
-  <p class="tag">Check a business or brand name against trademarks, state registries, domains and handles in one search. Nothing you search is stored.</p>
-</header>
+<header class="wrap top"><a class="brand" href="#"><img src="/assets/brandstorm-logo.svg" alt="BrandStorm B-bolt"><span>BRANDSTORM<small>NAME WITH CONFIDENCE</small></span></a><nav class="nav"><a href="#method">THE METHOD</a><a href="#pricing">PRICING</a><a class="navcta" href="#check">CHECK A NAME ↗</a></nav></header>
 <main>
-  <div class="tabs" role="tablist">
-    <button role="tab" aria-selected="true" data-tab="check">Check a name</button>
-    <button role="tab" aria-selected="false" data-tab="storm">Storm new names</button>
-  </div>
-
-  <section id="tab-check">
-    <form class="card" id="checkForm">
-      <label for="name">Name to check</label>
-      <input id="name" class="big" type="text" placeholder="e.g. myCEO" maxlength="80" autocomplete="off" required>
-      <label>What will you sell under it? <span class="muted small">(trademark classes)</span></label>
-      <div class="chips" id="classChips"></div>
-      <div class="hint">Leave all off to see live marks in every class.</div>
-      <label for="states">States to search <span class="muted small">(where you'll register or operate)</span></label>
-      <input id="states" type="text" placeholder="e.g. DC, NC, NY" autocomplete="off">
-      <div class="hint">NY, CO, OR, CT and PA are searched live from their open-data registries. Other states get a direct link to the state's search.</div>
-      <button class="go" type="submit" id="checkBtn">Check it</button>
-    </form>
-    <div id="checkOut"></div>
-  </section>
-
-  <section id="tab-storm" hidden>
-    <form class="card" id="stormForm">
-      <label for="industry">Industry</label>
-      <input id="industry" type="text" placeholder="e.g. AI business tools">
-      <label for="anchors">Words the name should build on</label>
-      <input id="anchors" type="text" placeholder="e.g. CEO, Boss Desk" required>
-      <label for="stormClass">Trademark class</label>
-      <input id="stormClass" type="text" placeholder="e.g. 042" value="042">
-      <label for="stormStates">States <span class="muted small">(optional)</span></label>
-      <input id="stormStates" type="text" placeholder="e.g. DC">
-      <button class="go" type="submit" id="stormBtn">Storm 16 names</button>
-    </form>
-    <div id="stormOut"></div>
-  </section>
+<section class="wrap hero" id="check">
+<img class="hero-mark" src="/assets/brandstorm-logo.svg" alt="">
+<div class="eyebrow">A clearer start for what comes next / 01</div>
+<h1>A name<br>worth <em>building.</em></h1>
+<div class="hero-foot"><p class="hero-copy">Before you put a name on the door, the product, or the paperwork, see what the available evidence says.</p><form class="checkbox" id="checkForm"><label for="nameInput">Put a name under pressure</label><div class="checkline"><input id="nameInput" required maxlength="80" placeholder="Your name idea"><button type="submit" id="checkBtn">CHECK IT ↗</button></div><input class="checkstates" id="statesInput" maxlength="40" placeholder="States to list (optional, e.g. DC, NC)" aria-label="States (optional)"><p class="hint">Free. Checks this exact name against domains, live USPTO marks in every class and social handles, with registry links for the states you list. Screening, not legal clearance. Nothing you search is stored.</p><div class="error" id="checkError" role="status"></div></form></div>
+</section>
+<div class="ticker"><span>FOUR LIVE DATA TIERS + APP STORE MANUAL PATH</span><span>NO INVENTED SIGNALS</span><span>UNKNOWN MEANS UNKNOWN</span><span>CHECK BEFORE YOU COMMIT</span></div>
+<section class="wrap section">
+<div class="section-head"><div><div class="eyebrow">Evidence over enthusiasm / 02</div><h2>Good names deserve a proper look.</h2></div><p class="section-intro">A name can sound perfect and still collide with a live mark, a domain, or an existing business. BrandStorm brings the available signals into one readable investigation.</p></div>
+<div class="bigstats"><div class="stat"><strong>04</strong><span>Live data tiers + 1 manual path</span></div><div class="stat"><strong>50 + DC</strong><span>State registry links</span></div><div class="stat"><strong>1</strong><span>Verdict for every name</span></div></div>
+</section>
+<section class="investigation" id="method"><div class="wrap"><div class="eyebrow">The investigation / 03</div><h2>One name. Four live data tiers. One honest manual path.</h2><div class="steps">
+<div class="step"><b>01 / DOMAIN</b><h3>DNS checks</h3><p>Signals across supported domain endings. DNS is not a registrar guarantee.</p></div>
+<div class="step"><b>02 / TRADEMARK</b><h3>USPTO</h3><p>Live mark search, class-aware matching, and disclosed limitations.</p></div>
+<div class="step"><b>03 / STATE</b><h3>Registries</h3><p>State portal links and live attempts where supported. Blocked means unknown.</p></div>
+<div class="step"><b>04 / SOCIAL</b><h3>Handles</h3><p>Platform checks where a real signal is available. No guessed availability.</p></div>
+<div class="step"><b>05 / APPS</b><h3>App stores</h3><p>Manual verification path. No live app-store check yet.</p></div>
+</div></div></section>
+<section class="wrap section truth"><div><div class="eyebrow">The trust contract / 04</div><h2>We won't turn a question mark green.</h2><p>Every source has limits. Every check reports what it actually found. If a source blocks access, errors, or cannot establish an answer, that result stays unknown. A PRELIMINARY PASS is a screening signal, never legal clearance or a promise that a name is available to register.</p></div><div class="truth-mark"><span>BrandStorm standard / Always</span><strong>Evidence.<br>Not theater.</strong><span>Unknown stays unknown.</span></div></section>
+<section class="wrap" style="padding-bottom:40px"><div class="sample"><div class="vhead"><div><span class="sampletag">Illustrative sample, not a real check</span><br><strong>Northfield Roasters</strong></div><span class="vword caution">Hold</span></div><div class="tierrow"><b>Domain</b><span class="tstate checked">Checked</span><span class="tdetail">.com in use; .co no DNS answer (not a registrar guarantee).</span></div><div class="tierrow"><b>Trademark</b><span class="tstate review">Review</span><span class="tdetail">One similar live mark in the chosen class.</span></div><div class="tierrow"><b>State</b><span class="tstate unknown">Unknown</span><span class="tdetail">Portal link given; no live adapter for that state.</span></div><div class="tierrow"><b>Social</b><span class="tstate unknown">Unknown</span><span class="tdetail">Some platforms gave no signal, so they stay unknown.</span></div></div></section>
+<section class="section pricing" id="pricing"><div class="wrap"><div class="section-head"><div><div class="eyebrow">Simple entry / 05</div><h2>Start free. Go deeper when you need to.</h2></div><p class="section-intro">The first storm is free. Paid plans are waitlist-only and open at launch. No checkout, no charges.</p></div><div class="price-line">
+<div class="price"><small>Free first storm</small><strong>$0</strong><p>Check a name now: one verdict from four live data tiers, plus the app-store manual path.</p><span class="wait">Available now</span></div>
+<div class="price"><small>Starter</small><strong>$19</strong><p>10 storms/month, 50 name checks. Library and PDF reports <span class="atlaunch">at launch</span>.</p><span class="wait">Waitlist only</span></div>
+<div class="price"><small>Pro</small><strong>$49</strong><p>Unlimited storms with fair use. Five projects and priority runs <span class="atlaunch">at launch</span>.</p><span class="wait">Waitlist only</span></div>
+<div class="price"><small>Full report</small><strong>$29</strong><p>One deep report for a single brand <span class="atlaunch">at launch</span>. No subscription.</p><span class="wait">Waitlist only</span></div>
+</div></div></section>
+<section class="start"><div class="wrap"><div class="eyebrow" style="color:#d5d8ff">Before the big idea gets a big budget</div><h2>Give your name a storm to weather.</h2><button type="button" id="closingCta">Check a name ↗</button></div></section>
+<section class="wrap results" id="results"><div class="resulttop"><div><div class="eyebrow">Your investigation / 06</div><h2>What the evidence says.</h2></div><div class="eyebrow" id="resultMeta"></div></div><div class="resultlist" id="resultList"></div></section>
 </main>
-<footer>
-  <p>BrandStorm is part of <a href="https://jecigroup.co">JECI Group</a>. Results are information from public sources, not legal advice or a trademark clearance. Searches run on public services (USPTO, state open-data portals, DNS and social sites), so those services see the name you check; BrandStorm itself keeps no record of it.</p>
-</footer>
+<footer class="wrap footer"><span>BRANDSTORM · CHECK BEFORE YOU COMMIT · A <a href="https://jecigroup.co" rel="noopener">JECI Group</a> product</span><span>Screening information only. Not legal advice or trademark clearance.</span></footer>
 <script>
-const CLASSES=[["009","Apps & software"],["035","Business & marketing"],["036","Finance & insurance"],["041","Training & education"],["042","SaaS & tech"],["025","Clothing"],["030","Coffee & food"],["043","Restaurants"],["044","Health & beauty"],["045","Legal services"],["037","Repair & cleaning"],["039","Moving & hauling"]];
-const $=s=>document.querySelector(s), esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-const chips=$("#classChips");CLASSES.forEach(([c,l])=>{const b=document.createElement("span");b.className="chip";b.tabIndex=0;b.dataset.c=c;b.setAttribute("aria-pressed","false");b.textContent=`${l} · ${c}`;
- const t=()=>b.setAttribute("aria-pressed",b.getAttribute("aria-pressed")!=="true");b.onclick=t;b.onkeydown=e=>{if(e.key===" "||e.key==="Enter"){e.preventDefault();t()}};chips.appendChild(b)});
-document.querySelectorAll(".tabs button").forEach(b=>b.onclick=()=>{document.querySelectorAll(".tabs button").forEach(x=>x.setAttribute("aria-selected",x===b));
- $("#tab-check").hidden=b.dataset.tab!=="check";$("#tab-storm").hidden=b.dataset.tab!=="storm"});
-const list=v=>v.split(/[,;\s]+/).map(s=>s.trim()).filter(Boolean);
-async function post(url,body){const r=await fetch(url,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)});const j=await r.json().catch(()=>({error:"unreadable response"}));if(!r.ok||j.error)throw new Error(j.error||r.status);return j}
-const busy=(btn,on,label)=>{btn.disabled=on;btn.innerHTML=on?'<span class="spin"></span>Checking…':label};
-const S={available:"Likely free",taken:"In use",unknown:"No answer",free:"Likely free"};
-function pill(st){const cls={available:"available",free:"free",taken:"taken"}[st]||"unknown";return `<span class="s ${cls}">${esc(S[st]||st)}</span>`}
-
-$("#checkForm").onsubmit=async e=>{e.preventDefault();const btn=$("#checkBtn");busy(btn,true);$("#checkOut").innerHTML="";
- try{const classes=[...document.querySelectorAll('#classChips .chip[aria-pressed=true]')].map(c=>c.dataset.c);
-  const r=await post("/api/check",{name:$("#name").value,classes,states:list($("#states").value.toUpperCase())});renderCheck(r)}
- catch(err){$("#checkOut").innerHTML=`<div class="card"><b>That check didn't finish.</b> <span class="muted">${esc(err.message)}</span></div>`}
- finally{busy(btn,false,"Check it")}};
-
-function renderCheck(r){const v={clear:"Looks open",caution:"Take a closer look",conflict:"Likely conflict"}[r.verdict]||r.verdict;
- const us=r.uspto,m=us.matches||[];
- let h=`<div class="card"><div class="verdict"><span class="pill ${esc(r.verdict)}">${esc(v)}</span><div><h2>${esc(r.name)}</h2><ul class="small">${r.reasons.map(x=>`<li>${esc(x)}</li>`).join("")}</ul></div></div><p class="disc">${esc(r.disclaimer)}</p></div>`;
- h+=`<div class="card"><h2>Trademarks (USPTO)</h2>`;
- if(us.status!=="ok")h+=`<p><span class="s unknown">No answer</span> <span class="small muted">${esc(us.error||"The USPTO search didn't respond.")}</span></p>`;
- else if(!m.length)h+=`<p class="small">No live marks matched ${esc(r.name)} in ${us.target_classes.length?"your classes or any other class":"any class"}.</p>`;
- else h+=`<table><tr><th>Mark</th><th>Match</th><th>Class</th><th>Status</th></tr>${m.map(x=>`<tr><td><b>${esc(x.wordmark)}</b><br><span class="muted small">serial ${esc(x.serial)}${x.tsdr_url?` · <a href="${esc(x.tsdr_url)}" target="_blank" rel="noopener">USPTO record</a>`:""}</span></td><td>${esc(x.kind)}</td><td>${esc((x.class_codes||[]).join(", "))}${x.in_target?' <span class="s conflict">yours</span>':""}</td><td class="small">${esc(x.status||"")}</td></tr>`).join("")}</table>`;
- if((us.history||[]).length)h+=`<h3>Past marks with this name</h3><table>${us.history.map(x=>`<tr><td><b>${esc(x.wordmark)}</b><br><span class="muted small">serial ${esc(x.serial)} · class ${esc((x.class_codes||[]).join(", "))}${x.tsdr_url?` · <a href="${esc(x.tsdr_url)}" target="_blank" rel="noopener">USPTO record</a>`:""}</span></td><td><span class="s unknown">Not live</span><br><span class="small muted">${esc(x.status||"")}</span></td></tr>`).join("")}</table>`;
- h+=`<p class="small muted">Live marks only. Spellings searched: ${esc(us.method_detail.split("searched: ")[1]||r.name)}.</p></div>`;
- h+=`<div class="card"><h2>Domains</h2><div class="grid">${Object.entries(r.domain.tlds||{}).map(([t,s])=>`<div class="tile"><b>${esc(r.compact)}.${esc(t)}</b>${pill(s)}</div>`).join("")}</div><p class="small muted">From DNS records. "Likely free" means no site answers there yet, not that a registrar confirmed it.</p></div>`;
- const st=r.state||{};h+=`<div class="card"><h2>State business registries</h2>`;
- if(st.status==="not_requested")h+=`<p class="small">Add states above to search them.</p>`;
- else h+=`<table><tr><th>State</th><th>Result</th></tr>${Object.entries(st.states||{}).map(([c,x])=>{let res;
-  if(x.check==="live")res=x.exact?`<span class="s taken">Entity found</span> ${esc(((x.evidence||[])[0]||{}).entity||"")} ${esc(((x.evidence||[])[0]||{}).status||"")}`:`<span class="s available">No match</span>${x.similar_count?` <span class="small muted">${x.similar_count} similar</span>`:""}`;
-  else if(x.check==="unknown")res=`<span class="s unknown">No answer</span> <span class="small muted">${esc(x.reason)}</span>`;else res=`<span class="small">Search it on the state site</span>`;
-  return `<tr><td><b>${esc(c)}</b><br><span class="small muted">${esc(x.source||x.portal||x.name)}</span></td><td>${res}${x.manual_url?`<br><a class="small" href="${esc(x.manual_url)}" target="_blank" rel="noopener">Open ${esc(c)} search</a>`:""}${x.check==="live"&&x.reason?`<br><span class="small muted">${esc(x.reason)}</span>`:""}</td></tr>`}).join("")}</table>`;
- h+=`<p class="small muted">${esc(r.national_note)}</p></div>`;
- const so=r.social||{};if(so.platforms){h+=`<div class="card"><h2>Social handles</h2><table><tr><th>Platform</th>${so.handles.map(x=>`<th>@${esc(x)}</th>`).join("")}</tr>${Object.entries(so.platforms).map(([p,hs])=>`<tr><td>${esc(p)}</td>${so.handles.map(x=>`<td>${pill(hs[x])}</td>`).join("")}</tr>`).join("")}</table><p class="small muted">Instagram and TikTok need a sign-in to check, so they show No answer.</p></div>`}
- h+=`<p class="small muted">Checked ${esc(new Date(r.checked_at).toLocaleString())} in ${esc(r.duration_seconds)}s.</p>`;
- $("#checkOut").innerHTML=h}
-
-$("#stormForm").onsubmit=async e=>{e.preventDefault();const btn=$("#stormBtn");busy(btn,true);$("#stormOut").innerHTML="";
- try{const r=await post("/api/storm",{industry:$("#industry").value,anchors:$("#anchors").value.split(",").map(s=>s.trim()).filter(Boolean),class:$("#stormClass").value,states:list($("#stormStates").value.toUpperCase()),count:16});
-  const b={clean:"clear",partial:"caution",conflict:"conflict"};
-  $("#stormOut").innerHTML=`<div class="card"><h2>${r.summary.total} names · ${r.summary.clean} open · ${r.summary.partial} to review · ${r.summary.conflict} conflicts</h2><table>${r.results.map(x=>`<tr><td><b>${esc(x.name)}</b><br><span class="small muted">${esc(x.reason)}</span></td><td><span class="pill ${b[x.badge]}">${esc({clean:"Open",partial:"Review",conflict:"Conflict"}[x.badge])}</span></td></tr>`).join("")}</table><p class="disc">${esc(r.disclaimer)}</p></div>`}
- catch(err){$("#stormOut").innerHTML=`<div class="card"><b>That storm didn't finish.</b> <span class="muted">${esc(err.message)}</span></div>`}
- finally{busy(btn,false,"Storm 16 names")}};
-if("serviceWorker" in navigator){/* PWA install comes with the mobile step */}
+const $=id=>document.getElementById(id);
+const form=$('checkForm'),btn=$('checkBtn'),error=$('checkError');
+function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+$('closingCta').addEventListener('click',()=>{$('check').scrollIntoView({behavior:'smooth'});$('nameInput').focus({preventScroll:true});});
+form.addEventListener('submit',async e=>{e.preventDefault();const name=$('nameInput').value.trim();if(!name)return;
+ const states=$('statesInput').value.toUpperCase().split(/[\s,;]+/).filter(Boolean).slice(0,8);
+ btn.disabled=true;btn.textContent='CHECKING…';error.textContent='';
+ try{const res=await fetch('/api/check',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name,states,social:true})});
+  let data;try{data=await res.json();}catch(_){throw new Error('The check did not finish. Nothing was guessed. Try again in a moment.');}
+  if(!res.ok)throw new Error(data.error||'The check did not finish. Nothing was guessed.');
+  render(data);}
+ catch(err){error.textContent=err.message||'The check did not finish. Nothing was guessed.';}
+ finally{btn.disabled=false;btn.textContent='CHECK IT ↗';}});
+const WORD={clear:'Preliminary pass',caution:'Hold',conflict:'Reject'};
+function row(label,state,detail){const cls={Checked:'checked',Review:'review'}[state]||'unknown';return '<div class="tierrow"><b>'+esc(label)+'</b><span class="tstate '+cls+'">'+esc(state)+'</span><span class="tdetail">'+detail+'</span></div>';}
+function render(r){
+ const d=(r.domain||{}).tlds||{},c=esc(r.compact||'');
+ const dv=Object.values(d);let dState=dv.length&&dv.every(v=>v==='unknown')?'Unknown':(d.com==='taken'?'Review':'Checked');
+ const dDetail=Object.entries(d).map(([t,s])=>c+'.'+esc(t)+': '+esc({available:'no DNS answer',taken:'in use',unknown:'no answer'}[s]||s)).join(' · ')+'. DNS is not a registrar guarantee.';
+ const us=r.uspto||{},m=us.matches||[];let uState,uDetail;
+ if(us.status==='unknown'||us.status==='error'){uState='Unknown';uDetail='USPTO search did not answer, so trademarks were not checked.';}
+ else if(m.length){uState='Review';uDetail=m.slice(0,4).map(x=>esc(x.wordmark)+' ('+esc(x.kind)+', class '+esc((x.class_codes||[]).join(', ')||'?')+')'+(x.tsdr_url?' <a href="'+esc(x.tsdr_url)+'" target="_blank" rel="noopener">USPTO record</a>':'')).join('<br>')+(m.length>4?'<br>+'+(m.length-4)+' more':'');}
+ else{uState='Checked';uDetail='No live marks matched in any class.';}
+ const st=r.state||{};let sState='Unknown',sDetail;const ents=Object.entries(st.states||{});
+ if(st.status==='not_requested'||!ents.length){sDetail='Not checked. List states above to get registry results or links. '+esc(r.national_note||'');}
+ else{if(ents.some(([,x])=>x.check==='live'&&x.exact))sState='Review';else if(ents.length&&ents.every(([,x])=>x.check==='live'))sState='Checked';
+  sDetail=ents.map(([code,x])=>{let t=x.check==='live'?(x.exact?'entity found':'no exact match'):(x.check==='unknown'?'no answer':'search it on the state site');return '<b>'+esc(code)+'</b>: '+esc(t)+(x.manual_url||x.url?' <a href="'+esc(x.manual_url||x.url)+'" target="_blank" rel="noopener">open '+esc(code)+' search</a>':'');}).join('<br>');}
+ const so=r.social||{},pl=so.platforms||{};let soState='Unknown',soDetail='Not checked.';
+ if(Object.keys(pl).length){const vals=Object.values(pl).flatMap(h=>typeof h==='object'&&h&&!h.status?Object.values(h):['unknown']);
+  soState=vals.some(v=>v==='taken')?'Review':(vals.every(v=>v==='unknown')?'Unknown':(vals.some(v=>v==='unknown')?'Unknown':'Checked'));
+  soDetail=Object.entries(pl).map(([p,h])=>esc(p)+': '+((typeof h==='object'&&h&&!h.status)?Object.entries(h).map(([k,v])=>'@'+esc(k)+' '+esc({available:'likely free',free:'likely free',taken:'taken',unknown:'unknown'}[v]||v)).join(', '):'unknown')).join('<br>');}
+ let h='<div class="vhead"><div><span class="eyebrow">Checked '+esc(new Date(r.checked_at).toLocaleString())+' · '+esc(r.duration_seconds)+'s</span><br><strong>'+esc(r.name)+'</strong></div><span class="vword '+esc(r.verdict)+'">'+esc(WORD[r.verdict]||r.verdict)+'</span></div>';
+ h+='<ul class="vreasons">'+(r.reasons||[]).map(x=>'<li>'+esc(x)+'</li>').join('')+'</ul>';
+ h+=row('Domain',dState,dDetail)+row('Trademark (USPTO)',uState,uDetail)+row('State registries',sState,sDetail)+row('Social handles',soState,soDetail)+row('App stores','Unknown','Manual path: search the Apple App Store and Google Play yourself. No live app-store check yet.');
+ h+='<p class="disc">'+esc(r.disclaimer||'Screening information only. Not legal advice or trademark clearance.')+'</p>';
+ $('resultMeta').textContent='';$('resultList').innerHTML=h;const sec=$('results');sec.classList.add('show');sec.scrollIntoView({behavior:'smooth'});}
 </script>
-</body>
-</html>
+</body></html>

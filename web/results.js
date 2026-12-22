@@ -106,7 +106,10 @@
       out.next.push('Open the USPTO record for ' + exact[0].wordmark + ' and compare what it covers with what you sell.');
     }
     kwHits.forEach(k => {
-      out.notes.push('The word ' + k.word.toUpperCase() + ' alone is a live trademark ' + k.count + (k.capped ? '+' : '') + ' time' + (k.count > 1 ? 's' : '') + ', in ' + clsList(k.marks.flatMap(x => x.class_codes || []), 3) + '.');
+      const kc = new Set(k.marks.flatMap(x => x.class_codes || []));
+      const kt = k.marks.filter(x => x.in_target).length;
+      out.notes.push('The word ' + k.word.toUpperCase() + ' on its own is a live trademark ' + k.count + (k.capped ? '+' : '') + ' time' + (k.count > 1 ? 's' : '') +
+        (kc.size > 3 ? ', across ' + kc.size + ' kinds of products and services' : ', in ' + clsList([...kc], 3)) + (kt ? ', including ' + kt + ' in your class' : '') + '.');
       out.next.push('Look at the ' + k.word.toUpperCase() + ' trademarks closest to what you do, or build the name on a different main word.');
     });
     kwUnknown.forEach(k => out.notes.push('The search for the word ' + k.word.toUpperCase() + ' on its own didn\'t answer.'));

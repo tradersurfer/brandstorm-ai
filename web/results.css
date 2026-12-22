@@ -89,6 +89,11 @@
 .bs-pick{display:flex;flex-direction:column;gap:4px;font-size:12px;font-weight:800;letter-spacing:1px;text-transform:uppercase;color:var(--muted)}
 .bs-pick select{min-height:52px;border:1px solid var(--ink);background:#fff;font-size:15px;font-weight:700;padding:0 10px;color:var(--ink);text-transform:none;letter-spacing:0}
 #bsPrint{display:none}
+.library[hidden]{display:none}
+.bs-ask{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
+.bs-ask input{flex:1 1 220px;min-height:48px;border:1px solid var(--ink);padding:0 12px;font-size:16px;background:#fff}
+.bs-ask button{min-height:48px;padding:0 16px;border:1px solid var(--ink);background:var(--ink);color:#fff;font-weight:800}
+.bs-ask .x{background:#fff;color:var(--ink)}
 .bs-print-head{display:flex;flex-direction:column;gap:4px;border-bottom:2px solid #000;padding-bottom:10px;margin-bottom:18px}
 .bs-print-head strong{font-size:22px}.bs-print-head span{font-size:12px;color:#555}
 .bs-print-sum{width:100%;border-collapse:collapse;margin-bottom:24px;font-size:13px}

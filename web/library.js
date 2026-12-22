@@ -39,6 +39,8 @@
   // ---------- result sheet actions ----------
   function actions(result) {
     current = result;
+    const sec = $('library');
+    if (sec) sec.hidden = false;
     const box = $('rsActions');
     if (!box) return;
     const lib = load();
@@ -55,7 +57,13 @@
     $('bsPdf').onclick = () => printReport([current], current.name);
     $('bsProject').onchange = e => {
       let pid = e.target.value;
-      if (pid === '__new') { pid = newProject(); if (!pid) { actions(current); return; } }
+      if (pid === '__new') {
+        askName($('rsActions'), 'Project name, e.g. Coffee shop rename', '', v => {
+          const id = v && addProject(v);
+          if (id) saveCurrent(id); else actions(current);
+        });
+        return;
+      }
       saveCurrent(pid || '');
     };
     $('bsAgain').onclick = () => { const i = $('nameInput'); $('check').scrollIntoView({ behavior: 'smooth' }); i.value = ''; i.focus({ preventScroll: true }); };
@@ -82,16 +90,29 @@
     renderLibrary();
   }
 
-  function newProject() {
+  function addProject(name) {
     if (!canUse('projects')) return null;
+    name = String(name || '').trim().slice(0, 40);
     const lib = load();
-    if (lib.projects.length >= MAX_PROJECTS) { toast('You have 5 brand projects. Delete one to start another.'); return null; }
-    const name = (window.prompt('Name this brand project (for example: Coffee shop rename)') || '').trim().slice(0, 40);
     if (!name) return null;
+    if (lib.projects.length >= MAX_PROJECTS) { toast('You have 5 brand projects. Delete one to start another.'); return null; }
     const p = { id: uid(), name, created: new Date().toISOString() };
     lib.projects.push(p);
     save(lib);
     return p.id;
+  }
+
+  // A small inline "name this project" box, so phones never get a pop-up.
+  function askName(where, label, value, done) {
+    const old = where.querySelector('.bs-ask');
+    if (old) old.remove();
+    const f = document.createElement('form');
+    f.className = 'bs-ask';
+    f.innerHTML = '<input maxlength="40" placeholder="' + esc(label) + '" value="' + esc(value || '') + '" aria-label="' + esc(label) + '"><button type="submit">Save</button><button type="button" class="x">Cancel</button>';
+    f.onsubmit = e => { e.preventDefault(); const v = f.querySelector('input').value.trim(); f.remove(); if (v) done(v); };
+    f.querySelector('.x').onclick = () => { f.remove(); done(null); };
+    where.appendChild(f);
+    f.querySelector('input').focus();
   }
 
   // ---------- PDF report (the browser's own Save as PDF) ----------
@@ -119,6 +140,8 @@
     if (!box) return;
     const lib = load();
     const count = lib.items.length;
+    const sec = $('library');
+    if (sec) sec.hidden = !count && !current && !lib.projects.length;
     const nav = $('navLibrary');
     if (nav) nav.textContent = 'LIBRARY' + (count ? ' (' + count + ')' : '');
     if (filter !== 'all' && filter !== 'none' && !lib.projects.some(p => p.id === filter)) filter = 'all';
@@ -153,7 +176,12 @@
     const lib = load();
     const act = b.dataset.act, id = b.dataset.id;
     if (act === 'filter') { filter = id; renderLibrary(); }
-    else if (act === 'newproj') { const pid = newProject(); if (pid) { filter = pid; renderLibrary(); } }
+    else if (act === 'newproj') {
+      askName($('bsLibrary'), 'Project name, e.g. Coffee shop rename', '', v => {
+        const pid = v && addProject(v);
+        if (pid) { filter = pid; renderLibrary(); if (current) actions(current); }
+      });
+    }
     else if (act === 'open') {
       const it = lib.items.find(i => i.id === id);
       if (it && window.BrandStormShow) window.BrandStormShow(it.result);
@@ -169,8 +197,10 @@
       if (p && rs.length) printReport(rs, p.name);
     } else if (act === 'projrename') {
       const p = lib.projects.find(x => x.id === filter);
-      const name = p && (window.prompt('New name for this project', p.name) || '').trim().slice(0, 40);
-      if (name) { p.name = name; save(lib); renderLibrary(); if (current) actions(current); }
+      if (p) askName($('bsLibrary'), 'New project name', p.name, v => {
+        const d = load(); const q = d.projects.find(x => x.id === p.id);
+        if (q && v) { q.name = v.slice(0, 40); save(d); renderLibrary(); if (current) actions(current); }
+      });
     } else if (act === 'projdel') {
       const p = lib.projects.find(x => x.id === filter);
       if (p && window.confirm('Delete the project ' + p.name + '? Its saved checks stay in your Library.')) {

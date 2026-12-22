@@ -99,7 +99,7 @@ function render(r){
  let links={},bill='month';
  function paint(){document.querySelectorAll('.price[data-plan]').forEach(el=>{const p=el.dataset.plan,key=p==='report'?'report':p+'_'+bill,a=el.querySelector('.buy'),w=el.querySelector('.wait');
    el.querySelectorAll('[data-'+bill+']').forEach(n=>n.textContent=n.dataset[bill]);
-   if(links[key]){a.href=links[key];a.hidden=false;w.textContent=p==='report'?'Available now':'Subscribe now';}else{a.hidden=true;a.removeAttribute('href');w.textContent='Waitlist only';}});}
+   if(links[key]){a.href=links[key];a.hidden=false;w.textContent='Checkout open';}else{a.hidden=true;a.removeAttribute('href');w.textContent='Waitlist only';}});}
  document.querySelectorAll('#billingToggle button').forEach(b=>b.addEventListener('click',()=>{bill=b.dataset.bill;document.querySelectorAll('#billingToggle button').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));paint();}));
  fetch('/api/plans').then(r=>r.ok?r.json():{links:{}}).then(d=>{links=d.links||{};if(!Object.keys(links).length)return;
   $('billingToggle').hidden=!(links.starter_year||links.pro_year);

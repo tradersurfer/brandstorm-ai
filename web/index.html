@@ -97,6 +97,7 @@ function render(r){
     body:JSON.stringify({email,plan,source:'brandstorm.jecigroup.co waitlist',_subject:'New BrandStorm waitlist signup ('+plan+')',_template:'table',_captcha:'false',_replyto:email})});
    let d={};try{d=await r.json();}catch(_){}
    if(r.ok&&String(d.success)==='true'){wm.className='hint ok';wm.textContent="You're on the list. We'll email you when paid plans open.";wf.reset();}
+   else if(/activat/i.test(String(d.message||''))){wm.className='hint bad';wm.textContent="The waitlist is being switched on. Nothing was saved, so try again shortly.";}
    else{wm.className='hint bad';wm.textContent="We couldn't add you just now. Try again later.";}}
   catch(_){wm.className='hint bad';wm.textContent="We couldn't add you just now. Try again later.";}
   finally{wb.disabled=false;wb.textContent='JOIN ↗';}});

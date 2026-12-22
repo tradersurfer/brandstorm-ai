@@ -9,7 +9,8 @@ USERNAME (handle) checks — per candidate, three variants:
   allow dots in usernames).
 
   LIVE (real server-side signal):
-  - X (x.com/{handle}): 404 = likely free, 200 = taken.
+  - X (x.com/{handle}): was 404 = likely free, 200 = taken. By 2026-12-22
+    x.com answered 200 for every handle, so X is now unknown-only.
   - YouTube (youtube.com/@{handle}): 404 = likely free, 200 = taken.
   - Facebook (facebook.com/{handle}): status is 200 either way — the
     signal is the FINAL URL. Taken stays on the profile/page URL;
@@ -44,12 +45,13 @@ from . import http_get, http_get_final
 
 # platform -> URL template for a username check
 _LIVE_STATUS_PLATFORMS = {
-    "X": "https://x.com/{handle}",
     "YouTube": "https://www.youtube.com/@{handle}",
     "LinkedIn (company)": "https://www.linkedin.com/company/{handle}",
 }
 
 _UNKNOWN_PLATFORMS = {
+    "X": ("Re-checked 2026-12-22: x.com now answers HTTP 200 for free and taken handles "
+          "alike (a made-up handle came back 'taken'), so there is no server-side signal."),
     "Instagram": "Login-walled: returns HTTP 200 for taken and free handles alike; no server-side signal.",
     "TikTok": "Returns HTTP 200 for taken and free handles alike; body markers unreliable. No server-side signal.",
     "LinkedIn (profile)": "Returns HTTP 999 for taken and free handles alike; no server-side signal.",
@@ -68,7 +70,7 @@ _DISPLAY_NAME_REASONS = {
 # Platforms whose "unknown" result blocks a green badge: only platforms
 # with a real signal, when that signal failed (rate limit, block, error).
 # Unknown-only platforms and display-name checks never block green.
-LIVE_PLATFORMS = ["X", "YouTube", "Facebook", "LinkedIn (company)"]
+LIVE_PLATFORMS = ["YouTube", "Facebook", "LinkedIn (company)"]
 
 
 def handle_variants(compact_name: str) -> list[str]:
@@ -130,10 +132,10 @@ def check_social(compact_name: str, display_name: str | None = None,
         "name": "Social Handle Audit",
         "live": True,
         "method": (
-            "Username: X + YouTube + LinkedIn company via HTTP status "
+            "Username: YouTube + LinkedIn company via HTTP status "
             "(404 = likely free, 200 = taken); Facebook via final URL "
             "(login redirect = likely free, profile URL = taken). "
-            "Instagram + TikTok + LinkedIn profile return no signal — unknown, never guessed. "
+            "X + Instagram + TikTok + LinkedIn profile return no signal — unknown, never guessed. "
             "Display name: unknown on all platforms (search is login/JS-gated)."
         ),
         "handles": handles,

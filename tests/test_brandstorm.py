@@ -222,8 +222,9 @@ class TestSocialTier(unittest.TestCase):
             self.assertTrue(v["reason"], platform)
 
     def test_live_platforms(self):
+        # X dropped 2026-12-22: x.com answers 200 for free handles too.
         self.assertEqual(social.LIVE_PLATFORMS,
-                         ["X", "YouTube", "Facebook", "LinkedIn (company)"])
+                         ["YouTube", "Facebook", "LinkedIn (company)"])
 
 
 class TestSocialStatusMapping(unittest.TestCase):
@@ -271,9 +272,9 @@ class TestSocialStatusMapping(unittest.TestCase):
         with mock.patch.object(social, "http_get", side_effect=_get), \
                 mock.patch.object(social, "http_get_final", side_effect=_get_final):
             result = social.check_social("desertridge", "Desert Ridge")
-        for platform in ("X", "YouTube", "LinkedIn (company)", "Facebook"):
+        for platform in ("YouTube", "LinkedIn (company)", "Facebook"):
             self.assertEqual(set(result["platforms"][platform].values()), {"free"}, platform)
-        for platform in ("Instagram", "TikTok", "LinkedIn (profile)"):
+        for platform in ("X", "Instagram", "TikTok", "LinkedIn (profile)"):
             self.assertEqual(set(result["platforms"][platform].values()), {"unknown"}, platform)
         self.assertEqual(result["display_name"]["platforms"]["X"]["status"], "unknown")
 

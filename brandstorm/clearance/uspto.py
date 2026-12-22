@@ -340,6 +340,64 @@ def query_variants(name: str) -> list[str]:
     return [v for v in out if v]
 
 
+# Descriptive or filler words that don't carry a name on their own. A
+# compound like "Hermes Organizer" lives or dies on "Hermes", not on
+# "Organizer", so main-word searches skip these.
+GENERIC_WORDS = {
+    "the", "and", "for", "with", "my", "our", "your", "get", "go", "try", "use",
+    "co", "inc", "llc", "ltd", "corp", "company", "group", "hq", "global", "usa",
+    "app", "apps", "ai", "pro", "plus", "max", "hub", "lab", "labs", "studio",
+    "studios", "works", "tools", "tool", "kit", "box", "cloud", "online", "digital",
+    "media", "agency", "systems", "system", "tech", "software", "solutions",
+    "services", "service", "consulting", "partners", "network", "plugin", "plugins",
+    "organizer", "manager", "pack", "kit", "assistant", "agent", "agents", "bot", "shop", "store",
+    "supply", "goods", "club", "collective", "society", "brand", "brands", "design",
+    "creative", "marketing", "management", "holdings", "ventures", "capital",
+    "enterprises", "international", "national", "official", "best", "new", "first",
+}
+
+
+def key_words(name: str, limit: int = 2) -> list[str]:
+    """The words a multi-word name leans on: 'Hermes Organizer' -> ['hermes'].
+    Single-word names return [] (the whole-name search already covers them)."""
+    # Split on spaces and punctuation only: "BrandStorm AI" -> brandstorm, ai.
+    # A single token (myCEO, TaskTidy) is left to the whole-name search.
+    words = [w for w in _norm(name).split() if w]
+    if len(words) < 2:
+        return []
+    out: list[str] = []
+    for w in words:
+        if len(w) >= 3 and w not in GENERIC_WORDS and not w.isdigit() and w not in out:
+            out.append(w)
+    return out[:limit]
+
+
+def check_key_words(name: str, target_classes: list[str] | None = None, size: int = 50) -> list[dict]:
+    """Live marks that are exactly one main word of a multi-word name.
+
+    Each entry: {word, status, marks:[{wordmark, serial, class_codes, in_target}],
+    count, capped}. A failed search is status 'unknown', never 'clear'."""
+    targets = [c.zfill(3) for c in (target_classes or []) if str(c).strip()]
+    out = []
+    for word in key_words(name):
+        hits, st = search_marks(word, None, size=size, all_words=True)
+        if st != "ok":
+            out.append({"word": word, "status": "unknown", "marks": [], "count": 0,
+                        "error": _LAST_ERROR})
+            continue
+        marks = []
+        for m in hits:
+            if _norm(m.get("wordmark") or "") != word:
+                continue
+            codes = _class_codes(m.get("classes"))
+            marks.append(dict(m, class_codes=codes,
+                              in_target=bool(targets) and any(c in targets for c in codes)))
+        marks.sort(key=lambda m: (not m["in_target"], str(m.get("serial"))))
+        out.append({"word": word, "status": "ok", "marks": marks, "count": len(marks),
+                    "capped": len(hits) >= size})
+    return out
+
+
 def check_uspto_all(name: str, target_classes: list[str] | None = None, size: int = 25) -> dict:
     """v0.4 single-name check: live marks in ALL classes, with the user's
     target classes flagged. Searches every spelling from query_variants
@@ -389,6 +447,7 @@ def check_uspto_all(name: str, target_classes: list[str] | None = None, size: in
         matches.append(m)
     order = {"exact": 0, "prefix": 1, "phonetic": 2}
     matches.sort(key=lambda m: (not m["in_target"], order.get(m["kind"], 9), str(m.get("wordmark"))))
+    words = check_key_words(name, targets) if status == "ok" else []
     result = {
         "tier": 2,
         "name": "USPTO Trademark Search",
@@ -405,6 +464,7 @@ def check_uspto_all(name: str, target_classes: list[str] | None = None, size: in
         "exact_live": any(m["kind"] == "exact" and m["alive"] for m in matches),
         "exact_live_in_target": any(m["kind"] == "exact" and m["alive"] and m["in_target"] for m in matches),
         "history": list(history.values()) if status == "ok" else [],
+        "key_words": words,
     }
     if error:
         result["error"] = error

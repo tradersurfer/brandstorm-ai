@@ -91,6 +91,20 @@ def verdict(result: dict) -> tuple[str, list[str]]:
     if similar_target:
         bump(CAUTION)
         reasons.append(f"{len(similar_target)} similar live mark(s) in your classes.")
+    for kw in us.get("key_words") or []:
+        word = kw["word"].upper()
+        if kw.get("status") == "unknown":
+            bump(CAUTION)
+            reasons.append(f"The trademark search for the word {word} on its own didn't answer.")
+        elif kw.get("count"):
+            bump(CAUTION)
+            in_t = [m for m in kw["marks"] if m.get("in_target")]
+            classes = sorted({c for m in kw["marks"] for c in (m.get("class_codes") or [])})
+            more = "+" if kw.get("capped") else ""
+            where = (f" {len(in_t)} of them in your classes." if in_t else
+                     f" Classes: {', '.join(classes[:8])}{'…' if len(classes) > 8 else ''}.")
+            reasons.append(f"The word {word} on its own has {kw['count']}{more} live USPTO "
+                           f"mark(s).{where} A name built on it can still conflict.")
     if us.get("status") == "unknown":
         bump(CAUTION)
         reasons.append("USPTO search didn't answer, so trademarks weren't checked.")
@@ -107,6 +121,12 @@ def verdict(result: dict) -> tuple[str, list[str]]:
             bump(CAUTION)
             ent = (entry.get("evidence") or [{}])[0].get("entity") or result["name"]
             reasons.append(f"{code} registry has an entity named {ent}.")
+    handle = compact(result.get("name") or "")
+    taken_on = [p for p, hs in ((result.get("social") or {}).get("platforms") or {}).items()
+                if isinstance(hs, dict) and hs.get(handle) == "taken"]
+    if taken_on:
+        # Handles don't change the verdict (anyone can hold a handle), but say so.
+        reasons.append(f"@{handle} is already taken on {', '.join(taken_on)}.")
     for m in (us.get("history") or [])[:2]:
         reasons.append(f"Past mark {m['wordmark']} (serial {m['serial']}, class "
                        f"{', '.join(m.get('class_codes') or []) or '?'}) is no longer live: "
@@ -139,7 +159,8 @@ def check_name(name: str, classes: list[str] | None = None, states: list[str] | 
             "state": f_st.result(),
             "social": f_so.result() if f_so else {"status": "skipped"},
         }
-    for m in (result["uspto"].get("matches") or []) + (result["uspto"].get("history") or []):
+    kw_marks = [m for kw in (result["uspto"].get("key_words") or []) for m in kw.get("marks", [])]
+    for m in (result["uspto"].get("matches") or []) + (result["uspto"].get("history") or []) + kw_marks:
         m["tsdr_url"] = tsdr_link(m.get("serial"))
     level, reasons = verdict(result)
     ended = _dt.datetime.now(_dt.timezone.utc)

@@ -1,0 +1,224 @@
+/* BrandStorm Library, brand projects and PDF reports (v0.5).
+ *
+ * Everything here lives in this browser's own storage (localStorage).
+ * Nothing is sent to or kept on BrandStorm's servers, so the promise
+ * "nothing you search is stored" still holds: the user chooses to keep a
+ * check on their own device, and can delete it any time.
+ *
+ * Plan gating: Library + PDF are Starter features and five projects are
+ * Pro. Until checkout and sign-in exist, canUse() returns true so the
+ * features can be tried; wire it to the user's plan when checkout lands.
+ */
+(function () {
+  'use strict';
+  const R = window.BrandStormResults;
+  const esc = R.esc;
+  const KEY = 'brandstorm.library.v1';
+  const MAX_PROJECTS = 5;
+  const MAX_ITEMS = 200;
+  const WORD = { clear: 'Preliminary pass', caution: 'Hold', conflict: 'Reject' };
+
+  function canUse(/* feature: 'library' | 'pdf' | 'projects' */) { return true; }
+
+  function load() {
+    try {
+      const d = JSON.parse(localStorage.getItem(KEY) || '{}');
+      return { items: Array.isArray(d.items) ? d.items : [], projects: Array.isArray(d.projects) ? d.projects : [] };
+    } catch (_) { return { items: [], projects: [] }; }
+  }
+  function save(d) {
+    try { localStorage.setItem(KEY, JSON.stringify(d)); return true; }
+    catch (_) { return false; }
+  }
+  const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+  const $ = id => document.getElementById(id);
+
+  let current = null;   // the result on screen
+  let filter = 'all';   // library filter: 'all' | project id | 'none'
+
+  // ---------- result sheet actions ----------
+  function actions(result) {
+    current = result;
+    const sec = $('library');
+    if (sec) sec.hidden = false;
+    const box = $('rsActions');
+    if (!box) return;
+    const lib = load();
+    const saved = lib.items.find(i => sameCheck(i.result, result));
+    const opts = lib.projects.map(p => '<option value="' + esc(p.id) + '"' + (saved && saved.project === p.id ? ' selected' : '') + '>' + esc(p.name) + '</option>').join('');
+    box.innerHTML =
+      '<button type="button" class="primary" id="bsSave">' + (saved ? 'Saved ✓' : 'Save to Library') + '</button>' +
+      '<button type="button" id="bsPdf">PDF report</button>' +
+      '<label class="wide bs-pick"><span>Brand project</span><select id="bsProject"><option value="">No project</option>' + opts +
+      (lib.projects.length < MAX_PROJECTS ? '<option value="__new">+ New project…</option>' : '') + '</select></label>' +
+      '<button type="button" class="wide" id="bsAgain">Check another name</button>' +
+      '<p class="rs-toast" id="bsToast" role="status"></p>';
+    $('bsSave').onclick = () => { saveCurrent(); };
+    $('bsPdf').onclick = () => printReport([current], current.name);
+    $('bsProject').onchange = e => {
+      let pid = e.target.value;
+      if (pid === '__new') {
+        askName($('rsActions'), 'Project name, e.g. Coffee shop rename', '', v => {
+          const id = v && addProject(v);
+          if (id) saveCurrent(id); else actions(current);
+        });
+        return;
+      }
+      saveCurrent(pid || '');
+    };
+    $('bsAgain').onclick = () => { const i = $('nameInput'); $('check').scrollIntoView({ behavior: 'smooth' }); i.value = ''; i.focus({ preventScroll: true }); };
+  }
+
+  function sameCheck(a, b) { return a && b && a.name === b.name && a.checked_at === b.checked_at; }
+
+  function toast(msg) { const t = $('bsToast'); if (t) t.textContent = msg; }
+
+  function saveCurrent(project) {
+    if (!current || !canUse('library')) return;
+    const lib = load();
+    let item = lib.items.find(i => sameCheck(i.result, current));
+    if (!item) {
+      item = { id: uid(), name: current.name, verdict: current.verdict, checked_at: current.checked_at, project: '', result: current };
+      lib.items.unshift(item);
+      lib.items = lib.items.slice(0, MAX_ITEMS);
+    }
+    if (project !== undefined) item.project = project;
+    if (!save(lib)) { toast("This browser wouldn't save it. Private mode can block saving."); return; }
+    const p = lib.projects.find(x => x.id === item.project);
+    actions(current);
+    toast('Saved to your Library' + (p ? ' in ' + p.name : '') + '. It stays on this device only.');
+    renderLibrary();
+  }
+
+  function addProject(name) {
+    if (!canUse('projects')) return null;
+    name = String(name || '').trim().slice(0, 40);
+    const lib = load();
+    if (!name) return null;
+    if (lib.projects.length >= MAX_PROJECTS) { toast('You have 5 brand projects. Delete one to start another.'); return null; }
+    const p = { id: uid(), name, created: new Date().toISOString() };
+    lib.projects.push(p);
+    save(lib);
+    return p.id;
+  }
+
+  // A small inline "name this project" box, so phones never get a pop-up.
+  function askName(where, label, value, done) {
+    const old = where.querySelector('.bs-ask');
+    if (old) old.remove();
+    const f = document.createElement('form');
+    f.className = 'bs-ask';
+    f.innerHTML = '<input maxlength="40" placeholder="' + esc(label) + '" value="' + esc(value || '') + '" aria-label="' + esc(label) + '"><button type="submit">Save</button><button type="button" class="x">Cancel</button>';
+    f.onsubmit = e => { e.preventDefault(); const v = f.querySelector('input').value.trim(); f.remove(); if (v) done(v); };
+    f.querySelector('.x').onclick = () => { f.remove(); done(null); };
+    const tabs = where.querySelector('.bs-tabs');
+    if (tabs) tabs.insertAdjacentElement('afterend', f); else where.appendChild(f);
+    f.querySelector('input').focus();
+  }
+
+  // ---------- PDF report (the browser's own Save as PDF) ----------
+  function printReport(results, title) {
+    if (!canUse('pdf') || !results.length) return;
+    const area = $('bsPrint');
+    const when = new Date().toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' });
+    area.innerHTML = '<header class="bs-print-head"><strong>BrandStorm report</strong><span>' + esc(title) + ' · ' + results.length +
+      ' name' + (results.length > 1 ? 's' : '') + ' · made ' + esc(when) + '</span></header>' +
+      (results.length > 1 ? '<table class="bs-print-sum"><tr><th>Name</th><th>Verdict</th><th>Checked</th></tr>' +
+        results.map(r => '<tr><td>' + esc(r.name) + '</td><td>' + esc(WORD[r.verdict] || r.verdict) + '</td><td>' +
+          esc(new Date(r.checked_at).toLocaleDateString()) + '</td></tr>').join('') + '</table>' : '') +
+      results.map(r => R.sheet(r)).join('<div class="bs-break"></div>');
+    area.querySelectorAll('details').forEach(d => { d.open = true; });
+    area.querySelectorAll('.rs-actions').forEach(a => a.remove());
+    document.body.classList.add('bs-printing');
+    const done = () => { document.body.classList.remove('bs-printing'); area.innerHTML = ''; window.removeEventListener('afterprint', done); };
+    window.addEventListener('afterprint', done);
+    setTimeout(() => window.print(), 50);
+  }
+
+  // ---------- Library panel ----------
+  function renderLibrary() {
+    const box = $('bsLibrary');
+    if (!box) return;
+    const lib = load();
+    const count = lib.items.length;
+    const sec = $('library');
+    if (sec) sec.hidden = !count && !current && !lib.projects.length;
+    const nav = $('navLibrary');
+    if (nav) nav.textContent = 'LIBRARY' + (count ? ' (' + count + ')' : '');
+    if (filter !== 'all' && filter !== 'none' && !lib.projects.some(p => p.id === filter)) filter = 'all';
+    const items = lib.items.filter(i => filter === 'all' || (filter === 'none' ? !i.project : i.project === filter));
+    const proj = lib.projects.find(p => p.id === filter);
+    let h = '<div class="bs-tabs" role="tablist">' +
+      tab('all', 'All (' + count + ')') +
+      lib.projects.map(p => tab(p.id, p.name + ' (' + lib.items.filter(i => i.project === p.id).length + ')')).join('') +
+      (lib.projects.length < MAX_PROJECTS ? '<button type="button" class="bs-tab add" data-act="newproj">+ Project</button>' : '') +
+      '</div><p class="bs-cap">' + lib.projects.length + ' of ' + MAX_PROJECTS + ' brand projects · saved on this device only</p>';
+    if (proj) h += '<div class="bs-projbar">' + (items.length ? '<button type="button" data-act="projpdf">PDF report for this project</button>' : '') + '<button type="button" data-act="projrename">Rename</button><button type="button" data-act="projdel">Delete project</button></div>';
+    if (!items.length) {
+      h += '<p class="bs-empty">' + (count ? 'Nothing in this project yet. Open a saved check and pick this project.' :
+        'Nothing saved yet. Run a check, then tap Save to Library. Saved checks stay on this phone or computer, not on our servers.') + '</p>';
+    } else {
+      h += '<ul class="bs-items">' + items.map(i => {
+        const p = lib.projects.find(x => x.id === i.project);
+        return '<li class="v-' + esc(i.verdict) + '"><button type="button" class="bs-open" data-act="open" data-id="' + esc(i.id) + '"><b>' + esc(i.name) +
+          '</b><span>' + esc(WORD[i.verdict] || i.verdict) + ' · ' + esc(new Date(i.checked_at).toLocaleDateString()) + (p ? ' · ' + esc(p.name) : '') +
+          '</span></button><button type="button" class="bs-del" data-act="del" data-id="' + esc(i.id) + '" aria-label="Delete ' + esc(i.name) + '">✕</button></li>';
+      }).join('') + '</ul>';
+    }
+    box.innerHTML = h;
+  }
+  function tab(id, label) {
+    return '<button type="button" class="bs-tab' + (filter === id ? ' on' : '') + '" data-act="filter" data-id="' + esc(id) + '">' + esc(label) + '</button>';
+  }
+
+  function onLibraryClick(e) {
+    const b = e.target.closest('[data-act]');
+    if (!b) return;
+    const lib = load();
+    const act = b.dataset.act, id = b.dataset.id;
+    if (act === 'filter') { filter = id; renderLibrary(); }
+    else if (act === 'newproj') {
+      askName($('bsLibrary'), 'Project name, e.g. Coffee shop rename', '', v => {
+        const pid = v && addProject(v);
+        if (pid) { filter = pid; renderLibrary(); if (current) actions(current); }
+      });
+    }
+    else if (act === 'open') {
+      const it = lib.items.find(i => i.id === id);
+      if (it && window.BrandStormShow) window.BrandStormShow(it.result);
+    } else if (act === 'del') {
+      const it = lib.items.find(i => i.id === id);
+      if (it && window.confirm('Delete ' + it.name + ' from your Library?')) {
+        lib.items = lib.items.filter(i => i.id !== id); save(lib); renderLibrary();
+        if (current && sameCheck(it.result, current)) actions(current);
+      }
+    } else if (act === 'projpdf') {
+      const p = lib.projects.find(x => x.id === filter);
+      const rs = lib.items.filter(i => i.project === filter).map(i => i.result);
+      if (p && rs.length) printReport(rs, p.name);
+    } else if (act === 'projrename') {
+      const p = lib.projects.find(x => x.id === filter);
+      if (p) askName($('bsLibrary'), 'New project name', p.name, v => {
+        const d = load(); const q = d.projects.find(x => x.id === p.id);
+        if (q && v) { q.name = v.slice(0, 40); save(d); renderLibrary(); if (current) actions(current); }
+      });
+    } else if (act === 'projdel') {
+      const p = lib.projects.find(x => x.id === filter);
+      if (p && window.confirm('Delete the project ' + p.name + '? Its saved checks stay in your Library.')) {
+        lib.projects = lib.projects.filter(x => x.id !== p.id);
+        lib.items.forEach(i => { if (i.project === p.id) i.project = ''; });
+        save(lib); filter = 'all'; renderLibrary(); if (current) actions(current);
+      }
+    }
+  }
+
+  let bound = false;
+  function init() {
+    const box = $('bsLibrary');
+    if (box && !bound) { box.addEventListener('click', onLibraryClick); bound = true; }
+    renderLibrary();
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
+
+  window.BrandStormLibrary = { actions, renderLibrary, printReport, load, MAX_PROJECTS };
+})();

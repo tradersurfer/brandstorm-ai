@@ -1,35 +1,18 @@
-"""Waitlist email relay and Stripe Payment Link config. No network."""
+"""Waitlist inbox and Stripe Payment Link config. No network."""
 
 import unittest
-from unittest import mock
 
-from api import plans, waitlist
+from api import plans
 
 
 class Waitlist(unittest.TestCase):
-    def test_good_email(self):
-        self.assertEqual(waitlist.clean({"email": " a@b.co ", "plan": "Pro"}), ("a@b.co", "pro"))
+    def test_address_or_alias_allowed(self):
+        self.assertEqual(plans.waitlist_target({"WAITLIST_TO": " a@b.co "}), "a@b.co")
+        self.assertEqual(plans.waitlist_target({"WAITLIST_TO": "a1b2c3d4e5f6a7b8c9d0"}), "a1b2c3d4e5f6a7b8c9d0")
 
-    def test_unknown_plan_becomes_any(self):
-        self.assertEqual(waitlist.clean({"email": "a@b.co", "plan": "gold"})[1], "any")
-
-    def test_bad_email_refused(self):
-        for bad in ["", "nope", "a@b", "a b@c.com", "x@" + "y" * 300 + ".com"]:
-            with self.assertRaises(ValueError):
-                waitlist.clean({"email": bad})
-
-    def test_forward_reports_formsubmit_answer(self):
-        class R:
-            def __init__(self, body): self.body = body
-            def read(self): return self.body
-            def __enter__(self): return self
-            def __exit__(self, *a): return False
-        with mock.patch.object(waitlist.urllib.request, "urlopen",
-                               lambda req, timeout: R(b'{"success":"true","message":"sent"}')):
-            self.assertEqual(waitlist.forward("a@b.co", "pro", "me@x.com"), (True, "sent"))
-        with mock.patch.object(waitlist.urllib.request, "urlopen",
-                               lambda req, timeout: R(b'{"success":"false","message":"needs Activation"}')):
-            self.assertFalse(waitlist.forward("a@b.co", "pro", "me@x.com")[0])
+    def test_junk_refused(self):
+        for bad in ["", "nope", "a@b", "https://evil.example/x", "a b@c.com"]:
+            self.assertEqual(plans.waitlist_target({"WAITLIST_TO": bad}), "")
 
 
 class Plans(unittest.TestCase):

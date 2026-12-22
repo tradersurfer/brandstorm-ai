@@ -86,14 +86,18 @@ function render(r){
  h+=row('Domain',dState,dDetail)+row('Trademark (USPTO)',uState,uDetail)+row('State registries',sState,sDetail)+row('Social handles',soState,soDetail)+row('App stores','Unknown','Manual path: search the Apple App Store and Google Play yourself. No live app-store check yet.');
  h+='<p class="disc">'+esc(r.disclaimer||'Screening information only. Not legal advice or trademark clearance.')+'</p>';
  $('resultMeta').textContent='';$('resultList').innerHTML=h;const sec=$('results');sec.classList.add('show');sec.scrollIntoView({behavior:'smooth'});}
-(function(){const wf=$('waitlistForm'),wb=$('waitBtn'),wm=$('waitMsg');
+(function(){const wf=$('waitlistForm'),wb=$('waitBtn'),wm=$('waitMsg');let waitTo='';
+ window.__setWaitTo=t=>{waitTo=t||'';};
  wf.addEventListener('submit',async e=>{e.preventDefault();const email=$('waitEmail').value.trim();
   if(!/^[^@\s]+@[^@\s]+\.[A-Za-z]{2,}$/.test(email)){wm.className='hint bad';wm.textContent='Enter a real email address.';return;}
-  wb.disabled=true;wb.textContent='SENDING…';
-  try{const r=await fetch('/api/waitlist',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email,plan:$('waitPlan').value,website:$('waitWebsite').value})});
+  if($('waitWebsite').value){wm.className='hint ok';wm.textContent="You're on the list.";return;}
+  if(!waitTo){wm.className='hint bad';wm.textContent="The waitlist isn't switched on yet. Nothing was sent.";return;}
+  const plan=$('waitPlan').value;wb.disabled=true;wb.textContent='SENDING…';
+  try{const r=await fetch('https://formsubmit.co/ajax/'+encodeURIComponent(waitTo),{method:'POST',headers:{'Content-Type':'application/json','Accept':'application/json'},
+    body:JSON.stringify({email,plan,source:'brandstorm.jecigroup.co waitlist',_subject:'New BrandStorm waitlist signup ('+plan+')',_template:'table',_captcha:'false',_replyto:email})});
    let d={};try{d=await r.json();}catch(_){}
-   if(r.ok&&d.ok){wm.className='hint ok';wm.textContent="You're on the list. We'll email you when paid plans open.";wf.reset();}
-   else{wm.className='hint bad';wm.textContent=d.error||"We couldn't add you just now. Try again later.";}}
+   if(r.ok&&String(d.success)==='true'){wm.className='hint ok';wm.textContent="You're on the list. We'll email you when paid plans open.";wf.reset();}
+   else{wm.className='hint bad';wm.textContent="We couldn't add you just now. Try again later.";}}
   catch(_){wm.className='hint bad';wm.textContent="We couldn't add you just now. Try again later.";}
   finally{wb.disabled=false;wb.textContent='JOIN ↗';}});
  let links={},bill='month';
@@ -101,7 +105,7 @@ function render(r){
    el.querySelectorAll('[data-'+bill+']').forEach(n=>n.textContent=n.dataset[bill]);
    if(links[key]){a.href=links[key];a.hidden=false;w.textContent='Checkout open';}else{a.hidden=true;a.removeAttribute('href');w.textContent='Waitlist only';}});}
  document.querySelectorAll('#billingToggle button').forEach(b=>b.addEventListener('click',()=>{bill=b.dataset.bill;document.querySelectorAll('#billingToggle button').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));paint();}));
- fetch('/api/plans').then(r=>r.ok?r.json():{links:{}}).then(d=>{links=d.links||{};if(!Object.keys(links).length)return;
+ fetch('/api/plans').then(r=>r.ok?r.json():{links:{}}).then(d=>{window.__setWaitTo(d.waitlist);links=d.links||{};if(!Object.keys(links).length)return;
   $('billingToggle').hidden=!(links.starter_year||links.pro_year);
   $('pricingIntro').textContent='The first storm is free. Starter, Pro and the Full report check out through Stripe. Features marked at launch are still being built.';
   $('waitlistForm').querySelector('label').textContent='Not ready to pay? Get told when new features ship';

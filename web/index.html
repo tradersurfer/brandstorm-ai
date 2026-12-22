@@ -93,14 +93,13 @@ function render(r){
   if($('waitWebsite').value){wm.className='hint ok';wm.textContent="You're on the list.";return;}
   if(!waitTo){wm.className='hint bad';wm.textContent="The waitlist isn't switched on yet. Nothing was sent.";return;}
   const plan=$('waitPlan').value;wb.disabled=true;wb.textContent='SENDING…';
-  try{const r=await fetch('https://formsubmit.co/ajax/'+encodeURIComponent(waitTo),{method:'POST',headers:{'Content-Type':'application/json','Accept':'application/json'},
-    body:JSON.stringify({email,plan,source:'brandstorm.jecigroup.co waitlist',_subject:'New BrandStorm waitlist signup ('+plan+')',_template:'table',_captcha:'false',_replyto:email})});
-   let d={};try{d=await r.json();}catch(_){}
-   if(r.ok&&String(d.success)==='true'){wm.className='hint ok';wm.textContent="You're on the list. We'll email you when paid plans open.";wf.reset();}
-   else if(/activat/i.test(String(d.message||''))){wm.className='hint bad';wm.textContent="The waitlist is being switched on. Nothing was saved, so try again shortly.";}
-   else{wm.className='hint bad';wm.textContent="We couldn't add you just now. Try again later.";}}
-  catch(_){wm.className='hint bad';wm.textContent="We couldn't add you just now. Try again later.";}
-  finally{wb.disabled=false;wb.textContent='JOIN ↗';}});
+  // Plain form post (FormSubmit's main path; its AJAX endpoint proved slow and unreliable).
+  const f=document.createElement('form');f.method='POST';f.action='https://formsubmit.co/'+encodeURIComponent(waitTo);f.style.display='none';
+  const back=location.origin+location.pathname+'?waitlist=joined#pricing';
+  Object.entries({email,plan,source:'brandstorm.jecigroup.co waitlist',_subject:'New BrandStorm waitlist signup ('+plan+')',_template:'table',_captcha:'false',_replyto:email,_next:back,_honey:''})
+   .forEach(([k,v])=>{const i=document.createElement('input');i.type='hidden';i.name=k;i.value=v;f.appendChild(i);});
+  document.body.appendChild(f);f.submit();});
+ if(new URLSearchParams(location.search).get('waitlist')==='joined'){wm.className='hint ok';wm.textContent="You're on the list. We'll email you when paid plans open.";history.replaceState(null,'',location.pathname+location.hash);}
  let links={},bill='month';
  function paint(){document.querySelectorAll('.price[data-plan]').forEach(el=>{const p=el.dataset.plan,key=p==='report'?'report':p+'_'+bill,a=el.querySelector('.buy'),w=el.querySelector('.wait');
    el.querySelectorAll('[data-'+bill+']').forEach(n=>n.textContent=n.dataset[bill]);

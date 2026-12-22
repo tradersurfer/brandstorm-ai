@@ -7,6 +7,14 @@
     "api/storm.py": {
       "maxDuration": 120,
       "includeFiles": "{brandstorm/**,api/_common.py}"
+    },
+    "api/waitlist.py": {
+      "maxDuration": 20,
+      "includeFiles": "api/_common.py"
+    },
+    "api/plans.py": {
+      "maxDuration": 10,
+      "includeFiles": "api/_common.py"
     }
   },
   "rewrites": [

@@ -111,7 +111,8 @@
     f.innerHTML = '<input maxlength="40" placeholder="' + esc(label) + '" value="' + esc(value || '') + '" aria-label="' + esc(label) + '"><button type="submit">Save</button><button type="button" class="x">Cancel</button>';
     f.onsubmit = e => { e.preventDefault(); const v = f.querySelector('input').value.trim(); f.remove(); if (v) done(v); };
     f.querySelector('.x').onclick = () => { f.remove(); done(null); };
-    where.appendChild(f);
+    const tabs = where.querySelector('.bs-tabs');
+    if (tabs) tabs.insertAdjacentElement('afterend', f); else where.appendChild(f);
     f.querySelector('input').focus();
   }
 
@@ -152,7 +153,7 @@
       lib.projects.map(p => tab(p.id, p.name + ' (' + lib.items.filter(i => i.project === p.id).length + ')')).join('') +
       (lib.projects.length < MAX_PROJECTS ? '<button type="button" class="bs-tab add" data-act="newproj">+ Project</button>' : '') +
       '</div><p class="bs-cap">' + lib.projects.length + ' of ' + MAX_PROJECTS + ' brand projects · saved on this device only</p>';
-    if (proj) h += '<div class="bs-projbar"><button type="button" data-act="projpdf">PDF report for this project</button><button type="button" data-act="projrename">Rename</button><button type="button" data-act="projdel">Delete project</button></div>';
+    if (proj) h += '<div class="bs-projbar">' + (items.length ? '<button type="button" data-act="projpdf">PDF report for this project</button>' : '') + '<button type="button" data-act="projrename">Rename</button><button type="button" data-act="projdel">Delete project</button></div>';
     if (!items.length) {
       h += '<p class="bs-empty">' + (count ? 'Nothing in this project yet. Open a saved check and pick this project.' :
         'Nothing saved yet. Run a check, then tap Save to Library. Saved checks stay on this phone or computer, not on our servers.') + '</p>';

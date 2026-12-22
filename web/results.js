@@ -1,0 +1,240 @@
+/* BrandStorm results sheet (v0.5): plain English, phone first.
+ * Turns one /api/check result into: a verdict in words, a five-check
+ * scorecard, "what this means", "what to do next", and one fold-out
+ * section per check. Rules kept from the trust contract: unknown stays
+ * unknown, nothing turns green without a real signal, and a
+ * PRELIMINARY PASS is never called a clearance.
+ */
+(function () {
+  'use strict';
+
+  function esc(s) {
+    return String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  }
+
+  // Short, plain labels for the 45 Nice classes.
+  const CLASS = {
+    '001': 'Chemicals', '002': 'Paints', '003': 'Cosmetics & cleaning', '004': 'Oils & fuels',
+    '005': 'Medicine & supplements', '006': 'Metal goods', '007': 'Machines', '008': 'Hand tools',
+    '009': 'Software & electronics', '010': 'Medical devices', '011': 'Lighting & appliances',
+    '012': 'Vehicles', '013': 'Firearms & fireworks', '014': 'Jewelry & watches', '015': 'Music instruments',
+    '016': 'Paper & print', '017': 'Rubber & plastics', '018': 'Bags & leather', '019': 'Building materials',
+    '020': 'Furniture', '021': 'Kitchen & housewares', '022': 'Rope & canvas', '023': 'Yarn & thread',
+    '024': 'Textiles', '025': 'Clothing', '026': 'Sewing notions', '027': 'Rugs & flooring',
+    '028': 'Toys & sports gear', '029': 'Meat, dairy & prepared food', '030': 'Coffee, bakery & snacks',
+    '031': 'Fresh produce & plants', '032': 'Beer & soft drinks', '033': 'Wine & spirits', '034': 'Tobacco & cannabis accessories',
+    '035': 'Business & advertising', '036': 'Finance, insurance & real estate', '037': 'Construction & repair',
+    '038': 'Telecom', '039': 'Travel & delivery', '040': 'Manufacturing services', '041': 'Education & entertainment',
+    '042': 'Tech & software services', '043': 'Restaurants & lodging', '044': 'Health & beauty services',
+    '045': 'Legal & personal services'
+  };
+  const cls = c => CLASS[c] ? CLASS[c] + ' (' + Number(c) + ')' : 'class ' + c;
+  const clsList = (codes, max) => {
+    const uniq = [...new Set(codes)].sort();
+    const shown = uniq.slice(0, max || 3).map(cls).join(', ');
+    return uniq.length > (max || 3) ? shown + ' and ' + (uniq.length - (max || 3)) + ' more' : shown;
+  };
+
+  // Chip states: open, look, taken, unknown.
+  const CHIP = {
+    open: ['✓', 'Looks open'],
+    look: ['!', 'Take a look'],
+    taken: ['✕', 'In use'],
+    unknown: ['?', "Couldn't check"]
+  };
+  const VERDICT = {
+    clear: ['PRELIMINARY PASS', 'Looks open so far',
+      "Nothing we could check is using this name. Some checks couldn't answer, so this is a first pass, not a green light."],
+    caution: ['HOLD', 'Worth a closer look',
+      'Something already uses this name or its main word. It may still work for you, but look at the items below first.'],
+    conflict: ['REJECT', 'Likely taken',
+      'A live trademark already uses this exact name. Using it could start a dispute, so most people pick another name.']
+  };
+
+  function handle(r) { return String(r.compact || '').toLowerCase(); }
+
+  // ---------- one function per check: {state, summary, html, notes[], next[]} ----------
+
+  function trademark(r) {
+    const us = r.uspto || {};
+    const out = { title: 'Trademarks (USPTO)', notes: [], next: [] };
+    if (us.status === 'unknown' || us.status === 'error') {
+      out.state = 'unknown';
+      out.summary = "The USPTO search didn't answer, so trademarks weren't checked.";
+      out.html = '<p>Nothing was guessed. Try the check again in a few minutes.</p>';
+      out.notes.push("The trademark search didn't answer, so trademarks are unchecked.");
+      return out;
+    }
+    const m = us.matches || [];
+    const exact = m.filter(x => x.kind === 'exact');
+    const similar = m.filter(x => x.kind !== 'exact');
+    const kws = (us.key_words || []);
+    const kwHits = kws.filter(k => k.count);
+    const kwUnknown = kws.filter(k => k.status === 'unknown');
+    out.state = exact.length ? 'taken' : (similar.length || kwHits.length || kwUnknown.length ? 'look' : 'open');
+    out.summary = exact.length
+      ? exact.length + ' live trademark' + (exact.length > 1 ? 's use' : ' uses') + ' this exact name.'
+      : (kwHits.length ? 'No exact match, but its main word is already a trademark.'
+        : (similar.length ? 'No exact match. ' + similar.length + ' similar name' + (similar.length > 1 ? 's' : '') + ' found.'
+          : 'No live trademark uses this name.'));
+
+    const markLine = x => '<li><b>' + esc(x.wordmark) + '</b><span>' + esc(clsList(x.class_codes || [], 2)) +
+      (x.in_target ? ' · <em>your class</em>' : '') + '</span>' +
+      (x.tsdr_url ? '<a href="' + esc(x.tsdr_url) + '" target="_blank" rel="noopener">See the record ↗</a>' : '') + '</li>';
+    let h = '';
+    if (exact.length) h += '<p class="rs-sub">Same name</p><ul class="rs-marks">' + exact.slice(0, 5).map(markLine).join('') + '</ul>' +
+      (exact.length > 5 ? '<p class="rs-more">+' + (exact.length - 5) + ' more with this exact name</p>' : '');
+    kws.forEach(k => {
+      const W = esc(k.word.toUpperCase());
+      if (k.status === 'unknown') { h += '<p class="rs-sub">The word ' + W + ' on its own</p><p>That search didn\'t answer, so it stays unchecked.</p>'; return; }
+      if (!k.count) { h += '<p class="rs-sub">The word ' + W + ' on its own</p><p>No live trademark is just ' + W + '.</p>'; return; }
+      const codes = k.marks.flatMap(x => x.class_codes || []);
+      h += '<p class="rs-sub">The word ' + W + ' on its own · ' + k.count + (k.capped ? '+' : '') + ' live mark' + (k.count > 1 ? 's' : '') + '</p>' +
+        '<p>Covers ' + esc(clsList(codes, 4)) + '. A name built on a word someone already owns can still be challenged, even with extra words added.</p>' +
+        '<ul class="rs-marks">' + k.marks.slice(0, 3).map(markLine).join('') + '</ul>';
+    });
+    if (similar.length) h += '<p class="rs-sub">Similar spelling or sound</p><ul class="rs-marks">' + similar.slice(0, 4).map(markLine).join('') + '</ul>';
+    const hist = us.history || [];
+    if (hist.length) h += '<p class="rs-sub">Old marks, no longer active</p><ul class="rs-marks dim">' + hist.slice(0, 3).map(markLine).join('') + '</ul>';
+    if (!h) h = '<p>Searched every class for: ' + esc((us.method_detail || '').split('spellings searched: ')[1] || r.name) + '.</p>';
+    h += '<p class="rs-why">Trademarks protect a name for certain kinds of products or services, called classes. The same name can live in different classes, but the same class, or a famous name, is a real risk.</p>';
+    out.html = h;
+
+    if (exact.length) {
+      const t = exact.filter(x => x.in_target);
+      out.notes.push(exact.length + ' live trademark' + (exact.length > 1 ? 's' : '') + ' already use' + (exact.length > 1 ? '' : 's') + ' this exact name, in ' + clsList(exact.flatMap(x => x.class_codes || []), 3) + (t.length ? ', including your class' : '') + '.');
+      out.next.push('Open the USPTO record for ' + exact[0].wordmark + ' and compare what it covers with what you sell.');
+    }
+    kwHits.forEach(k => {
+      out.notes.push('The word ' + k.word.toUpperCase() + ' alone is a live trademark ' + k.count + (k.capped ? '+' : '') + ' time' + (k.count > 1 ? 's' : '') + ', in ' + clsList(k.marks.flatMap(x => x.class_codes || []), 3) + '.');
+      out.next.push('Look at the ' + k.word.toUpperCase() + ' trademarks closest to what you do, or build the name on a different main word.');
+    });
+    kwUnknown.forEach(k => out.notes.push('The search for the word ' + k.word.toUpperCase() + ' on its own didn\'t answer.'));
+    if (similar.length && !exact.length) out.notes.push(similar.length + ' trademark' + (similar.length > 1 ? 's are' : ' is') + ' close in spelling or sound.');
+    return out;
+  }
+
+  function domains(r) {
+    const d = ((r.domain || {}).tlds) || {};
+    const c = handle(r);
+    const out = { title: 'Website addresses', notes: [], next: [] };
+    const ents = Object.entries(d);
+    const word = { available: ['open', 'Looks open'], taken: ['taken', 'Has a website'], unknown: ['unknown', 'No answer'] };
+    if (!ents.length || ents.every(([, v]) => v === 'unknown')) {
+      out.state = 'unknown'; out.summary = "The address check didn't answer.";
+    } else {
+      const taken = ents.filter(([, v]) => v === 'taken').map(([t]) => '.' + t);
+      out.state = d.com === 'taken' ? 'taken' : (taken.length ? 'look' : 'open');
+      out.summary = !taken.length ? 'No website answers at any of the ' + ents.length + ' addresses.'
+        : (d.com === 'taken' ? c + '.com already has a website.' : 'In use: ' + taken.join(', ') + '. The .com looks open.');
+      if (d.com === 'taken') out.notes.push(c + '.com already has a website.');
+    }
+    out.html = '<ul class="rs-pills">' + ents.map(([t, v]) => {
+      const w = word[v] || word.unknown;
+      return '<li class="p-' + w[0] + '"><b>' + esc(c) + '.' + esc(t) + '</b><span>' + w[1] + '</span></li>';
+    }).join('') + '</ul><p class="rs-why">"Looks open" means no website answers at that address. It can still be registered and parked, so confirm at the registrar you trust before you count on it.</p>';
+    return out;
+  }
+
+  function registries(r) {
+    const st = r.state || {};
+    const ents = Object.entries(st.states || {});
+    const out = { title: 'Business registries', notes: [], next: [] };
+    if (st.status === 'not_requested' || !ents.length) {
+      out.state = 'unknown';
+      out.summary = 'Not checked. Add the states you care about to get each state\'s search.';
+      out.html = '<p>' + esc(r.national_note || 'There is no single national business-name registry in the US; each state keeps its own.') + '</p>';
+      return out;
+    }
+    const exact = ents.filter(([, x]) => x.check === 'live' && x.exact);
+    const live = ents.filter(([, x]) => x.check === 'live');
+    const manual = ents.filter(([, x]) => x.check !== 'live');
+    out.state = exact.length ? 'look' : (manual.length ? 'unknown' : 'open');
+    out.summary = exact.length ? 'A business with this name is registered in ' + exact.map(([k]) => k).join(', ') + '.'
+      : (manual.length ? (live.length ? 'No match in ' + live.map(([k]) => k).join(', ') + '. ' : '') + manual.map(([k]) => k).join(', ') + ' need a one-minute search on the state site.'
+        : 'No business with this exact name in ' + live.map(([k]) => k).join(', ') + '.');
+    out.html = '<ul class="rs-states">' + ents.map(([code, x]) => {
+      const url = x.manual_url || x.url;
+      const txt = x.check === 'live' ? (x.exact ? 'A business with this name is on file' : 'No exact match on file')
+        : (x.check === 'unknown' ? "The state site didn't answer" : "This state's site doesn't allow automatic checks");
+      return '<li><b>' + esc(code) + '</b><span>' + esc(txt) + '</span>' + (url ? '<a class="rs-btn" href="' + esc(url) + '" target="_blank" rel="noopener">Search ' + esc(code) + ' ↗</a>' : '') + '</li>';
+    }).join('') + '</ul><p class="rs-why">Each state keeps its own list of registered businesses. A match there doesn\'t own the name everywhere, but it matters if you plan to register in that state.</p>';
+    exact.forEach(([k]) => out.notes.push('A business with this name is registered in ' + k + '.'));
+    if (manual.length) out.next.push('Search ' + manual.map(([k]) => k).join(' and ') + ' on the state site' + (manual.length > 1 ? 's' : '') + ' (buttons below). It takes about a minute each.');
+    return out;
+  }
+
+  function social(r) {
+    const so = r.social || {};
+    const pl = so.platforms || {};
+    const h = handle(r);
+    const out = { title: 'Social handles', notes: [], next: [] };
+    const names = Object.keys(pl);
+    if (!names.length) { out.state = 'unknown'; out.summary = 'Not checked.'; out.html = ''; return out; }
+    const main = p => (pl[p] && typeof pl[p] === 'object') ? (pl[p][h] || 'unknown') : 'unknown';
+    const known = names.filter(p => main(p) !== 'unknown');
+    const unknown = names.filter(p => main(p) === 'unknown');
+    const taken = known.filter(p => main(p) === 'taken');
+    out.state = taken.length ? 'look' : (known.length ? 'open' : 'unknown');
+    out.summary = taken.length ? '@' + h + ' is taken on ' + taken.join(', ') + '.'
+      : (known.length ? '@' + h + ' looks free on ' + known.join(', ') + '.' : "Social sites didn't give an answer.");
+    const word = { free: ['open', 'Looks free'], available: ['open', 'Looks free'], taken: ['taken', 'Taken'] };
+    let html = '<ul class="rs-social">' + known.map(p => {
+      const w = word[main(p)];
+      const alts = Object.entries(pl[p]).filter(([k]) => k !== h).map(([k, v]) => '@' + esc(k) + ' ' + esc((word[v] || ['', 'unknown'])[1].toLowerCase())).join(' · ');
+      return '<li class="p-' + w[0] + '"><b>' + esc(p) + '</b><span>@' + esc(h) + ': ' + w[1] + '</span>' + (alts ? '<small>' + alts + '</small>' : '') + '</li>';
+    }).join('') + '</ul>';
+    if (unknown.length) html += '<p class="rs-sub">Couldn\'t check: ' + esc(unknown.join(', ')) + '</p><p>These sites hide the answer from automatic checks, so we don\'t guess. Search them in the app.</p>';
+    out.html = html;
+    if (taken.length) out.notes.push('@' + h + ' is already taken on ' + taken.join(', ') + '.');
+    return out;
+  }
+
+  function storesAndWeb(r) {
+    const q = encodeURIComponent(r.name || '');
+    return {
+      title: 'App stores and the web', state: 'unknown', notes: [], next: [],
+      summary: 'Not checked automatically yet. A few taps to look yourself.',
+      html: '<p>Apps, plugins and companies can use a name without a trademark. These links search for it:</p>' +
+        '<div class="rs-links"><a class="rs-btn" href="https://www.google.com/search?q=%22' + q + '%22" target="_blank" rel="noopener">Search the web ↗</a>' +
+        '<a class="rs-btn" href="https://play.google.com/store/search?q=' + q + '&amp;c=apps" target="_blank" rel="noopener">Google Play ↗</a>' +
+        '<a class="rs-btn" href="https://www.google.com/search?q=site%3Aapps.apple.com+%22' + q + '%22" target="_blank" rel="noopener">Apple App Store ↗</a></div>'
+    };
+  }
+
+  function sheet(r) {
+    const secs = [trademark(r), domains(r), registries(r), social(r), storesAndWeb(r)];
+    const v = VERDICT[r.verdict] || VERDICT.caution;
+    const when = r.checked_at ? new Date(r.checked_at).toLocaleString([], { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) : '';
+    const notes = secs.flatMap(s => s.notes);
+    const unknown = secs.filter(s => s.state === 'unknown').map(s => s.title.toLowerCase());
+    if (!notes.length) notes.push('No live trademark, website or social account turned up for this name in the checks that answered.');
+    if (unknown.length) notes.push("Couldn't check automatically: " + unknown.join(', ') + '.');
+    const next = secs.flatMap(s => s.next);
+    if (r.verdict === 'clear') next.push('If you like it, claim the website address and handles you want before you announce it.');
+    next.push('Search the app stores and the web for the name (links below).');
+    next.push('Before you file, sign a lease or print anything, have a trademark attorney confirm.');
+
+    let h = '<article class="rs v-' + esc(r.verdict) + '">';
+    h += '<header class="rs-head"><p class="rs-meta">Checked ' + esc(when) + (r.duration_seconds != null ? ' · ' + esc(r.duration_seconds) + 's' : '') + '</p>' +
+      '<h3 class="rs-name">' + esc(r.name) + '</h3>' +
+      '<div class="rs-verdict"><span class="rs-badge">' + v[0] + '</span><strong>' + v[1] + '</strong></div>' +
+      '<p class="rs-sum">' + v[2] + '</p>' +
+      '<ul class="rs-chips">' + secs.map((s, i) => '<li class="c-' + s.state + '"><a href="#rs-sec-' + i + '" data-open="' + i + '"><i>' + CHIP[s.state][0] + '</i><span>' + esc(s.title.replace(' (USPTO)', '')) + '<small>' + CHIP[s.state][1] + '</small></span></a></li>').join('') + '</ul></header>';
+    h += '<section class="rs-block"><h4>What this means</h4><ul>' + notes.map(n => '<li>' + esc(n) + '</li>').join('') + '</ul></section>';
+    h += '<section class="rs-block rs-next"><h4>What to do next</h4><ol>' + next.map(n => '<li>' + esc(n) + '</li>').join('') + '</ol></section>';
+    h += '<div class="rs-secs">' + secs.map((s, i) => '<details class="rs-sec c-' + s.state + '" id="rs-sec-' + i + '"' + (s.state === 'taken' || s.state === 'look' ? ' open' : '') + '><summary><i>' + CHIP[s.state][0] + '</i><span><b>' + esc(s.title) + '</b><small>' + esc(s.summary) + '</small></span></summary><div class="rs-body">' + s.html + '</div></details>').join('') + '</div>';
+    h += '<div class="rs-actions" id="rsActions"></div>';
+    h += '<p class="rs-disc">' + esc(r.disclaimer || 'Screening information only. Not legal advice or trademark clearance.') + '</p></article>';
+    return h;
+  }
+
+  function wire(root) {
+    root.querySelectorAll('[data-open]').forEach(a => a.addEventListener('click', e => {
+      const d = root.querySelector('#rs-sec-' + a.dataset.open);
+      if (d) { e.preventDefault(); d.open = true; d.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
+    }));
+  }
+
+  window.BrandStormResults = { sheet, wire, esc, CLASS };
+})();

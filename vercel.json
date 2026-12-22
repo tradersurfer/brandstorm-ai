@@ -7,6 +7,10 @@
     "api/storm.py": {
       "maxDuration": 120,
       "includeFiles": "{brandstorm/**,api/_common.py}"
+    },
+    "api/plans.py": {
+      "maxDuration": 10,
+      "includeFiles": "api/_common.py"
     }
   },
   "rewrites": [
@@ -25,7 +29,7 @@
         },
         {
           "key": "Referrer-Policy",
-          "value": "no-referrer"
+          "value": "strict-origin-when-cross-origin"
         }
       ]
     }

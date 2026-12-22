@@ -12,6 +12,8 @@ quiet ok and nothing is sent.
 import json
 import os
 import re
+import sys
+import urllib.error
 import urllib.request
 from http.server import BaseHTTPRequestHandler
 
@@ -50,11 +52,21 @@ def forward(email: str, plan: str, to: str, timeout: float = 15.0) -> tuple[bool
         f"https://formsubmit.co/ajax/{to}",
         data=json.dumps(payload).encode(),
         headers={"Content-Type": "application/json", "Accept": "application/json",
-                 "Origin": SITE.rstrip("/"), "Referer": SITE},
+                 "Origin": SITE.rstrip("/"), "Referer": SITE,
+                 "User-Agent": "Mozilla/5.0 (compatible; BrandStormWaitlist/1.0; +https://brandstorm.jecigroup.co)"},
         method="POST",
     )
-    with urllib.request.urlopen(req, timeout=timeout) as res:
-        data = json.loads(res.read() or b"{}")
+    try:
+        with urllib.request.urlopen(req, timeout=timeout) as res:
+            raw = res.read()
+    except urllib.error.HTTPError as e:  # FormSubmit answers some refusals with a 4xx and a JSON body
+        raw = e.read()
+        print(f"waitlist: formsubmit HTTP {e.code}", file=sys.stderr)
+    try:
+        data = json.loads(raw or b"{}")
+    except ValueError:
+        print(f"waitlist: formsubmit non-JSON reply ({len(raw or b'')} bytes)", file=sys.stderr)
+        data = {}
     ok = str(data.get("success")).lower() == "true"
     return ok, str(data.get("message") or "")
 
@@ -84,9 +96,11 @@ class handler(BaseHTTPRequestHandler):
             return send_json(self, {"error": "The waitlist isn't switched on yet. Nothing was sent."}, 503)
         try:
             ok, msg = forward(email, plan, to)
-        except Exception:
+        except Exception as e:
+            print(f"waitlist: relay failed {type(e).__name__}", file=sys.stderr)  # no address logged
             return send_json(self, {"error": "We couldn't send that just now. Try again in a minute."}, 502)
         if not ok:
+            print(f"waitlist: formsubmit said no: {msg[:160]}", file=sys.stderr)
             # e.g. the inbox hasn't tapped FormSubmit's one-time Activate link yet
             return send_json(self, {"error": "We couldn't add you just now. Try again later.", "detail": msg[:200]}, 502)
         send_json(self, {"ok": True})

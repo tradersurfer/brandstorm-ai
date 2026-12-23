@@ -12,8 +12,10 @@ from http.server import BaseHTTPRequestHandler
 
 try:
     from api._common import send_json
+    from api import _entitle
 except ImportError:
     from _common import send_json
+    import _entitle
 
 LINKS = {
     "starter_month": "STRIPE_LINK_STARTER_MONTH",
@@ -49,4 +51,6 @@ class handler(BaseHTTPRequestHandler):
     def do_GET(self):
         links = plan_links()
         send_json(self, {"links": links, "test_mode": any("/test_" in u for u in links.values()),
-                         "waitlist": waitlist_target()})
+                         "waitlist": waitlist_target(),
+                         # Paid features lock only once people can actually buy and unlock.
+                         "gating": bool(links) and _entitle.configured()})

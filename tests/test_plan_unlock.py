@@ -1,0 +1,97 @@
+import hashlib, hmac, json, time
+
+from api import _entitle as E
+
+ENV = {"STRIPE_PRODUCT_STARTER": "prod_Starter1", "STRIPE_PRODUCT_PRO": "prod_Pro1"}
+
+
+def sign(body: bytes, secret="whsec_test", t=None):
+    t = int(time.time()) if t is None else t
+    sig = hmac.new(secret.encode(), f"{t}.".encode() + body, hashlib.sha256).hexdigest()
+    return f"t={t},v1={sig}"
+
+
+def ev(etype, obj):
+    return {"type": etype, "data": {"object": obj}}
+
+
+def sub(status="active", prod="prod_Starter1", sid="sub_1", cus="cus_ABC123"):
+    return {"id": sid, "customer": cus, "status": status, "current_period_end": 1900000000,
+            "items": {"data": [{"price": {"product": prod}}]}}
+
+
+def test_signature_good_bad_and_stale():
+    body = b'{"x":1}'
+    assert E.verify_signature(body, sign(body), "whsec_test")
+    assert not E.verify_signature(body, sign(body, "whsec_other"), "whsec_test")
+    assert not E.verify_signature(b'{"x":2}', sign(body), "whsec_test")
+    assert not E.verify_signature(body, sign(body, t=int(time.time()) - 900), "whsec_test")
+    assert not E.verify_signature(body, "", "whsec_test")
+
+
+def test_subscription_flow_starter_then_pro_then_cancel():
+    s = E.MemoryStore()
+    assert E.plan_for(s, "a@b.co") == "none"
+    E.apply_event(s, ev("customer.created", {"id": "cus_ABC123", "email": "A@B.co"}), ENV)
+    E.apply_event(s, ev("customer.subscription.created", sub()), ENV)
+    assert E.plan_for(s, "a@b.co") == "starter"
+    E.apply_event(s, ev("customer.subscription.updated", sub(prod="prod_Pro1")), ENV)
+    assert E.plan_for(s, "a@b.co") == "pro"
+    E.apply_event(s, ev("customer.subscription.deleted", sub(prod="prod_Pro1")), ENV)
+    assert E.plan_for(s, "a@b.co") == "none"
+
+
+def test_subscription_before_customer_event_still_counts():
+    s = E.MemoryStore()
+    E.apply_event(s, ev("customer.subscription.created", sub(status="trialing")), ENV)
+    E.apply_event(s, ev("checkout.session.completed", {"mode": "subscription", "customer": "cus_ABC123",
+                                                        "customer_details": {"email": "x@y.io"}}), ENV)
+    assert E.plan_for(s, "x@y.io") == "starter"
+
+
+def test_unpaid_or_unknown_product_unlocks_nothing():
+    s = E.MemoryStore()
+    E.apply_event(s, ev("customer.created", {"id": "cus_ABC123", "email": "a@b.co"}), ENV)
+    E.apply_event(s, ev("customer.subscription.created", sub(status="incomplete")), ENV)
+    assert E.plan_for(s, "a@b.co") == "none"
+    E.apply_event(s, ev("customer.subscription.updated", sub(prod="prod_Other")), ENV)
+    assert E.plan_for(s, "a@b.co") == "none"
+
+
+def test_one_time_report_without_customer():
+    s = E.MemoryStore()
+    E.apply_event(s, ev("checkout.session.completed", {"mode": "payment", "payment_status": "paid",
+                                                        "customer": None, "customer_details": {"email": "r@p.com"}}), ENV)
+    assert E.plan_for(s, "r@p.com") == "report"
+    assert E.FEATURES["report"] == ["pdf"]
+
+
+def test_emails_are_hashed_not_stored():
+    s = E.MemoryStore()
+    E.apply_event(s, ev("customer.created", {"id": "cus_ABC123", "email": "secret@corp.com"}), ENV)
+    assert "secret@corp.com" not in json.dumps(s.data)
+
+
+def test_bad_inputs_are_skipped():
+    s = E.MemoryStore()
+    assert E.apply_event(s, ev("customer.created", {"id": "nope", "email": "a@b.co"}), ENV) == "skipped"
+    assert E.apply_event(s, ev("customer.created", {"id": "cus_ABC123", "email": "not-an-email"}), ENV) == "skipped"
+    assert E.apply_event(s, ev("invoice.paid", {}), ENV) == "ignored"
+    assert s.data == {}
+
+
+def test_configured_needs_both_secrets():
+    assert not E.configured({})
+    assert not E.configured({"BLOB_READ_WRITE_TOKEN": "x", "STRIPE_WEBHOOK_SECRET": "nope"})
+    assert E.configured({"BLOB_READ_WRITE_TOKEN": "x", "STRIPE_WEBHOOK_SECRET": "whsec_1"})
+
+
+def test_store_id_from_token():
+    assert E.Store("vercel_blob_rw_AbC123_secret").store_id == "AbC123"
+
+
+def test_web_gates_only_when_live():
+    lib = open("web/library.js").read()
+    assert "function canUse(feature)" in lib and "if (!gating) return true;" in lib
+    html = open("web/index.html").read()
+    assert 'id="unlockForm"' in html and "setGating(!!d.gating)" in html

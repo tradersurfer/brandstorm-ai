@@ -113,3 +113,5 @@
   .rs-sec .rs-body{display:block!important}
   body{background:#fff}
 }
+.bs-lock{font-size:13px;line-height:1.5;margin:6px 0;padding:12px 14px;border:1px dashed currentColor;opacity:.9}
+.bs-lock a{font-weight:800}

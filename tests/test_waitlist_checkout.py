@@ -28,3 +28,9 @@ class Plans(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+def test_waitlist_sends_signer_a_confirmation():
+    html = open("web/index.html").read()
+    assert "_autoresponse:" in html
+    assert "paid plans open.\"" not in html

@@ -223,7 +223,7 @@
       '<h3 class="rs-name">' + esc(r.name) + '</h3>' +
       '<div class="rs-verdict"><span class="rs-badge">' + v[0] + '</span><strong>' + v[1] + '</strong></div>' +
       '<p class="rs-sum">' + v[2] + '</p>' +
-      '<ul class="rs-chips">' + secs.map((s, i) => '<li class="c-' + s.state + '"><a href="#rs-sec-' + i + '" data-open="' + i + '"><i>' + CHIP[s.state][0] + '</i><span>' + esc(s.title.replace(' (USPTO)', '')) + '<small>' + CHIP[s.state][1] + '</small></span></a></li>').join('') + '</ul></header>';
+      '<ul class="rs-chips">' + secs.map((s, i) => '<li class="c-' + s.state + '"><button type="button" class="rs-chip" data-open="' + i + '"><i>' + CHIP[s.state][0] + '</i><span>' + esc(s.title.replace(' (USPTO)', '')) + '<small>' + CHIP[s.state][1] + '</small></span></button></li>').join('') + '</ul></header>';
     h += '<section class="rs-block"><h4>What this means</h4><ul>' + notes.map(n => '<li>' + esc(n) + '</li>').join('') + '</ul></section>';
     h += '<section class="rs-block rs-next"><h4>What to do next</h4><ol>' + next.map(n => '<li>' + esc(n) + '</li>').join('') + '</ol></section>';
     h += '<div class="rs-secs">' + secs.map((s, i) => '<details class="rs-sec c-' + s.state + '" id="rs-sec-' + i + '"' + (s.state === 'taken' || s.state === 'look' ? ' open' : '') + '><summary><i>' + CHIP[s.state][0] + '</i><span><b>' + esc(s.title) + '</b><small>' + esc(s.summary) + '</small></span></summary><div class="rs-body">' + s.html + '</div></details>').join('') + '</div>';

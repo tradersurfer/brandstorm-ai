@@ -37,7 +37,7 @@
   const PLAN_NAME = { pro: 'Pro', starter: 'Starter', report: 'Full Report' };
   function lockNote() {
     return '<p class="bs-lock">Library, PDF reports and brand projects come with Starter or Pro. ' +
-      '<a href="#unlock">Paid already? Unlock with your email</a> · <a href="#pricing">See plans</a></p>';
+      '<a href="/unlock">Paid already? Unlock with your email</a> · <a href="/pricing">See plans</a></p>';
   }
   function unlock(email) {
     return fetch('/api/unlock', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email: email }) })
@@ -108,7 +108,7 @@
       }
       saveCurrent(pid || '');
     };
-    $('bsAgain').onclick = () => { const i = $('nameInput'); $('check').scrollIntoView({ behavior: 'smooth' }); i.value = ''; i.focus({ preventScroll: true }); };
+    $('bsAgain').onclick = () => { const i = $('nameInput'); if (!i) { location.href = '/'; return; } $('check').scrollIntoView({ behavior: 'smooth' }); i.value = ''; i.focus({ preventScroll: true }); };
   }
 
   function sameCheck(a, b) { return a && b && a.name === b.name && a.checked_at === b.checked_at; }
@@ -184,7 +184,7 @@
     const lib = load();
     const count = lib.items.length;
     const sec = $('library');
-    if (sec) sec.hidden = !count && !current && !lib.projects.length;
+    if (sec && !sec.hasAttribute('data-always')) sec.hidden = !count && !current && !lib.projects.length;
     const nav = $('navLibrary');
     if (nav) nav.textContent = 'LIBRARY' + (count ? ' (' + count + ')' : '');
     if (!canUse('library')) { box.innerHTML = lockNote(); return; }

@@ -93,5 +93,13 @@ def test_store_id_from_token():
 def test_web_gates_only_when_live():
     lib = open("web/library.js").read()
     assert "function canUse(feature)" in lib and "if (!gating) return true;" in lib
-    html = open("web/index.html").read()
+    html = _site()
     assert 'id="unlockForm"' in html and "setGating(!!d.gating)" in html
+
+
+def _site():
+    """All public pages plus the shared scripts, as one string."""
+    import glob, os
+    root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    files = [os.path.join(root, "web", "index.html")] + sorted(glob.glob(os.path.join(root, "web", "pages", "*.html"))) + sorted(glob.glob(os.path.join(root, "web", "*.js")))
+    return "".join(open(f).read() for f in files)

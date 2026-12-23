@@ -34,3 +34,21 @@ def test_waitlist_sends_signer_a_confirmation():
     html = open("web/index.html").read()
     assert "_autoresponse:" in html
     assert "paid plans open.\"" not in html
+
+
+def test_mobile_edits_icons_menu_footer():
+    import json, os
+    html = open("web/index.html").read()
+    m = json.load(open("web/manifest.webmanifest"))
+    srcs = [i["src"] for i in m["icons"]]
+    for s in srcs:
+        assert os.path.exists(s.lstrip("/")), s
+    assert any(i.get("purpose") == "maskable" for i in m["icons"])
+    assert "#4b3fe0" not in open("web/icon.svg").read()
+    assert 'rel="apple-touch-icon" href="/web/icons/apple-touch-icon.png"' in html
+    assert os.path.exists("favicon.ico") and os.path.exists("apple-touch-icon.png")
+    assert 'id="menuBtn"' in html and 'id="siteMenu"' in html and "CHECK A NAME ↗" not in html
+    assert "BRANDSTORM<sup class=\"tm\">™</sup>" in html
+    assert 'class="sitefoot"' in html and 'id="statusPill"' in html
+    assert "NO INVENTED SIGNALS" not in html and "UNKNOWN MEANS UNKNOWN" not in html
+    assert "/assets/brandstorm-bolt.svg" in html and "<rect" not in open("assets/brandstorm-bolt.svg").read()

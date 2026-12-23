@@ -96,7 +96,7 @@ window.addEventListener('afterprint',()=>document.querySelectorAll('#resultList 
  document.querySelectorAll('#billingToggle button').forEach(b=>b.addEventListener('click',()=>{bill=b.dataset.bill;document.querySelectorAll('#billingToggle button').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));paint();}));
  fetch('/api/plans').then(r=>r.ok?r.json():{links:{}}).then(d=>{window.__setWaitTo(d.waitlist);if(window.BrandStormLibrary)BrandStormLibrary.setGating(!!d.gating);if(d.gating&&window.__showUnlock)window.__showUnlock();links=d.links||{};if(!Object.keys(links).length)return;
   $('billingToggle').hidden=!(links.starter_year||links.pro_year);
-  $('pricingIntro').textContent='The first storm is free. Starter, Pro and the Full report check out through Stripe. Features marked at launch are still being built.';
+  {const open=[['starter','Starter'],['pro','Pro'],['report','the Full report']].filter(([k])=>links[k+'_month']||links[k+'_year']||links[k]).map(x=>x[1]);const names=open.length>1?open.slice(0,-1).join(', ')+' and '+open[open.length-1]:open[0];$('pricingIntro').textContent='The first storm is free. '+names+(open.length>1?' check':' checks')+' out through Stripe.'+(links.report?'':' The Full report opens at launch.')+' Features marked at launch are still being built.';}
   $('waitlistForm').querySelector('label').textContent='Not ready to pay? Get told when new features ship';
   if(d.test_mode)$('testNote').hidden=false;paint();}).catch(()=>{});
 })();

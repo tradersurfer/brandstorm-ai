@@ -172,7 +172,10 @@ class TestPublicLanding(unittest.TestCase):
         self.assertNotIn("five-tier", self.html)
 
     def test_unbuilt_features_labelled_and_no_checkout(self):
-        self.assertGreaterEqual(self.html.count("at launch"), 3)
+        # Paid plans are live: no "at launch" wording; unbuilt Full report says Coming soon.
+        self.assertNotIn("at launch", self.html.lower())
+        self.assertNotIn("Waitlist only", self.html)
+        self.assertGreaterEqual(self.html.count("Coming soon"), 3)
         self.assertIn("Illustrative sample, not a real check", self.html)
         self.assertIn('href="https://jecigroup.co"', self.html)
         self.assertNotIn("checkout.", self.html)

@@ -1,1 +1,18 @@
-{"name":"BrandStorm","short_name":"BrandStorm","start_url":"/","display":"standalone","background_color":"#f7f7fb","theme_color":"#4b3fe0","icons":[{"src":"/web/icon.svg","sizes":"any","type":"image/svg+xml"}]}
+{
+  "name": "BrandStorm",
+  "short_name": "BrandStorm",
+  "description": "Check a business or brand name in one search.",
+  "id": "/",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#050b20",
+  "theme_color": "#050b20",
+  "icons": [
+    {"src": "/web/icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any"},
+    {"src": "/web/icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any"},
+    {"src": "/web/icons/maskable-192.png", "sizes": "192x192", "type": "image/png", "purpose": "maskable"},
+    {"src": "/web/icons/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"},
+    {"src": "/web/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any"}
+  ]
+}

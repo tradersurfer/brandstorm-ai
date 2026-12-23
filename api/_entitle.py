@@ -1,0 +1,230 @@
+"""Paid-plan unlock for BrandStorm, keyed by the email someone paid with.
+
+How it works, with no Stripe secret key on the site:
+  1. Stripe sends signed webhook events (customer, subscription and
+     checkout events) to /api/stripe_webhook. The signature is checked
+     with STRIPE_WEBHOOK_SECRET before anything is written.
+  2. Each event updates a small private record in a Vercel Blob store
+     (BLOB_READ_WRITE_TOKEN). Emails are stored only as a SHA-256 hash.
+  3. /api/unlock takes an email, hashes it, reads the records and says
+     which plan is active: pro, starter, report (one Full Report) or none.
+
+Records:
+  email/<hash>.json  {"customers": [cus ids], "report": bool}
+  cust/<cus id>.json {"email": <hash>, "subs": {sub id: {plan, status, end}}}
+"""
+
+from __future__ import annotations
+
+import hashlib
+import hmac
+import json
+import os
+import re
+import time
+import urllib.error
+import urllib.parse
+import urllib.request
+
+API = "https://vercel.com/api/blob/"
+API_VERSION = "13"
+TOLERANCE = 300  # seconds a webhook signature stays valid
+LIVE_STATUSES = {"active", "trialing"}
+FEATURES = {
+    "pro": ["library", "pdf", "projects"],
+    "starter": ["library", "pdf"],
+    "report": ["pdf"],
+    "none": [],
+}
+EMAIL_RE = re.compile(r"^[^@\s]{1,64}@[^@\s]{1,190}\.[A-Za-z]{2,24}$")
+CUS_RE = re.compile(r"^cus_[A-Za-z0-9]{6,40}$")
+
+
+# ---------- small helpers ----------
+def email_hash(email: str) -> str:
+    return hashlib.sha256(email.strip().lower().encode()).hexdigest()
+
+
+def valid_email(email) -> bool:
+    return isinstance(email, str) and bool(EMAIL_RE.match(email.strip()))
+
+
+def product_plans(env=os.environ) -> dict:
+    """Stripe product id -> plan name, from STRIPE_PRODUCT_STARTER / _PRO."""
+    out = {}
+    for plan in ("starter", "pro"):
+        for pid in str(env.get("STRIPE_PRODUCT_" + plan.upper(), "")).split(","):
+            pid = pid.strip()
+            if pid.startswith("prod_"):
+                out[pid] = plan
+    return out
+
+
+def configured(env=os.environ) -> bool:
+    return bool(env.get("BLOB_READ_WRITE_TOKEN")) and str(env.get("STRIPE_WEBHOOK_SECRET", "")).startswith("whsec_")
+
+
+# ---------- Stripe signature ----------
+def verify_signature(payload: bytes, header: str, secret: str, now: float | None = None) -> bool:
+    """Stripe's scheme: HMAC-SHA256 of "<t>.<raw body>" with the endpoint secret."""
+    if not payload or not header or not secret:
+        return False
+    parts = {}
+    sigs = []
+    for item in header.split(","):
+        k, _, v = item.strip().partition("=")
+        if k == "v1":
+            sigs.append(v)
+        elif k == "t":
+            parts["t"] = v
+    try:
+        t = int(parts.get("t", ""))
+    except ValueError:
+        return False
+    now = time.time() if now is None else now
+    if abs(now - t) > TOLERANCE:
+        return False
+    expected = hmac.new(secret.encode(), f"{t}.".encode() + payload, hashlib.sha256).hexdigest()
+    return any(hmac.compare_digest(expected, s) for s in sigs)
+
+
+# ---------- Blob store ----------
+class Store:
+    """Tiny private JSON store on Vercel Blob's REST API."""
+
+    def __init__(self, token: str):
+        self.token = token
+        self.store_id = (token.split("_") + ["", "", "", ""])[3]
+
+    def get(self, path: str):
+        url = f"https://{self.store_id.lower()}.private.blob.vercel-storage.com/{path}?cache=0"
+        req = urllib.request.Request(url, headers={"authorization": f"Bearer {self.token}"})
+        try:
+            with urllib.request.urlopen(req, timeout=8) as r:
+                return json.loads(r.read() or b"null")
+        except urllib.error.HTTPError as e:
+            if e.code == 404:
+                return None
+            raise
+
+    def put(self, path: str, data) -> None:
+        body = json.dumps(data, separators=(",", ":")).encode()
+        url = API + "?" + urllib.parse.urlencode({"pathname": path})
+        req = urllib.request.Request(url, data=body, method="PUT", headers={
+            "authorization": f"Bearer {self.token}",
+            "x-api-version": API_VERSION,
+            "x-vercel-blob-store-id": self.store_id,
+            "x-vercel-blob-access": "private",
+            "x-add-random-suffix": "0",
+            "x-allow-overwrite": "1",
+            "x-content-type": "application/json",
+            "x-cache-control-max-age": "60",
+        })
+        with urllib.request.urlopen(req, timeout=8) as r:
+            r.read()
+
+
+class MemoryStore:
+    """Same shape as Store, kept in memory (tests)."""
+
+    def __init__(self):
+        self.data = {}
+
+    def get(self, path):
+        v = self.data.get(path)
+        return json.loads(v) if v is not None else None
+
+    def put(self, path, data):
+        self.data[path] = json.dumps(data)
+
+
+# ---------- applying events ----------
+def _link(store, h: str, cus: str | None = None, report: bool = False) -> None:
+    rec = store.get(f"email/{h}.json") or {"customers": [], "report": False}
+    changed = False
+    if cus and cus not in rec["customers"]:
+        rec["customers"] = (rec["customers"] + [cus])[-10:]
+        changed = True
+    if report and not rec.get("report"):
+        rec["report"] = True
+        changed = True
+    if changed:
+        store.put(f"email/{h}.json", rec)
+
+
+def _cust(store, cus: str) -> dict:
+    rec = store.get(f"cust/{cus}.json") or {}
+    rec.setdefault("email", "")
+    rec.setdefault("subs", {})
+    return rec
+
+
+def apply_event(store, event: dict, env=os.environ) -> str:
+    """Update records for one verified Stripe event. Returns what it did."""
+    etype = event.get("type", "")
+    obj = (event.get("data") or {}).get("object") or {}
+
+    if etype in ("customer.created", "customer.updated"):
+        cus, email = obj.get("id", ""), obj.get("email") or ""
+        if not CUS_RE.match(cus) or not valid_email(email):
+            return "skipped"
+        rec = _cust(store, cus)
+        rec["email"] = email_hash(email)
+        store.put(f"cust/{cus}.json", rec)
+        _link(store, rec["email"], cus)
+        return "customer"
+
+    if etype.startswith("customer.subscription."):
+        cus, sid = obj.get("customer", ""), obj.get("id", "")
+        if not CUS_RE.match(str(cus)) or not str(sid).startswith("sub_"):
+            return "skipped"
+        plans = product_plans(env)
+        plan = "none"
+        for item in ((obj.get("items") or {}).get("data") or []):
+            price = item.get("price") or {}
+            prod = price.get("product")
+            prod = prod.get("id") if isinstance(prod, dict) else prod
+            if plans.get(prod) == "pro" or (plans.get(prod) == "starter" and plan != "pro"):
+                plan = plans[prod]
+        status = "canceled" if etype.endswith(".deleted") else str(obj.get("status", ""))
+        rec = _cust(store, cus)
+        rec["subs"][sid] = {"plan": plan, "status": status, "end": obj.get("current_period_end")
+                            or ((obj.get("items") or {}).get("data") or [{}])[0].get("current_period_end")}
+        store.put(f"cust/{cus}.json", rec)
+        return "subscription"
+
+    if etype == "checkout.session.completed":
+        details = obj.get("customer_details") or {}
+        email = details.get("email") or obj.get("customer_email") or ""
+        if not valid_email(email):
+            return "skipped"
+        h = email_hash(email)
+        cus = obj.get("customer") if CUS_RE.match(str(obj.get("customer") or "")) else None
+        paid_once = obj.get("mode") == "payment" and obj.get("payment_status") == "paid"
+        if cus:
+            rec = _cust(store, cus)
+            if not rec["email"]:
+                rec["email"] = h
+                store.put(f"cust/{cus}.json", rec)
+        _link(store, h, cus, report=paid_once)
+        return "checkout"
+
+    return "ignored"
+
+
+def plan_for(store, email: str) -> str:
+    """Best plan active for this email: pro > starter > report > none."""
+    rec = store.get(f"email/{email_hash(email)}.json")
+    if not rec:
+        return "none"
+    best = "report" if rec.get("report") else "none"
+    for cus in rec.get("customers", [])[:10]:
+        if not CUS_RE.match(str(cus)):
+            continue
+        for sub in (_cust(store, cus).get("subs") or {}).values():
+            if sub.get("status") in LIVE_STATUSES:
+                if sub.get("plan") == "pro":
+                    return "pro"
+                if sub.get("plan") == "starter":
+                    best = "starter"
+    return best

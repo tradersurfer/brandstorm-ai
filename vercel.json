@@ -10,7 +10,15 @@
     },
     "api/plans.py": {
       "maxDuration": 10,
-      "includeFiles": "api/_common.py"
+      "includeFiles": "{api/_common.py,api/_entitle.py}"
+    },
+    "api/stripe_webhook.py": {
+      "maxDuration": 15,
+      "includeFiles": "{api/_common.py,api/_entitle.py}"
+    },
+    "api/unlock.py": {
+      "maxDuration": 15,
+      "includeFiles": "{api/_common.py,api/_entitle.py}"
     }
   },
   "rewrites": [

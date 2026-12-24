@@ -11,6 +11,22 @@
   window.addEventListener('beforeprint', () => document.querySelectorAll('#resultList details').forEach(d => { d.dataset.was = d.open ? '1' : ''; d.open = true; }));
   window.addEventListener('afterprint', () => document.querySelectorAll('#resultList details').forEach(d => { d.open = d.dataset.was === '1'; }));
 
+  // The plan this device unlocked (session or payment email), so paid checks count against the plan.
+  function account() {
+    const p = window.BrandStormLibrary && BrandStormLibrary.planState ? BrandStormLibrary.planState() : null;
+    if (!p) return {};
+    return p.session ? { session: p.session } : (p.email ? { email: p.email } : {});
+  }
+  function esc(t) { return String(t == null ? '' : t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
+  // e.g. "3 of 20 free checks used this month"
+  function showUsage(u) {
+    const el = $('checkUsage'); if (!el || !u) return;
+    if (u.limit == null) { el.hidden = true; return; }
+    const kind = u.plan === 'starter' ? 'Starter' : 'free';
+    el.textContent = Math.min(u.used, u.limit) + ' of ' + u.limit + ' ' + kind + ' checks used this month.';
+    el.hidden = false;
+  }
+
   const form = $('checkForm');
   if (form) {
     const btn = $('checkBtn'), error = $('checkError');
@@ -19,9 +35,13 @@
       const states = $('statesInput').value.toUpperCase().split(/[\s,;]+/).filter(Boolean).slice(0, 8);
       btn.disabled = true; btn.textContent = 'CHECKING…'; error.textContent = '';
       try {
-        const res = await fetch('/api/check', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name, states, social: true }) });
+        const res = await fetch('/api/check', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name, states, social: true, account: account() }) });
         let data; try { data = await res.json(); } catch (_) { throw new Error('The check did not finish. Nothing was guessed. Try again in a moment.'); }
-        if (!res.ok) throw new Error(data.error || 'The check did not finish. Nothing was guessed.');
+        if (data && data.usage) showUsage(data.usage);
+        if (!res.ok) {
+          if (data && data.limit_reached) { error.innerHTML = esc(data.error) + ' <a href="/pricing" style="color:#e6ff3a">See plans</a>'; return; }
+          throw new Error(data.error || 'The check did not finish. Nothing was guessed.');
+        }
         render(data);
       } catch (err) { error.textContent = err.message || 'The check did not finish. Nothing was guessed.'; }
       finally { btn.disabled = false; btn.textContent = 'CHECK IT ↗'; }

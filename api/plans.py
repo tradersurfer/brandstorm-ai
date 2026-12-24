@@ -53,4 +53,5 @@ class handler(BaseHTTPRequestHandler):
         send_json(self, {"links": links, "test_mode": any("/test_" in u for u in links.values()),
                          "waitlist": waitlist_target(),
                          # Paid features lock only once people can actually buy and unlock.
-                         "gating": bool(links) and _entitle.configured()})
+                         "gating": bool(links) and _entitle.configured(),
+                         "login": _entitle.login_on()})

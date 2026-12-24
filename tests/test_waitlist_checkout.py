@@ -68,7 +68,7 @@ def test_no_hash_links_and_every_page_has_its_own_url():
     assert 'href="#' not in site
     assert "#pricing" not in site and "#unlock" not in site and "#waitlistForm" not in site
     rewrites = {r["source"]: r["destination"] for r in json.load(open("vercel.json"))["rewrites"]}
-    for route in ["/how-it-works", "/pricing", "/plans/starter", "/plans/pro", "/plans/full-report", "/library", "/unlock", "/waitlist", "/about"]:
+    for route in ["/how-it-works", "/pricing", "/plans/starter", "/plans/pro", "/plans/full-report", "/library", "/login", "/waitlist", "/about"]:
         dest = rewrites[route]
         assert os.path.exists(dest.lstrip("/")), dest
         html = open(dest.lstrip("/")).read()

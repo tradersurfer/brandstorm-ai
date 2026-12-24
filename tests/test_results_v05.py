@@ -88,10 +88,11 @@ class WebResultsSheet(unittest.TestCase):
 
     def test_library_is_device_only(self):
         self.assertIn("localStorage", self.lib)
-        # Nothing saved leaves the browser: the one network call is the plan
-        # unlock, which sends only the email someone paid with.
-        self.assertEqual(self.lib.count("fetch("), 1)
+        # Nothing saved leaves the browser: the only network calls are the plan
+        # unlock and the email Log in, which send an email or a login token.
+        self.assertEqual(self.lib.count("fetch("), 2)
         self.assertIn("fetch('/api/unlock'", self.lib)
+        self.assertIn("fetch('/api/login'", self.lib)
         self.assertIn("JSON.stringify({ email: email })", self.lib)
         self.assertIn("MAX_PROJECTS = 5", self.lib)
 

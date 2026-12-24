@@ -94,7 +94,7 @@ def test_web_gates_only_when_live():
     lib = open("web/library.js").read()
     assert "function canUse(feature)" in lib and "if (!gating) return true;" in lib
     html = _site()
-    assert 'id="unlockForm"' in html and "setGating(!!d.gating)" in html
+    assert 'id="loginForm"' in html and "setGating(!!d.gating)" in html
 
 
 def _site():

@@ -195,14 +195,27 @@
 
   function storesAndWeb(r) {
     const q = encodeURIComponent(r.name || '');
-    return {
-      title: 'App stores and the web', state: 'unknown', notes: [], next: [],
-      summary: 'Not checked automatically yet. A few taps to look yourself.',
-      html: '<p>Apps, plugins and companies can use a name without a trademark. These links search for it:</p>' +
-        '<div class="rs-links"><a class="rs-btn" href="https://www.google.com/search?q=%22' + q + '%22" target="_blank" rel="noopener">Search the web ↗</a>' +
-        '<a class="rs-btn" href="https://play.google.com/store/search?q=' + q + '&amp;c=apps" target="_blank" rel="noopener">Google Play ↗</a>' +
-        '<a class="rs-btn" href="https://www.google.com/search?q=site%3Aapps.apple.com+%22' + q + '%22" target="_blank" rel="noopener">Apple App Store ↗</a></div>'
-    };
+    const apple = ((r.apps || {}).apple) || {};
+    const hits = (apple.matches || []).filter(m => m && m.name);
+    const out = { title: 'App stores and the web', state: 'unknown', notes: [], next: [] };
+    let top = '';
+    if (apple.status === 'taken' && hits.length) {
+      out.state = 'look';
+      out.summary = 'An App Store app already uses this name.';
+      out.notes.push('An App Store app is already named ' + hits[0].name + (hits[0].seller ? ' (by ' + hits[0].seller + ')' : '') + '.');
+      top = '<ul class="rs-states">' + hits.map(m => '<li><b>' + esc(m.name) + '</b><span>' + esc(m.seller || 'App Store') + '</span>' +
+        (m.url ? '<a class="rs-btn" href="' + esc(m.url) + '" target="_blank" rel="noopener">See the app ↗</a>' : '') + '</li>').join('') + '</ul>';
+    } else if (apple.status === 'open') {
+      out.summary = "No App Store app uses this exact name. Google Play and the web aren't checked automatically.";
+      top = '<p>Apple App Store: no app with this exact name right now.</p>';
+    } else {
+      out.summary = 'Not checked automatically yet. A few taps to look yourself.';
+    }
+    out.html = top + '<p>Apps, plugins and companies can use a name without a trademark. These links search for it:</p>' +
+      '<div class="rs-links"><a class="rs-btn" href="https://www.google.com/search?q=%22' + q + '%22" target="_blank" rel="noopener">Search the web ↗</a>' +
+      '<a class="rs-btn" href="https://play.google.com/store/search?q=' + q + '&amp;c=apps" target="_blank" rel="noopener">Google Play ↗</a>' +
+      '<a class="rs-btn" href="https://www.google.com/search?q=site%3Aapps.apple.com+%22' + q + '%22" target="_blank" rel="noopener">Apple App Store ↗</a></div>';
+    return out;
   }
 
   function sheet(r) {

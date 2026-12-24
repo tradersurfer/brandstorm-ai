@@ -9,8 +9,9 @@ same four tiers for one name:
 - Tier 1 domains (DNS-over-HTTPS, or GoDaddy when keyed)
 - Tier 2 USPTO live marks in EVERY class, with the user's classes flagged
 - Tier 3 states: keyless open-data registries where a state publishes
-  one (NY, CO, OR, CT, PA), manual portal links everywhere else
+  one (NY, CO, OR, CT, PA, TX), manual portal links everywhere else
 - Tier 4 social handles
+- Apple App Store by the keyless iTunes Search API (Google Play: manual link)
 
 Results are information to help a decision, never a legal clearance:
 the verdict text and the ``disclaimer`` field say so on every result.
@@ -22,6 +23,7 @@ from __future__ import annotations
 import datetime as _dt
 from concurrent.futures import ThreadPoolExecutor
 
+from .clearance import apps as _apps
 from .clearance import domain as _domain
 from .clearance import social as _social
 from .clearance import state as _state
@@ -121,6 +123,12 @@ def verdict(result: dict) -> tuple[str, list[str]]:
             bump(CAUTION)
             ent = (entry.get("evidence") or [{}])[0].get("entity") or result["name"]
             reasons.append(f"{code} registry has an entity named {ent}.")
+    apple = ((result.get("apps") or {}).get("apple") or {})
+    if apple.get("status") == "taken" and apple.get("matches"):
+        bump(CAUTION)
+        a = apple["matches"][0]
+        by = f" by {a['seller']}" if a.get("seller") else ""
+        reasons.append(f"An App Store app is already named {a['name']}{by}.")
     handle = compact(result.get("name") or "")
     taken_on = [p for p, hs in ((result.get("social") or {}).get("platforms") or {}).items()
                 if isinstance(hs, dict) and hs.get(handle) == "taken"]
@@ -146,11 +154,12 @@ def check_name(name: str, classes: list[str] | None = None, states: list[str] | 
     resolved, source, matched, dropped = resolve_states(geographic_scope, states)
     tlds = tlds or WEB_TLDS
     c = compact(name)
-    with ThreadPoolExecutor(max_workers=4) as pool:
+    with ThreadPoolExecutor(max_workers=5) as pool:
         f_dom = pool.submit(_domain.check_domain, c, tlds)
         f_us = pool.submit(_uspto.check_uspto_all, name, classes or [])
         f_st = pool.submit(_state.check_state, name, resolved, False, True)
         f_so = pool.submit(_social.check_social, c, name, handles_for(name)) if social else None
+        f_ap = pool.submit(_apps.check_apps, name)
         result = {
             "name": name,
             "compact": c,
@@ -158,6 +167,7 @@ def check_name(name: str, classes: list[str] | None = None, states: list[str] | 
             "uspto": f_us.result(),
             "state": f_st.result(),
             "social": f_so.result() if f_so else {"status": "skipped"},
+            "apps": f_ap.result(),
         }
     kw_marks = [m for kw in (result["uspto"].get("key_words") or []) for m in kw.get("marks", [])]
     for m in (result["uspto"].get("matches") or []) + (result["uspto"].get("history") or []) + kw_marks:

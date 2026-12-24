@@ -183,3 +183,18 @@ class TestPublicLanding(unittest.TestCase):
         self.assertIn("Illustrative sample, not a real check", self.html)
         self.assertIn('href="https://jecigroup.co"', self.html)
         self.assertNotIn("checkout.", self.html)
+
+
+def test_texas_open_data_matches_taxpayer_name():
+    import json as _json
+    from unittest import mock as _mock
+    rows = [{"taxpayer_name": "QUILLMOOR LABS LLC", "taxpayer_address": "1 MAIN ST",
+             "right_to_transact_business_code": "A"},
+            {"taxpayer_name": "OTHER CO", "taxpayer_address": "QUILLMOOR LABS WAY"}]
+    body = _json.dumps(rows).encode()
+    with _mock.patch.object(state_open, "http_get", lambda *a, **k: (200, body, "")):
+        out = state_open.check_open_data("Quillmoor Labs", "TX")
+    assert out["status"] == "live" and out["found"] is True
+    assert "data.texas.gov/resource/9cir-efmm.json" in out["query_url"]
+    assert "DBA" in out["reason"]
+    assert state_open.has_open_data("tx")

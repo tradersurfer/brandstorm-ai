@@ -21,6 +21,10 @@ with scripts/verify_registries.py if a state moves its portal):
 - OR  data.oregon.gov    tckn-sxa6  Active Businesses - ALL
 - CT  data.ct.gov        n7gp-d28j  Business Registry (master)
 - PA  data.pa.gov        xvd7-5r2c  Business entity filings
+- TX  data.texas.gov     9cir-efmm  Active Franchise Tax Permit Holders
+      (corporations, LLCs, partnerships and other franchise-tax filers;
+      sole proprietors and assumed names (DBAs) are not in it. Checked
+      live 2026-12-24: $q search returns taxpayer_name rows.)
 """
 
 from __future__ import annotations
@@ -42,6 +46,11 @@ DATASETS: dict[str, dict] = {
            "label": "Connecticut Business Registry (open data)", "active_only": False},
     "PA": {"host": "data.pa.gov", "id": "xvd7-5r2c",
            "label": "Pennsylvania business entities (open data)", "active_only": False},
+    "TX": {"host": "data.texas.gov", "id": "9cir-efmm",
+           "label": "Texas franchise tax permit holders (open data)", "active_only": False,
+           "note": ("Texas Comptroller list of franchise-tax filers (corporations, LLCs, partnerships). "
+                    "Sole proprietors and assumed names (DBAs) are not in it, so check the SOSDirect "
+                    "search too before you rely on it.")},
 }
 
 # Entity-type words dropped before comparing names ("MyCEO LLC" == "MyCEO").
@@ -140,6 +149,6 @@ def check_open_data(name: str, code: str, timeout: float = 20.0) -> dict:
         return dict(base, status="unknown", found=None, exact=False, evidence=None,
                     reason="open-data portal returned an unreadable body")
     outcome = classify_rows(name, rows)
-    note = ("Dataset lists ACTIVE entities only; inactive or dissolved names are not covered."
-            if ds["active_only"] else "Dataset includes active and inactive entities.")
+    note = ds.get("note") or ("Dataset lists ACTIVE entities only; inactive or dissolved names are not covered."
+                              if ds["active_only"] else "Dataset includes active and inactive entities.")
     return dict(base, status="live", reason=note, **outcome)

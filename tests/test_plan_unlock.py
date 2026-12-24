@@ -156,3 +156,30 @@ def test_legacy_records_with_subs_still_unlock():
     s.put("cust/cus_OLD123.json", {"email": E.email_hash("old@x.com"),
                                    "subs": {"sub_OLD123": {"plan": "pro", "status": "active", "end": 1}}})
     assert E.plan_for(s, "old@x.com") == "pro"
+
+
+def test_stripe_fallback_finds_a_plan_the_webhook_missed_and_saves_it():
+    s = E.MemoryStore()
+    calls = []
+
+    def fetch(path, params):
+        calls.append(path)
+        if path == "customers":
+            return {"data": [{"id": "cus_ABC123", "email": "m@x.com"}] if params["email"] == "m@x.com" else []}
+        return {"data": [sub(sid="sub_Live123")]}
+
+    assert E.plan_for(s, "M@x.com") == "none"
+    assert E.stripe_lookup(s, "M@x.com", "rk_live_x", ENV, fetch) == "starter"
+    assert E.plan_for(s, "m@x.com") == "starter"  # saved, no Stripe call needed next time
+    assert "subscriptions" in calls
+
+
+def test_stripe_fallback_with_no_customer_stays_none():
+    s = E.MemoryStore()
+    assert E.stripe_lookup(s, "nobody@x.com", "rk_live_x", ENV, lambda p, q: {"data": []}) == "none"
+
+
+def test_read_key_only_accepts_restricted_keys():
+    assert E.read_key({"STRIPE_READ_KEY": "rk_live_abc"}) == "rk_live_abc"
+    assert E.read_key({"STRIPE_READ_KEY": "sk_live_abc"}) == ""
+    assert E.read_key({}) == ""

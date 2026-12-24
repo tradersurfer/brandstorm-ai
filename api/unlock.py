@@ -31,7 +31,12 @@ class handler(BaseHTTPRequestHandler):
         if not E.valid_email(email):
             return send_json(self, {"error": "Enter the email you paid with."}, 400)
         try:
-            plan = E.plan_for(E.Store(os.environ["BLOB_READ_WRITE_TOKEN"]), email)
+            store = E.Store(os.environ["BLOB_READ_WRITE_TOKEN"])
+            plan = E.plan_for(store, email)
+            key = E.read_key()
+            if plan == "none" and key:
+                # A missed webhook shouldn't lock out a payer: ask Stripe and save what it says.
+                plan = E.stripe_lookup(store, email, key)
         except Exception as exc:
             print("unlock error:", type(exc).__name__)
             return send_json(self, {"error": "Couldn't check right now. Try again shortly."}, 502)

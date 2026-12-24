@@ -167,7 +167,7 @@
       return '<li><b>' + esc(code) + '</b><span>' + esc(txt) + '</span>' + (url ? '<a class="rs-btn" href="' + esc(url) + '" target="_blank" rel="noopener">Search ' + esc(code) + ' ↗</a>' : '') + '</li>';
     }).join('') + '</ul>' + live.filter(([, x]) => x.reason).map(([code, x]) => '<p class="rs-sub">' + esc(code) + ': ' + esc(x.reason) + '</p>').join('') +
       '<p class="rs-why">Each state keeps its own list of registered businesses. A match there doesn\'t own the name everywhere, but it matters if you plan to register in that state.</p>';
-    similar.forEach(e => out.notes.push('Similar business names are on file in ' + e[0] + ': ' + simNames(e) + '.'));
+    similar.forEach(e => out.notes.push('Similar business names are on file in ' + e[0] + ': ' + simNames(e).replace(/\.+$/, '') + '.'));
     exact.forEach(([k]) => out.notes.push('A business with this name is registered in ' + k + '.'));
     if (manual.length) out.next.push('Search ' + manual.map(([k]) => k).join(' and ') + ' on the state site' + (manual.length > 1 ? 's' : '') + ' (buttons below). It takes about a minute each.');
     return out;

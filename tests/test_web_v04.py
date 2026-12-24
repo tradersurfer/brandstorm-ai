@@ -1,3 +1,4 @@
+import os
 """v0.4 web: single-name check, all-class USPTO, open-data state lookups. No network."""
 
 import json
@@ -164,7 +165,9 @@ class TestPublicLanding(unittest.TestCase):
             self.html = f.read()
 
     def test_form_posts_to_check_endpoint(self):
-        self.assertIn("fetch('/api/check'", self.html)
+        with open(os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "web", "check.js")) as f:
+            self.assertIn("fetch('/api/check'", f.read())
+        self.assertIn('src="/web/check.js"', self.html)
         self.assertNotIn("/api/run", self.html)
 
     def test_no_five_live_tier_claim(self):
@@ -175,7 +178,8 @@ class TestPublicLanding(unittest.TestCase):
         # Paid plans are live: no "at launch" wording; unbuilt Full report says Coming soon.
         self.assertNotIn("at launch", self.html.lower())
         self.assertNotIn("Waitlist only", self.html)
-        self.assertGreaterEqual(self.html.count("Coming soon"), 3)
+        with open(os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "web", "pages", "pricing.html")) as f:
+            self.assertGreaterEqual(f.read().count("Coming soon"), 3)
         self.assertIn("Illustrative sample, not a real check", self.html)
         self.assertIn('href="https://jecigroup.co"', self.html)
         self.assertNotIn("checkout.", self.html)

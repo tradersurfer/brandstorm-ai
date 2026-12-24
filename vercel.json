@@ -25,6 +25,42 @@
     {
       "source": "/",
       "destination": "/web/index.html"
+    },
+    {
+      "source": "/how-it-works",
+      "destination": "/web/pages/how-it-works.html"
+    },
+    {
+      "source": "/pricing",
+      "destination": "/web/pages/pricing.html"
+    },
+    {
+      "source": "/plans/starter",
+      "destination": "/web/pages/plans-starter.html"
+    },
+    {
+      "source": "/plans/pro",
+      "destination": "/web/pages/plans-pro.html"
+    },
+    {
+      "source": "/plans/full-report",
+      "destination": "/web/pages/plans-full-report.html"
+    },
+    {
+      "source": "/library",
+      "destination": "/web/pages/library.html"
+    },
+    {
+      "source": "/unlock",
+      "destination": "/web/pages/unlock.html"
+    },
+    {
+      "source": "/waitlist",
+      "destination": "/web/pages/waitlist.html"
+    },
+    {
+      "source": "/about",
+      "destination": "/web/pages/about.html"
     }
   ],
   "headers": [
@@ -40,6 +76,13 @@
           "value": "strict-origin-when-cross-origin"
         }
       ]
+    }
+  ],
+  "redirects": [
+    {
+      "source": "/web/index.html",
+      "destination": "/",
+      "permanent": true
     }
   ]
 }

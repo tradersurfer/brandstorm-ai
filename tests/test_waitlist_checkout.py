@@ -87,3 +87,16 @@ def test_pages_are_built_from_the_script():
     import subprocess, sys
     out = subprocess.run([sys.executable, "-c", "import sys; sys.path.insert(0, 'scripts'); import build_pages as b; d = b.build(); import os; bad = [k for k, v in d.items() if open(os.path.join('web', k)).read() != v]; print(bad)"], capture_output=True, text=True, check=True)
     assert out.stdout.strip() == "[]", "Run python3 scripts/build_pages.py: " + out.stdout
+
+
+def test_policy_pages_have_own_urls_and_footer_links():
+    import json as _j
+    rewrites = {r["source"]: r["destination"] for r in _j.load(open("vercel.json"))["rewrites"]}
+    for path in ("/terms", "/privacy", "/refunds", "/contact"):
+        assert path in rewrites
+        html = open(rewrites[path].lstrip("/")).read()
+        assert 'href="#' not in html
+        for link in ('href="/terms"', 'href="/privacy"', 'href="/refunds"', 'href="/contact"'):
+            assert link in html
+    refunds = open("web/pages/refunds.html").read()
+    assert "7 days" in refunds

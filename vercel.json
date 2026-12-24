@@ -65,6 +65,22 @@
     {
       "source": "/about",
       "destination": "/web/pages/about.html"
+    },
+    {
+      "source": "/terms",
+      "destination": "/web/pages/terms.html"
+    },
+    {
+      "source": "/privacy",
+      "destination": "/web/pages/privacy.html"
+    },
+    {
+      "source": "/refunds",
+      "destination": "/web/pages/refunds.html"
+    },
+    {
+      "source": "/contact",
+      "destination": "/web/pages/contact.html"
     }
   ],
   "headers": [

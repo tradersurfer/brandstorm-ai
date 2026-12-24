@@ -13,6 +13,16 @@ import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SITE = "https://brandstorm.jecigroup.co"
+# Support inbox shown on Contact, Terms, Privacy and Refunds. Empty until the
+# owner picks the address; pages then say the inbox is being set up.
+CONTACT_EMAIL = "support@jecigroup.co"
+UPDATED = "December 24, 2026"
+
+
+def contact_line():
+    if CONTACT_EMAIL:
+        return '<a href="mailto:%s">%s</a>' % (CONTACT_EMAIL, CONTACT_EMAIL)
+    return "our support inbox (the address goes here soon)"
 
 
 def part(name):
@@ -28,6 +38,7 @@ MENU = [
     ("/login", "Log in"),
     ("/waitlist", "Product news"),
     ("/about", "About"),
+    ("/contact", "Contact"),
 ]
 
 
@@ -53,7 +64,8 @@ FOOTER = """<footer class="sitefoot"><div class="wrap">
 <div class="foot-top"><div class="foot-brand"><a class="brand" href="/"><img src="/assets/brandstorm-logo.svg" alt="" width="38" height="38"><span>BRANDSTORM<sup class="tm">™</sup></span></a><p>BrandStorm helps founders check a business name against live trademark, domain, social and state records before they build on it.</p><span class="statuspill" id="statusPill"><i></i><b id="statusText">Free checks open</b></span></div>
 <nav class="foot-cols" aria-label="Footer"><div><h4>Product</h4><a href="/">Check a name</a><a href="/how-it-works">How it works</a><a href="/library">Your library</a><a href="/login">Log in</a></div>
 <div><h4>Plans</h4><a href="/pricing">Pricing</a><a href="/plans/starter">Starter</a><a href="/plans/pro">Pro</a><a href="/plans/full-report">Full report <em>Coming soon</em></a></div>
-<div><h4>Company</h4><a href="/about">About</a><a href="/waitlist">Product news</a><a href="https://jecigroup.co" rel="noopener">JECI Group ↗</a></div></nav></div>
+<div><h4>Company</h4><a href="/about">About</a><a href="/contact">Contact</a><a href="/waitlist">Product news</a><a href="https://jecigroup.co" rel="noopener">JECI Group ↗</a></div>
+<div><h4>Policies</h4><a href="/terms">Terms</a><a href="/privacy">Privacy</a><a href="/refunds">Refunds</a></div></nav></div>
 <div class="foot-bar"><span>© 2026 JECI Group, LLC. BrandStorm™ is a JECI Group product.</span><span>Screening information only. Not legal advice or trademark clearance.</span></div>
 </div></footer>
 """
@@ -231,6 +243,75 @@ PAGES = [
 ]
 
 
+
+def policy_body(eyebrow, title, intro, sections):
+    body = "".join("<h2>%s</h2>%s" % (h, "".join("<p>%s</p>" % para for para in paras)) for h, paras in sections)
+    return (page_head(eyebrow, title, intro)
+            + '<section class="wrap section prose">' + body
+            + '<p><small>Last updated %s.</small></p></section>\n' % UPDATED)
+
+
+POLICY_PAGES = [
+    {
+        "path": "/terms", "file": "pages/terms.html",
+        "title": "Terms — BrandStorm",
+        "desc": "The terms for using BrandStorm, the business name screening tool from JECI Group.",
+        "body": lambda: policy_body("Policies", "Terms of use.",
+            "The plain rules for using BrandStorm. By running a check or buying a plan, you agree to them.", [
+            ("Who we are", ["BrandStorm is a software product from JECI Group, LLC (\"we\"). It runs at brandstorm.jecigroup.co."]),
+            ("What BrandStorm does", ["BrandStorm checks a name you type against public sources: USPTO trademark records, domain names, social media handles, Apple App Store listings and some state business registries. It shows what those sources said at the time of the check.",
+                "BrandStorm is screening information only. It is not legal advice, a trademark clearance opinion or a promise that a name is free to use or register. Sources can be incomplete, slow to update or unavailable, and when a source doesn't answer we say so instead of guessing. Talk to a trademark attorney before you file, rename or launch."]),
+            ("Plans and limits", ["The Free plan includes 20 name checks a month. Starter ($19 a month or $190 a year) includes 50 checks a month plus your Library and PDF reports. Pro ($49 a month or $490 a year) has no monthly check cap, with fair use, and adds brand projects. The Pricing page shows the current plans.",
+                "Every plan has a short per-minute limit to keep the service fast for everyone."]),
+            ("Billing", ["Stripe processes payments. Paid plans renew automatically each month or year until you cancel. Prices are in US dollars.",
+                "You can cancel anytime by contacting us from the email you paid with at " + contact_line() + ". Your plan stays on until the end of the period you paid for. Refunds follow our <a href=\"/refunds\">Refund policy</a>."]),
+            ("Fair use", ["Don't use BrandStorm to break the law, to overload the service, or to run automated bulk checks through the website. Don't try to get around plan limits or resell results as your own service. We may pause access that does."]),
+            ("Results as they are", ["We work to keep results accurate, but BrandStorm is provided as it is, without guarantees. To the extent the law allows, we are not liable for decisions you make based on a check, and our total liability for any claim is limited to what you paid us in the 12 months before it."]),
+            ("Changes", ["We may update BrandStorm, its plans or these terms. If a change affects what you pay, we'll tell you before it applies. Using BrandStorm after a change means you accept it."]),
+            ("Contact", ["Questions about these terms: " + contact_line() + "."]),
+        ]),
+    },
+    {
+        "path": "/privacy", "file": "pages/privacy.html",
+        "title": "Privacy — BrandStorm",
+        "desc": "What BrandStorm collects, what it doesn't, and who it shares data with. Nothing you search is stored.",
+        "body": lambda: policy_body("Policies", "Privacy.",
+            "Short version: names you check aren't stored, your Library stays on your device, and we keep only what billing needs.", [
+            ("Names you check", ["When you run a check, the name is sent to the public sources that answer it: domain lookups (Google and Cloudflare DNS), the USPTO trademark search, YouTube, LinkedIn and Facebook profile pages, Apple's App Store search and, for states you list, state open-data registries. BrandStorm does not save the names you check or log them."]),
+            ("Your Library", ["Saved checks, brand projects and PDF reports live in your own browser's storage on that device. They never reach our servers. Clearing your browser data deletes them."]),
+            ("Check counter", ["To count free checks, BrandStorm sets one small cookie (bs_q) that holds this month's count and your plan. It is signed so it can't be edited, it is only sent to BrandStorm's own server, and it holds no name you checked."]),
+            ("Payments and plans", ["Stripe handles checkout and stores your payment details; we never see your card number. To switch on your plan, our server keeps a scrambled (hashed) copy of the email you paid with, your Stripe customer and subscription IDs, and your plan status, in private storage on Vercel."]),
+            ("Log in emails", ["If you log in by email, we send a one-time link to the address you enter. We keep a scrambled copy of the link and of your device session (30 days), not the link itself."]),
+            ("Product news list", ["If you join the Product news list, your email and plan interest go to our inbox through FormSubmit, a form service. We use it only to tell you about BrandStorm."]),
+            ("Who we share with", ["The services above (Stripe, Vercel, FormSubmit, the email service we use for log in links, and the public sources a check asks). We don't sell your data and there is no advertising tracking on the site."]),
+            ("Your choices", ["You can ask us to delete the plan records tied to your email, or ask what we hold, at " + contact_line() + "."]),
+        ]),
+    },
+    {
+        "path": "/refunds", "file": "pages/refunds.html",
+        "title": "Refund policy — BrandStorm",
+        "desc": "BrandStorm refunds: a full refund within 7 days of any charge, and cancel anytime after that.",
+        "body": lambda: policy_body("Policies", "Refund policy.",
+            "Full refund within 7 days of a charge. Cancel anytime after that and keep your plan to the end of the period.", [
+            ("7-day refund", ["If you ask within 7 days of any BrandStorm charge, monthly or yearly, we refund that charge in full. No questions needed."]),
+            ("After 7 days", ["You can cancel anytime. We don't refund the rest of a period you've already paid for, but your plan stays on until that period ends, and you won't be charged again."]),
+            ("How to ask", ["Email " + contact_line() + " from the address you paid with, and say whether you want a refund, a cancel or both. Refunds go back to the card or account you paid with through Stripe, and usually show up within 5 to 10 business days, depending on your bank."]),
+        ]),
+    },
+    {
+        "path": "/contact", "file": "pages/contact.html",
+        "title": "Contact — BrandStorm",
+        "desc": "How to reach BrandStorm for help, billing, cancellations and refunds.",
+        "body": lambda: policy_body("Contact", "Talk to us.",
+            "Questions, billing, a cancel or a refund: we read every message.", [
+            ("Email", ["Write to " + contact_line() + ". For billing, use the email you paid with so we can find your plan."]),
+            ("Before you write", ["Results look odd? Every check shows which sources answered and which didn't. The <a href=\"/how-it-works\">How it works</a> page explains each one."]),
+            ("Company", ["BrandStorm is a product of <a href=\"https://jecigroup.co\" rel=\"noopener\">JECI Group, LLC</a>, Washington, DC."]),
+        ]),
+    },
+]
+
+
 def render(pg):
     path = pg["path"]
     canon = SITE + ("" if path == "/" else path)
@@ -255,16 +336,20 @@ def render(pg):
     )
 
 
+def all_pages():
+    return PAGES + [dict(pg, body=pg["body"]()) for pg in POLICY_PAGES]
+
+
 def build():
     out = {}
-    for pg in PAGES:
+    for pg in all_pages():
         html = render(pg)
         out[pg["file"]] = html
     return out
 
 
 def routes():
-    return [(pg["path"], "/web/" + pg["file"]) for pg in PAGES if pg["path"] != "/"]
+    return [(pg["path"], "/web/" + pg["file"]) for pg in all_pages() if pg["path"] != "/"]
 
 
 if __name__ == "__main__":

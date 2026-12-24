@@ -150,18 +150,24 @@
       return out;
     }
     const exact = ents.filter(([, x]) => x.check === 'live' && x.exact);
+    const similar = ents.filter(([, x]) => x.check === 'live' && !x.exact && (x.evidence || []).length);
     const live = ents.filter(([, x]) => x.check === 'live');
     const manual = ents.filter(([, x]) => x.check !== 'live');
-    out.state = exact.length ? 'look' : (manual.length ? 'unknown' : 'open');
+    const simNames = ([, x]) => (x.evidence || []).slice(0, 2).map(e => e.entity).filter(Boolean).join(', ');
+    out.state = exact.length ? 'look' : (similar.length ? 'look' : (manual.length ? 'unknown' : 'open'));
     out.summary = exact.length ? 'A business with this name is registered in ' + exact.map(([k]) => k).join(', ') + '.'
+      : similar.length ? 'Similar business names are on file in ' + similar.map(([k]) => k).join(', ') + '.'
       : (manual.length ? (live.length ? 'No match in ' + live.map(([k]) => k).join(', ') + '. ' : '') + manual.map(([k]) => k).join(', ') + ' need a one-minute search on the state site.'
         : 'No business with this exact name in ' + live.map(([k]) => k).join(', ') + '.');
     out.html = '<ul class="rs-states">' + ents.map(([code, x]) => {
       const url = x.manual_url || x.url;
-      const txt = x.check === 'live' ? (x.exact ? 'A business with this name is on file' : 'No exact match on file')
+      const txt = x.check === 'live' ? (x.exact ? 'A business with this name is on file'
+          : ((x.evidence || []).length ? 'Similar names on file: ' + simNames([code, x]) : 'No exact match on file'))
         : (x.check === 'unknown' ? "The state site didn't answer" : "This state's site doesn't allow automatic checks");
       return '<li><b>' + esc(code) + '</b><span>' + esc(txt) + '</span>' + (url ? '<a class="rs-btn" href="' + esc(url) + '" target="_blank" rel="noopener">Search ' + esc(code) + ' ↗</a>' : '') + '</li>';
-    }).join('') + '</ul><p class="rs-why">Each state keeps its own list of registered businesses. A match there doesn\'t own the name everywhere, but it matters if you plan to register in that state.</p>';
+    }).join('') + '</ul>' + live.filter(([, x]) => x.reason).map(([code, x]) => '<p class="rs-sub">' + esc(code) + ': ' + esc(x.reason) + '</p>').join('') +
+      '<p class="rs-why">Each state keeps its own list of registered businesses. A match there doesn\'t own the name everywhere, but it matters if you plan to register in that state.</p>';
+    similar.forEach(e => out.notes.push('Similar business names are on file in ' + e[0] + ': ' + simNames(e) + '.'));
     exact.forEach(([k]) => out.notes.push('A business with this name is registered in ' + k + '.'));
     if (manual.length) out.next.push('Search ' + manual.map(([k]) => k).join(' and ') + ' on the state site' + (manual.length > 1 ? 's' : '') + ' (buttons below). It takes about a minute each.');
     return out;

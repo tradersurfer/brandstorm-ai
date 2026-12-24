@@ -13,9 +13,11 @@ USERNAME (handle) checks — per candidate, three variants:
     x.com answered 200 for every handle, so X is now unknown-only.
   - YouTube (youtube.com/@{handle}): 404 = likely free, 200 = taken.
   - Facebook (facebook.com/{handle}): status is 200 either way — the
-    signal is the FINAL URL. Taken stays on the profile/page URL;
-    free redirects to facebook.com/login/?next=... Verified on
-    nike + cocacola (taken) vs two gibberish handles (free).
+    signal is the FINAL URL. Taken stays on the profile/page URL.
+    A redirect to facebook.com/login/ used to mean free, but on
+    2026-12-24 a real page (whataburger) also redirected from the
+    server, so the redirect is now "unknown": Facebook can say taken,
+    never free.
   - LinkedIn company (linkedin.com/company/{handle}): 200 = that slug
     is taken, 404 = that slug is likely free. Verified on nike (200)
     vs two gibberish slugs (404). Note: 404 means the SLUG is free,
@@ -70,7 +72,9 @@ _DISPLAY_NAME_REASONS = {
 # Platforms whose "unknown" result blocks a green badge: only platforms
 # with a real signal, when that signal failed (rate limit, block, error).
 # Unknown-only platforms and display-name checks never block green.
-LIVE_PLATFORMS = ["YouTube", "Facebook", "LinkedIn (company)"]
+# Facebook is left out: it can only say "taken" now (see _check_facebook), so its
+# usual "unknown" must not hold back green.
+LIVE_PLATFORMS = ["YouTube", "LinkedIn (company)"]
 
 
 def handle_variants(compact_name: str) -> list[str]:
@@ -95,7 +99,10 @@ def _check_facebook(handle: str) -> str:
     if final_url is None:
         return "unknown"
     if "/login/" in final_url:
-        return "free"  # free handle -> redirected to login with ?next=
+        # Re-checked 2026-12-24 from the live site: facebook.com/whataburger (a real
+        # page) was also sent to the login page, so a login redirect can't prove a
+        # handle is free. Only "stayed on the page" counts, as taken.
+        return "unknown"
     if status == 200:
         return "taken"  # stayed on the profile/page URL
     return "unknown"
@@ -134,7 +141,7 @@ def check_social(compact_name: str, display_name: str | None = None,
         "method": (
             "Username: YouTube + LinkedIn company via HTTP status "
             "(404 = likely free, 200 = taken); Facebook via final URL "
-            "(login redirect = likely free, profile URL = taken). "
+            "(profile URL = taken; a login redirect is unknown, never free). "
             "X + Instagram + TikTok + LinkedIn profile return no signal — unknown, never guessed. "
             "Display name: unknown on all platforms (search is login/JS-gated)."
         ),

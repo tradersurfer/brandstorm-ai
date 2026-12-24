@@ -30,6 +30,7 @@ import hmac
 import json
 import os
 import re
+import secrets
 import time
 import urllib.error
 import urllib.parse
@@ -233,7 +234,11 @@ def _subs(store, cus: str) -> list:
 
 def plan_for(store, email: str) -> str:
     """Best plan active for this email: pro > starter > report > none."""
-    rec = store.get(f"email/{email_hash(email)}.json")
+    return plan_for_hash(store, email_hash(email))
+
+
+def plan_for_hash(store, h: str) -> str:
+    rec = store.get(f"email/{h}.json") if re.fullmatch(r"[0-9a-f]{64}", h or "") else None
     if not rec:
         return "none"
     best = "report" if rec.get("report") else "none"
@@ -291,3 +296,82 @@ def stripe_lookup(store, email: str, key: str, env=os.environ, fetch=None) -> st
                 apply_event(store, {"type": "customer.subscription.updated",
                                     "created": int(time.time()), "data": {"object": sub}}, env)
     return plan_for(store, email)
+
+
+# ---------- email Log in (one-time link) ----------
+LINK_TTL = 15 * 60               # a sign-in link works for 15 minutes, once
+SESSION_TTL = 30 * 24 * 3600     # a device stays logged in for 30 days
+TOKEN_RE = re.compile(r"^[A-Za-z0-9_-]{30,80}$")
+
+
+def login_on(env=os.environ) -> bool:
+    """Email Log in runs once a Resend key is set and plan records are configured."""
+    return str(env.get("RESEND_API_KEY", "")).startswith("re_") and configured(env)
+
+
+def _tok_path(kind: str, token: str) -> str:
+    return f"{kind}/{hashlib.sha256(token.encode()).hexdigest()}.json"
+
+
+def start_login(store, email: str, now: float | None = None) -> str | None:
+    """Make a one-time sign-in token for a paying email. None when no plan is active."""
+    now = time.time() if now is None else now
+    h = email_hash(email)
+    if plan_for_hash(store, h) == "none":
+        return None
+    token = secrets.token_urlsafe(32)
+    store.put(_tok_path("login", token), {"h": h, "exp": int(now + LINK_TTL), "used": False})
+    return token
+
+
+def finish_login(store, token: str, now: float | None = None):
+    """Use a sign-in token once. Returns (plan, session token) or None if it's bad, used or expired."""
+    now = time.time() if now is None else now
+    if not TOKEN_RE.match(str(token or "")):
+        return None
+    path = _tok_path("login", token)
+    rec = store.get(path)
+    if not rec or rec.get("used") or now > int(rec.get("exp") or 0):
+        return None
+    store.put(path, {**rec, "used": True, "used_at": int(now)})
+    session = secrets.token_urlsafe(32)
+    store.put(_tok_path("session", session), {"h": rec["h"], "exp": int(now + SESSION_TTL)})
+    return plan_for_hash(store, rec["h"]), session
+
+
+def session_plan(store, session: str, now: float | None = None) -> str | None:
+    """Current plan for a logged-in device. None when the session is unknown or expired."""
+    now = time.time() if now is None else now
+    if not TOKEN_RE.match(str(session or "")):
+        return None
+    rec = store.get(_tok_path("session", session))
+    if not rec or now > int(rec.get("exp") or 0):
+        return None
+    return plan_for_hash(store, rec.get("h", ""))
+
+
+def login_email(email: str, link: str) -> dict:
+    """Resend payload for the sign-in email (plain words, one button, no tracking)."""
+    text = ("Tap this link to log in to BrandStorm on the device you asked from:\n\n" + link +
+            "\n\nIt works once and expires in 15 minutes. If you didn't ask for it, ignore this email.")
+    html = ('<div style="font-family:Arial,sans-serif;font-size:16px;line-height:1.5;color:#111">'
+            '<p>Tap the button to log in to BrandStorm on the device you asked from.</p>'
+            '<p><a href="' + link + '" style="display:inline-block;background:#111;color:#e6ff3a;'
+            'padding:12px 20px;text-decoration:none;font-weight:bold">Log in to BrandStorm</a></p>'
+            '<p style="color:#555;font-size:14px">It works once and expires in 15 minutes. '
+            'If you didn\'t ask for it, ignore this email.</p></div>')
+    return {"subject": "Your BrandStorm log in link", "text": text, "html": html}
+
+
+def send_login_email(email: str, link: str, env=os.environ) -> None:
+    msg = login_email(email, link)
+    body = json.dumps({
+        "from": env.get("RESEND_FROM") or "BrandStorm <login@jecigroup.co>",
+        "to": [email.strip()], "subject": msg["subject"], "text": msg["text"], "html": msg["html"],
+    }).encode()
+    req = urllib.request.Request("https://api.resend.com/emails", data=body, method="POST", headers={
+        "authorization": "Bearer " + env["RESEND_API_KEY"], "content-type": "application/json",
+        "user-agent": "brandstorm-login/1",
+    })
+    with urllib.request.urlopen(req, timeout=10) as r:
+        r.read()

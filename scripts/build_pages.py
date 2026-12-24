@@ -25,7 +25,7 @@ MENU = [
     ("/how-it-works", "How it works"),
     ("/pricing", "Pricing"),
     ("/library", "Your library"),
-    ("/unlock", "Unlock your plan"),
+    ("/login", "Log in"),
     ("/waitlist", "Product news"),
     ("/about", "About"),
 ]
@@ -51,7 +51,7 @@ def header(path):
 
 FOOTER = """<footer class="sitefoot"><div class="wrap">
 <div class="foot-top"><div class="foot-brand"><a class="brand" href="/"><img src="/assets/brandstorm-logo.svg" alt="" width="38" height="38"><span>BRANDSTORM<sup class="tm">™</sup></span></a><p>BrandStorm helps founders check a business name against live trademark, domain, social and state records before they build on it.</p><span class="statuspill" id="statusPill"><i></i><b id="statusText">Free checks open</b></span></div>
-<nav class="foot-cols" aria-label="Footer"><div><h4>Product</h4><a href="/">Check a name</a><a href="/how-it-works">How it works</a><a href="/library">Your library</a><a href="/unlock">Unlock your plan</a></div>
+<nav class="foot-cols" aria-label="Footer"><div><h4>Product</h4><a href="/">Check a name</a><a href="/how-it-works">How it works</a><a href="/library">Your library</a><a href="/login">Log in</a></div>
 <div><h4>Plans</h4><a href="/pricing">Pricing</a><a href="/plans/starter">Starter</a><a href="/plans/pro">Pro</a><a href="/plans/full-report">Full report <em>Coming soon</em></a></div>
 <div><h4>Company</h4><a href="/about">About</a><a href="/waitlist">Product news</a><a href="https://jecigroup.co" rel="noopener">JECI Group ↗</a></div></nav></div>
 <div class="foot-bar"><span>© 2026 JECI Group, LLC. BrandStorm™ is a JECI Group product.</span><span>Screening information only. Not legal advice or trademark clearance.</span></div>
@@ -124,7 +124,7 @@ def plan_page(key):
         % (p["month"], p["year"], p["month"]) + BILLING +
         '<ul class="plist">' + "".join("<li>%s</li>" % x for x in p["points"]) + '</ul>'
         '<span class="wait">Coming soon</span><a class="buy" hidden rel="noopener">Check out ↗</a>'
-        '<p class="hint">Payments run through Stripe. After paying, use the email on your Stripe receipt on <a href="/unlock">Unlock your plan</a>.</p></div>'
+        '<p class="hint">Payments run through Stripe. After paying, <a href="/login">log in</a> with the email on your Stripe receipt.</p></div>'
         '<p class="pnav"><a href="/pricing">← All plans</a><a href="/plans/%s">Compare %s →</a></p></section>\n'
         % (other, PLANS[other]["name"])
     )
@@ -133,7 +133,7 @@ def plan_page(key):
 WAITLIST_FORM = """<section class="wrap section"><form class="waitlist" id="waitlistForm" novalidate><label for="waitEmail">Get told when new features ship</label><div class="waitline"><input id="waitEmail" type="email" required maxlength="254" autocomplete="email" inputmode="email" placeholder="you@email.com"><select id="waitPlan" aria-label="What you're interested in"><option value="any">Any plan</option><option value="starter">Starter</option><option value="pro">Pro</option><option value="report">Full report</option></select><button type="submit" id="waitBtn">JOIN ↗</button></div><input class="hp" id="waitWebsite" tabindex="-1" autocomplete="off" aria-hidden="true" placeholder="Leave this empty"><p class="hint" id="waitMsg" role="status">We'll email you when the Full report and new features ship. We don't sell or share your address.</p></form></section>
 """
 
-UNLOCK_FORM = """<section class="wrap section"><form class="waitlist" id="unlockForm" novalidate><label for="unlockEmail">Unlock your plan on this device</label><div class="waitline"><input id="unlockEmail" type="email" required maxlength="254" autocomplete="email" inputmode="email" placeholder="Email you paid with"><button type="submit" id="unlockBtn">UNLOCK ↗</button></div><p class="hint" id="unlockMsg" role="status">Use the email on your Stripe receipt. No password needed.</p></form><p class="pnav"><a href="/pricing">Not a member yet? See plans →</a></p></section>
+LOGIN_FORM = """<section class="wrap section"><form class="waitlist" id="loginForm" novalidate><label for="loginEmail">Log in with your email</label><div class="waitline"><input id="loginEmail" type="email" required maxlength="254" autocomplete="email" inputmode="email" placeholder="Email you paid with"><button type="submit" id="loginBtn">LOG IN ↗</button></div><p class="hint" id="loginMsg" role="status">Use the email on your Stripe receipt. We email you a link that logs you in. No password needed.</p><p class="hint" id="loginSoon" hidden>Email log in links are coming soon. For now, your payment email switches your plan on.</p></form><p class="pnav"><a href="/pricing">Not a member yet? See plans →</a></p></section>
 """
 
 HOME_CARDS = """<section class="wrap section"><div class="eyebrow">Explore BrandStorm</div><div class="cards">
@@ -144,7 +144,7 @@ HOME_CARDS = """<section class="wrap section"><div class="eyebrow">Explore Brand
 </div></section>
 """
 
-PAID_NOTE = '<div class="paidnote" id="paidNote" role="status" hidden><div class="wrap"><strong>Payment received. Thank you.</strong> Stripe has emailed your receipt. Enter the email you paid with on <a href="/unlock">Unlock your plan</a> to switch on Library, PDF and projects on this device. <button type="button" id="paidClose" aria-label="Close">×</button></div></div>\n'
+PAID_NOTE = '<div class="paidnote" id="paidNote" role="status" hidden><div class="wrap"><strong>Payment received. Thank you.</strong> Stripe has emailed your receipt. <a href="/login">Log in</a> with the email you paid with to switch on Library, PDF and projects on this device. <button type="button" id="paidClose" aria-label="Close">×</button></div></div>\n'
 
 LIB_SCRIPTS = ['/web/results.js', '/web/library.js']
 
@@ -170,7 +170,7 @@ PAGES = [
         "desc": "BrandStorm pricing: first check free, Starter $19 a month, Pro $49 a month, Full report coming soon.",
         "body": page_head("Pricing", "Start free. Go deeper when you need to.", "The first storm is free. Starter and Pro check out through Stripe. The Full report is coming soon.")
         + '<section class="section pricing"><div class="wrap">' + BILLING + PRICE_LINE
-        + '<p class="pnav"><a href="/unlock">Paid already? Unlock your plan →</a><a href="/waitlist">Get product news →</a></p>'
+        + '<p class="pnav"><a href="/login">Paid already? Log in →</a><a href="/waitlist">Get product news →</a></p>'
         + '<p class="testnote" id="testNote" hidden>Test mode: checkout uses Stripe\'s test cards and never charges a real card.</p></div></section>\n',
     },
     {
@@ -204,11 +204,11 @@ PAGES = [
         "scripts": LIB_SCRIPTS + ["/web/check.js"],
     },
     {
-        "path": "/unlock", "file": "pages/unlock.html",
-        "title": "Unlock your plan — BrandStorm",
-        "desc": "Paid for BrandStorm Starter or Pro? Unlock Library, PDF reports and projects on this device with the email you paid with.",
-        "body": page_head("Members", "Unlock your plan.", "Use the email on your Stripe receipt to switch on Library, PDF reports and projects on this device.") + UNLOCK_FORM,
-        "scripts": LIB_SCRIPTS + ["/web/unlock.js"],
+        "path": "/login", "file": "pages/login.html",
+        "title": "Log in — BrandStorm",
+        "desc": "Log in to BrandStorm with the email you paid with. We email you a one-time link. No password.",
+        "body": page_head("Members", "Log in.", "Use the email on your Stripe receipt to switch on Library, PDF reports and projects on this device.") + LOGIN_FORM,
+        "scripts": LIB_SCRIPTS + ["/web/login.js"],
     },
     {
         "path": "/waitlist", "file": "pages/waitlist.html",

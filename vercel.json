@@ -19,6 +19,10 @@
     "api/unlock.py": {
       "maxDuration": 15,
       "includeFiles": "{api/_common.py,api/_entitle.py}"
+    },
+    "api/login.py": {
+      "maxDuration": 20,
+      "includeFiles": "{api/_common.py,api/_entitle.py}"
     }
   },
   "rewrites": [
@@ -51,8 +55,8 @@
       "destination": "/web/pages/library.html"
     },
     {
-      "source": "/unlock",
-      "destination": "/web/pages/unlock.html"
+      "source": "/login",
+      "destination": "/web/pages/login.html"
     },
     {
       "source": "/waitlist",
@@ -82,6 +86,11 @@
     {
       "source": "/web/index.html",
       "destination": "/",
+      "permanent": true
+    },
+    {
+      "source": "/unlock",
+      "destination": "/login",
       "permanent": true
     }
   ]

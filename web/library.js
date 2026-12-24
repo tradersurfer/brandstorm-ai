@@ -8,9 +8,10 @@
  * Plan gating: Library + PDF are Starter features, five projects are Pro,
  * and a Full Report unlocks PDF. Gating switches on only when /api/plans
  * says checkout and unlock are both live (setGating). Until then every
- * feature stays open. People unlock with the email they paid with: the
- * plan comes back from /api/unlock and is remembered on this device,
- * then checked again once a day.
+ * feature stays open. People log in with a one-time link emailed to the
+ * address they paid with (/api/login); until email Log in is switched on,
+ * the payment email alone unlocks (/api/unlock). The plan is remembered
+ * on this device and checked again once a day.
  */
 (function () {
   'use strict';
@@ -37,7 +38,7 @@
   const PLAN_NAME = { pro: 'Pro', starter: 'Starter', report: 'Full Report' };
   function lockNote() {
     return '<p class="bs-lock">Library, PDF reports and brand projects come with Starter or Pro. ' +
-      '<a href="/unlock">Paid already? Unlock with your email</a> · <a href="/pricing">See plans</a></p>';
+      '<a href="/login">Paid already? Log in</a> · <a href="/pricing">See plans</a></p>';
   }
   function unlock(email) {
     return fetch('/api/unlock', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email: email }) })
@@ -52,10 +53,37 @@
         return state;
       });
   }
+  function savePlan(state) {
+    try {
+      if (!state || state.plan === 'none') localStorage.removeItem(PLAN_KEY); else localStorage.setItem(PLAN_KEY, JSON.stringify(state));
+    } catch (_) { /* private mode */ }
+    refresh();
+    return state;
+  }
+  function login(action, body) {
+    return fetch('/api/login', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(Object.assign({ action: action }, body)) })
+      .then(r => r.json().then(d => ({ ok: r.ok, status: r.status, d: d })));
+  }
+  // Finish an emailed sign-in link: one use, then this device keeps a session.
+  function finishLogin(token) {
+    return login('verify', { token: token }).then(({ ok, d }) => {
+      if (!ok) throw new Error(d.error || 'Could not log in right now.');
+      return savePlan({ plan: d.plan, features: d.features || [], session: d.session, checked: Date.now() });
+    });
+  }
+  function recheck() {
+    const p = planState();
+    if (!p || Date.now() - (p.checked || 0) <= RECHECK_MS) return;
+    if (p.session) {
+      login('session', { session: p.session }).then(({ ok, status, d }) => {
+        if (ok) savePlan(Object.assign({}, p, { plan: d.plan, features: d.features || [], checked: Date.now() }));
+        else if (status === 401) savePlan(null);
+      }).catch(() => {});
+    } else if (p.email) unlock(p.email).catch(() => {});
+  }
   function setGating(on) {
     gating = !!on;
-    const p = planState();
-    if (gating && p && p.email && Date.now() - (p.checked || 0) > RECHECK_MS) unlock(p.email).catch(() => {});
+    if (gating) recheck();
     refresh();
   }
   function refresh() { renderLibrary(); if (current) actions(current); }
@@ -264,5 +292,5 @@
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
 
-  window.BrandStormLibrary = { actions, renderLibrary, printReport, load, MAX_PROJECTS, setGating, unlock, planState, canUse, PLAN_NAME };
+  window.BrandStormLibrary = { actions, renderLibrary, printReport, load, MAX_PROJECTS, setGating, unlock, login, finishLogin, planState, canUse, PLAN_NAME };
 })();

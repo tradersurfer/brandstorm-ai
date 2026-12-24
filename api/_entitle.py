@@ -247,3 +247,47 @@ def plan_for(store, email: str) -> str:
                 if sub.get("plan") == "starter":
                     best = "starter"
     return best
+
+
+# ---------- fallback: ask Stripe directly ----------
+STRIPE_API = "https://api.stripe.com/v1/"
+
+
+def read_key(env=os.environ) -> str:
+    """Optional read-only Stripe key (restricted key: Customers + Subscriptions read)."""
+    k = str(env.get("STRIPE_READ_KEY", "")).strip()
+    return k if k.startswith(("rk_live_", "rk_test_")) else ""
+
+
+def _stripe_get(key: str, path: str, params: dict):
+    url = STRIPE_API + path + "?" + urllib.parse.urlencode(params)
+    req = urllib.request.Request(url, headers={"authorization": f"Bearer {key}"})
+    with urllib.request.urlopen(req, timeout=8) as r:
+        return json.loads(r.read())
+
+
+def stripe_lookup(store, email: str, key: str, env=os.environ, fetch=None) -> str:
+    """Find this email's customers and subscriptions in Stripe, save them, return the plan.
+
+    Used only when the stored records show no plan (a webhook that never
+    arrived or was lost). Writes the same records the webhook would.
+    """
+    fetch = fetch or (lambda path, params: _stripe_get(key, path, params))
+    plans = product_plans(env)
+    h = email_hash(email)
+    seen = set()
+    for addr in dict.fromkeys([email.strip(), email.strip().lower()]):
+        for cus in (fetch("customers", {"email": addr, "limit": 10}).get("data") or []):
+            cid = cus.get("id", "")
+            if not CUS_RE.match(cid) or cid in seen:
+                continue
+            seen.add(cid)
+            _link(store, h, cid)
+            subs = fetch("subscriptions", {"customer": cid, "status": "all", "limit": 20}).get("data") or []
+            for sub in subs:
+                sid = sub.get("id", "")
+                if not SUB_RE.match(sid):
+                    continue
+                apply_event(store, {"type": "customer.subscription.updated",
+                                    "created": int(time.time()), "data": {"object": sub}}, env)
+    return plan_for(store, email)

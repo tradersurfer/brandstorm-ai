@@ -15,7 +15,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SITE = "https://brandstorm.jecigroup.co"
 # Support inbox shown on Contact, Terms, Privacy and Refunds. Empty until the
 # owner picks the address; pages then say the inbox is being set up.
-CONTACT_EMAIL = ""
+CONTACT_EMAIL = "support@jecigroup.co"
 UPDATED = "December 24, 2026"
 
 

@@ -223,8 +223,8 @@ class TestSocialTier(unittest.TestCase):
 
     def test_live_platforms(self):
         # X dropped 2026-12-22: x.com answers 200 for free handles too.
-        self.assertEqual(social.LIVE_PLATFORMS,
-                         ["YouTube", "Facebook", "LinkedIn (company)"])
+        # Facebook dropped 2026-12-24: it can say taken, never free.
+        self.assertEqual(social.LIVE_PLATFORMS, ["YouTube", "LinkedIn (company)"])
 
 
 class TestSocialStatusMapping(unittest.TestCase):
@@ -246,10 +246,12 @@ class TestSocialStatusMapping(unittest.TestCase):
                 self.assertEqual(
                     social._check_status_platform("https://x.com/desertridge"), "unknown", resp)
 
-    def test_facebook_login_redirect_means_free(self):
+    def test_facebook_login_redirect_is_unknown_not_free(self):
+        # Dec 24 2026: a real page (whataburger) also redirected to login from the server.
         fake = mock.Mock(return_value=(200, b"", "https://www.facebook.com/login/?next=/desertridge", ""))
         with mock.patch.object(social, "http_get_final", fake):
-            self.assertEqual(social._check_facebook("desertridge"), "free")
+            self.assertEqual(social._check_facebook("desertridge"), "unknown")
+        self.assertNotIn("Facebook", social.LIVE_PLATFORMS)
 
     def test_facebook_stays_on_profile_means_taken(self):
         fake = mock.Mock(return_value=(200, b"", "https://www.facebook.com/desertridge", ""))
@@ -272,9 +274,9 @@ class TestSocialStatusMapping(unittest.TestCase):
         with mock.patch.object(social, "http_get", side_effect=_get), \
                 mock.patch.object(social, "http_get_final", side_effect=_get_final):
             result = social.check_social("desertridge", "Desert Ridge")
-        for platform in ("YouTube", "LinkedIn (company)", "Facebook"):
+        for platform in ("YouTube", "LinkedIn (company)"):
             self.assertEqual(set(result["platforms"][platform].values()), {"free"}, platform)
-        for platform in ("X", "Instagram", "TikTok", "LinkedIn (profile)"):
+        for platform in ("Facebook", "X", "Instagram", "TikTok", "LinkedIn (profile)"):
             self.assertEqual(set(result["platforms"][platform].values()), {"unknown"}, platform)
         self.assertEqual(result["display_name"]["platforms"]["X"]["status"], "unknown")
 

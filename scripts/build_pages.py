@@ -100,7 +100,7 @@ def price_card(key, link):
 
 PRICE_LINE = (
     '<div class="price-line">'
-    '<div class="price"><small>Free first storm</small><strong>$0</strong><p>Check a name now: one verdict from four live data tiers, plus the app-store manual path.</p><span class="wait">Available now</span><a class="more" href="/">Check a name →</a></div>'
+    '<div class="price"><small>Free</small><strong>$0</strong><p>20 name checks a month, no sign-up. One verdict from four live data tiers, plus the app-store manual path.</p><span class="wait">Available now</span><a class="more" href="/">Check a name →</a></div>'
     + price_card("starter", "/plans/starter") + price_card("pro", "/plans/pro") +
     '<div class="price"><small>Full report</small><strong>$29</strong><span class="per">one time</span><p>One deep report for a single brand. No subscription.</p><span class="wait">Coming soon</span><a class="more" href="/plans/full-report">See Full report →</a></div>'
     '</div>'
@@ -138,7 +138,7 @@ LOGIN_FORM = """<section class="wrap section"><form class="waitlist" id="loginFo
 
 HOME_CARDS = """<section class="wrap section"><div class="eyebrow">Explore BrandStorm</div><div class="cards">
 <a class="card" href="/how-it-works"><b>How it works</b><span>Four live data tiers and one honest manual path, in one readable investigation.</span><i>Read more →</i></a>
-<a class="card" href="/pricing"><b>Pricing</b><span>Your first check is free. Starter is $19 a month and Pro is $49 a month.</span><i>See plans →</i></a>
+<a class="card" href="/pricing"><b>Pricing</b><span>Your first 20 checks each month are free. Starter is $19 a month and Pro is $49 a month.</span><i>See plans →</i></a>
 <a class="card" href="/library"><b>Your library</b><span>Save checks, group them into brand projects and download PDF reports.</span><i>Open library →</i></a>
 <a class="card" href="/about"><b>About</b><span>Why BrandStorm won't turn a question mark green.</span><i>About us →</i></a>
 </div></section>
@@ -168,7 +168,7 @@ PAGES = [
         "path": "/pricing", "file": "pages/pricing.html",
         "title": "Pricing — BrandStorm",
         "desc": "BrandStorm pricing: first check free, Starter $19 a month, Pro $49 a month, Full report coming soon.",
-        "body": page_head("Pricing", "Start free. Go deeper when you need to.", "The first storm is free. Starter and Pro check out through Stripe. The Full report is coming soon.")
+        "body": page_head("Pricing", "Start free. Go deeper when you need to.", "20 checks a month are free. Starter and Pro check out through Stripe. The Full report is coming soon.")
         + '<section class="section pricing"><div class="wrap">' + BILLING + PRICE_LINE
         + '<p class="pnav"><a href="/login">Paid already? Log in →</a><a href="/waitlist">Get product news →</a></p>'
         + '<p class="testnote" id="testNote" hidden>Test mode: checkout uses Stripe\'s test cards and never charges a real card.</p></div></section>\n',

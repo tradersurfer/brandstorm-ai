@@ -2,7 +2,7 @@
   "functions": {
     "api/check.py": {
       "maxDuration": 60,
-      "includeFiles": "{brandstorm/**,api/_common.py}"
+      "includeFiles": "{brandstorm/**,api/_common.py,api/_entitle.py,api/_quota.py}"
     },
     "api/storm.py": {
       "maxDuration": 120,

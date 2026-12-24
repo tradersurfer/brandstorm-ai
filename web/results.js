@@ -150,18 +150,24 @@
       return out;
     }
     const exact = ents.filter(([, x]) => x.check === 'live' && x.exact);
+    const similar = ents.filter(([, x]) => x.check === 'live' && !x.exact && (x.evidence || []).length);
     const live = ents.filter(([, x]) => x.check === 'live');
     const manual = ents.filter(([, x]) => x.check !== 'live');
-    out.state = exact.length ? 'look' : (manual.length ? 'unknown' : 'open');
+    const simNames = ([, x]) => (x.evidence || []).slice(0, 2).map(e => e.entity).filter(Boolean).join(', ');
+    out.state = exact.length ? 'look' : (similar.length ? 'look' : (manual.length ? 'unknown' : 'open'));
     out.summary = exact.length ? 'A business with this name is registered in ' + exact.map(([k]) => k).join(', ') + '.'
+      : similar.length ? 'Similar business names are on file in ' + similar.map(([k]) => k).join(', ') + '.'
       : (manual.length ? (live.length ? 'No match in ' + live.map(([k]) => k).join(', ') + '. ' : '') + manual.map(([k]) => k).join(', ') + ' need a one-minute search on the state site.'
         : 'No business with this exact name in ' + live.map(([k]) => k).join(', ') + '.');
     out.html = '<ul class="rs-states">' + ents.map(([code, x]) => {
       const url = x.manual_url || x.url;
-      const txt = x.check === 'live' ? (x.exact ? 'A business with this name is on file' : 'No exact match on file')
+      const txt = x.check === 'live' ? (x.exact ? 'A business with this name is on file'
+          : ((x.evidence || []).length ? 'Similar names on file: ' + simNames([code, x]) : 'No exact match on file'))
         : (x.check === 'unknown' ? "The state site didn't answer" : "This state's site doesn't allow automatic checks");
       return '<li><b>' + esc(code) + '</b><span>' + esc(txt) + '</span>' + (url ? '<a class="rs-btn" href="' + esc(url) + '" target="_blank" rel="noopener">Search ' + esc(code) + ' ↗</a>' : '') + '</li>';
-    }).join('') + '</ul><p class="rs-why">Each state keeps its own list of registered businesses. A match there doesn\'t own the name everywhere, but it matters if you plan to register in that state.</p>';
+    }).join('') + '</ul>' + live.filter(([, x]) => x.reason).map(([code, x]) => '<p class="rs-sub">' + esc(code) + ': ' + esc(x.reason) + '</p>').join('') +
+      '<p class="rs-why">Each state keeps its own list of registered businesses. A match there doesn\'t own the name everywhere, but it matters if you plan to register in that state.</p>';
+    similar.forEach(e => out.notes.push('Similar business names are on file in ' + e[0] + ': ' + simNames(e).replace(/\.+$/, '') + '.'));
     exact.forEach(([k]) => out.notes.push('A business with this name is registered in ' + k + '.'));
     if (manual.length) out.next.push('Search ' + manual.map(([k]) => k).join(' and ') + ' on the state site' + (manual.length > 1 ? 's' : '') + ' (buttons below). It takes about a minute each.');
     return out;
@@ -195,14 +201,27 @@
 
   function storesAndWeb(r) {
     const q = encodeURIComponent(r.name || '');
-    return {
-      title: 'App stores and the web', state: 'unknown', notes: [], next: [],
-      summary: 'Not checked automatically yet. A few taps to look yourself.',
-      html: '<p>Apps, plugins and companies can use a name without a trademark. These links search for it:</p>' +
-        '<div class="rs-links"><a class="rs-btn" href="https://www.google.com/search?q=%22' + q + '%22" target="_blank" rel="noopener">Search the web ↗</a>' +
-        '<a class="rs-btn" href="https://play.google.com/store/search?q=' + q + '&amp;c=apps" target="_blank" rel="noopener">Google Play ↗</a>' +
-        '<a class="rs-btn" href="https://www.google.com/search?q=site%3Aapps.apple.com+%22' + q + '%22" target="_blank" rel="noopener">Apple App Store ↗</a></div>'
-    };
+    const apple = ((r.apps || {}).apple) || {};
+    const hits = (apple.matches || []).filter(m => m && m.name);
+    const out = { title: 'App stores and the web', state: 'unknown', notes: [], next: [] };
+    let top = '';
+    if (apple.status === 'taken' && hits.length) {
+      out.state = 'look';
+      out.summary = 'An App Store app already uses this name.';
+      out.notes.push('An App Store app is already named ' + hits[0].name + (hits[0].seller ? ' (by ' + hits[0].seller + ')' : '') + '.');
+      top = '<ul class="rs-states">' + hits.map(m => '<li><b>' + esc(m.name) + '</b><span>' + esc(m.seller || 'App Store') + '</span>' +
+        (m.url ? '<a class="rs-btn" href="' + esc(m.url) + '" target="_blank" rel="noopener">See the app ↗</a>' : '') + '</li>').join('') + '</ul>';
+    } else if (apple.status === 'open') {
+      out.summary = "No App Store app uses this exact name. Google Play and the web aren't checked automatically.";
+      top = '<p>Apple App Store: no app with this exact name right now.</p>';
+    } else {
+      out.summary = 'Not checked automatically yet. A few taps to look yourself.';
+    }
+    out.html = top + '<p>Apps, plugins and companies can use a name without a trademark. These links search for it:</p>' +
+      '<div class="rs-links"><a class="rs-btn" href="https://www.google.com/search?q=%22' + q + '%22" target="_blank" rel="noopener">Search the web ↗</a>' +
+      '<a class="rs-btn" href="https://play.google.com/store/search?q=' + q + '&amp;c=apps" target="_blank" rel="noopener">Google Play ↗</a>' +
+      '<a class="rs-btn" href="https://www.google.com/search?q=site%3Aapps.apple.com+%22' + q + '%22" target="_blank" rel="noopener">Apple App Store ↗</a></div>';
+    return out;
   }
 
   function sheet(r) {

@@ -8,8 +8,10 @@ from http.server import BaseHTTPRequestHandler
 
 try:
     from api._common import as_list, rate_limited, read_json, send_json
+    from api import _quota as Q
 except ImportError:  # Vercel may load the file as a top-level module
     from _common import as_list, rate_limited, read_json, send_json
+    import _quota as Q
 
 
 class handler(BaseHTTPRequestHandler):
@@ -29,6 +31,10 @@ class handler(BaseHTTPRequestHandler):
         name = str(body.get("name") or "").strip()
         if not name or len(name) > 80:
             return send_json(self, {"error": "name is required (80 characters max)"}, 400)
+        allowance = Q.open_allowance(self, Q.account_from(body))
+        if allowance and allowance.blocked:
+            return send_json(self, {"error": Q.blocked_message(allowance), "limit_reached": True,
+                                    "usage": allowance.info()}, 402, {"Set-Cookie": allowance.cookie()})
         from brandstorm.check import check_name
         try:
             result = check_name(
@@ -40,4 +46,9 @@ class handler(BaseHTTPRequestHandler):
             )
         except Exception as e:  # report, never fake a clear
             return send_json(self, {"error": f"check failed: {type(e).__name__}: {e}"}, 500)
-        send_json(self, result)
+        headers = {}
+        if allowance:
+            allowance.count()
+            result["usage"] = allowance.info()
+            headers["Set-Cookie"] = allowance.cookie()
+        send_json(self, result, headers=headers)

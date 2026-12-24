@@ -11,7 +11,16 @@ How it works, with no Stripe secret key on the site:
 
 Records:
   email/<hash>.json  {"customers": [cus ids], "report": bool}
-  cust/<cus id>.json {"email": <hash>, "subs": {sub id: {plan, status, end}}}
+  cust/<cus id>.json {"email": <hash>}            (customer and checkout events)
+  subs/<cus id>.json {"ids": [sub ids]}           (subscription events only)
+  sub/<sub id>.json  {plan, status, end, ts}      (that subscription's events only)
+
+Stripe sends a checkout's customer, subscription and checkout events in
+the same second, and each one runs in its own function. Each record above
+is written by one kind of event, so two events never overwrite each
+other's data. (Dec 24 2026: the first layout kept subscriptions inside
+cust/<cus>.json, and a customer event that landed at the same moment wiped
+the subscription out. Old cust records with "subs" are still read.)
 """
 
 from __future__ import annotations
@@ -38,6 +47,7 @@ FEATURES = {
 }
 EMAIL_RE = re.compile(r"^[^@\s]{1,64}@[^@\s]{1,190}\.[A-Za-z]{2,24}$")
 CUS_RE = re.compile(r"^cus_[A-Za-z0-9]{6,40}$")
+SUB_RE = re.compile(r"^sub_[A-Za-z0-9]{1,80}$")
 
 
 # ---------- small helpers ----------
@@ -152,13 +162,6 @@ def _link(store, h: str, cus: str | None = None, report: bool = False) -> None:
         store.put(f"email/{h}.json", rec)
 
 
-def _cust(store, cus: str) -> dict:
-    rec = store.get(f"cust/{cus}.json") or {}
-    rec.setdefault("email", "")
-    rec.setdefault("subs", {})
-    return rec
-
-
 def apply_event(store, event: dict, env=os.environ) -> str:
     """Update records for one verified Stripe event. Returns what it did."""
     etype = event.get("type", "")
@@ -168,15 +171,16 @@ def apply_event(store, event: dict, env=os.environ) -> str:
         cus, email = obj.get("id", ""), obj.get("email") or ""
         if not CUS_RE.match(cus) or not valid_email(email):
             return "skipped"
-        rec = _cust(store, cus)
-        rec["email"] = email_hash(email)
-        store.put(f"cust/{cus}.json", rec)
-        _link(store, rec["email"], cus)
+        h = email_hash(email)
+        old = store.get(f"cust/{cus}.json") or {}
+        if old.get("email") != h:
+            store.put(f"cust/{cus}.json", {**old, "email": h})
+        _link(store, h, cus)
         return "customer"
 
     if etype.startswith("customer.subscription."):
         cus, sid = obj.get("customer", ""), obj.get("id", "")
-        if not CUS_RE.match(str(cus)) or not str(sid).startswith("sub_"):
+        if not CUS_RE.match(str(cus)) or not SUB_RE.match(str(sid)):
             return "skipped"
         plans = product_plans(env)
         plan = "none"
@@ -187,10 +191,18 @@ def apply_event(store, event: dict, env=os.environ) -> str:
             if plans.get(prod) == "pro" or (plans.get(prod) == "starter" and plan != "pro"):
                 plan = plans[prod]
         status = "canceled" if etype.endswith(".deleted") else str(obj.get("status", ""))
-        rec = _cust(store, cus)
-        rec["subs"][sid] = {"plan": plan, "status": status, "end": obj.get("current_period_end")
-                            or ((obj.get("items") or {}).get("data") or [{}])[0].get("current_period_end")}
-        store.put(f"cust/{cus}.json", rec)
+        ts = int(event.get("created") or 0)
+        old = store.get(f"sub/{sid}.json") or {}
+        if old.get("status") == "canceled" or int(old.get("ts") or 0) > ts:
+            return "stale"  # an older event arrived after a newer one
+        store.put(f"sub/{sid}.json", {
+            "cus": cus, "plan": plan, "status": status, "ts": ts,
+            "end": obj.get("current_period_end")
+            or ((obj.get("items") or {}).get("data") or [{}])[0].get("current_period_end")})
+        idx = store.get(f"subs/{cus}.json") or {"ids": []}
+        if sid not in idx.get("ids", []):
+            idx["ids"] = (idx.get("ids", []) + [sid])[-20:]
+            store.put(f"subs/{cus}.json", idx)
         return "subscription"
 
     if etype == "checkout.session.completed":
@@ -201,15 +213,22 @@ def apply_event(store, event: dict, env=os.environ) -> str:
         h = email_hash(email)
         cus = obj.get("customer") if CUS_RE.match(str(obj.get("customer") or "")) else None
         paid_once = obj.get("mode") == "payment" and obj.get("payment_status") == "paid"
-        if cus:
-            rec = _cust(store, cus)
-            if not rec["email"]:
-                rec["email"] = h
-                store.put(f"cust/{cus}.json", rec)
         _link(store, h, cus, report=paid_once)
         return "checkout"
 
     return "ignored"
+
+
+def _subs(store, cus: str) -> list:
+    """Every subscription record for a customer: new per-sub files plus any legacy ones."""
+    out = []
+    for sid in ((store.get(f"subs/{cus}.json") or {}).get("ids") or [])[:20]:
+        if SUB_RE.match(str(sid)):
+            rec = store.get(f"sub/{sid}.json")
+            if rec:
+                out.append(rec)
+    out.extend(((store.get(f"cust/{cus}.json") or {}).get("subs") or {}).values())
+    return out
 
 
 def plan_for(store, email: str) -> str:
@@ -221,7 +240,7 @@ def plan_for(store, email: str) -> str:
     for cus in rec.get("customers", [])[:10]:
         if not CUS_RE.match(str(cus)):
             continue
-        for sub in (_cust(store, cus).get("subs") or {}).values():
+        for sub in _subs(store, cus):
             if sub.get("status") in LIVE_STATUSES:
                 if sub.get("plan") == "pro":
                     return "pro"

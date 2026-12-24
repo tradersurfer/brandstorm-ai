@@ -103,3 +103,56 @@ def _site():
     root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
     files = [os.path.join(root, "web", "index.html")] + sorted(glob.glob(os.path.join(root, "web", "pages", "*.html"))) + sorted(glob.glob(os.path.join(root, "web", "*.js")))
     return "".join(open(f).read() for f in files)
+
+
+class _LaggyStore(E.MemoryStore):
+    """Reads see the state from before any pending writes (events running at the same moment)."""
+
+    def __init__(self):
+        super().__init__()
+        self.pending = []
+
+    def put(self, path, data):
+        self.pending.append((path, data))
+
+    def flush(self):
+        for path, data in self.pending:
+            E.MemoryStore.put(self, path, data)
+        self.pending = []
+
+
+def test_events_landing_at_the_same_moment_keep_the_subscription():
+    # Dec 24 2026 bug: customer.updated read the customer record before the
+    # subscription was saved, then wrote it back without the subscription.
+    s = _LaggyStore()
+    t = 1798086561
+    events = [
+        ev("customer.created", {"id": "cus_ABC123", "email": "m@x.com"}),
+        ev("customer.subscription.created", sub()),
+        ev("customer.updated", {"id": "cus_ABC123", "email": "m@x.com"}),
+        ev("checkout.session.completed", {"mode": "subscription", "customer": "cus_ABC123",
+                                          "customer_details": {"email": "m@x.com"}}),
+    ]
+    for e in events:  # every event reads before any of them writes
+        e["created"] = t
+        E.apply_event(s, e, ENV)
+    s.flush()
+    assert E.plan_for(s, "M@x.com") == "starter"
+
+
+def test_older_subscription_event_arriving_late_is_ignored():
+    s = E.MemoryStore()
+    E.apply_event(s, ev("customer.created", {"id": "cus_ABC123", "email": "a@b.co"}), ENV)
+    new = ev("customer.subscription.updated", sub(status="active")); new["created"] = 200
+    old = ev("customer.subscription.created", sub(status="incomplete")); old["created"] = 100
+    E.apply_event(s, new, ENV)
+    assert E.apply_event(s, old, ENV) == "stale"
+    assert E.plan_for(s, "a@b.co") == "starter"
+
+
+def test_legacy_records_with_subs_still_unlock():
+    s = E.MemoryStore()
+    s.put(f"email/{E.email_hash('old@x.com')}.json", {"customers": ["cus_OLD123"], "report": False})
+    s.put("cust/cus_OLD123.json", {"email": E.email_hash("old@x.com"),
+                                   "subs": {"sub_OLD123": {"plan": "pro", "status": "active", "end": 1}}})
+    assert E.plan_for(s, "old@x.com") == "pro"

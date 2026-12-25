@@ -48,6 +48,7 @@ ANDROID_LINK = android_badge(20) + 'Android app'
 MENU = [
     ("/", "Check a name"),
     ("/how-it-works", "How it works"),
+    ("/how-we-check", "How we check"),
     ("/pricing", "Pricing"),
     ("/library", "Your library"),
     ("/rejected", "Rejected names"),
@@ -78,7 +79,7 @@ def header(path):
 
 FOOTER = """<footer class="sitefoot"><div class="wrap">
 <div class="foot-top"><div class="foot-brand"><a class="brand" href="/"><img class="ns-logo" src="/assets/namesift-logo-dark.svg" alt="NameSift" width="166" height="40"></a><p>NameSift helps founders check a business name against live trademark, domain, social and state records before they build on it.</p><span class="statuspill" id="statusPill"><i></i><b id="statusText">Free checks open</b></span></div>
-<nav class="foot-cols" aria-label="Footer"><div><h4>Product</h4><a href="/">Check a name</a><a href="/how-it-works">How it works</a><a href="/library">Your library</a><a href="/rejected">Rejected names</a><a href="/android" class="apklink">ICON_SMALLAndroid app</a><a href="/login">Log in</a></div>
+<nav class="foot-cols" aria-label="Footer"><div><h4>Product</h4><a href="/">Check a name</a><a href="/how-it-works">How it works</a><a href="/how-we-check">How we check</a><a href="/library">Your library</a><a href="/rejected">Rejected names</a><a href="/android" class="apklink">ICON_SMALLAndroid app</a><a href="/login">Log in</a></div>
 <div><h4>Plans</h4><a href="/pricing">Pricing</a><a href="/plans/starter">Starter</a><a href="/plans/pro">Pro</a><a href="/plans/full-report">Full report <em>Coming soon</em></a></div>
 <div><h4>Company</h4><a href="/about">About</a><a href="/contact">Contact</a><a href="/waitlist">Product news</a><a href="https://jecigroup.co" rel="noopener">JECI Group ↗</a></div>
 <div><h4>Policies</h4><a href="/terms">Terms</a><a href="/privacy">Privacy</a><a href="/refunds">Refunds</a></div></nav></div>
@@ -197,6 +198,13 @@ ANDROID_BODY = (
 )
 
 
+HOW_WE_CHECK = (
+    '<section class="wrap section prose howcheck"><ol>' +
+    "<li><b>Say what you sell, then pick the classes.</b> Write one sentence on what the name will sit on. Software is class 9 (apps) and class 42 (online software). Add 35 for business services, 41 for courses, 16 for books. Note neighbouring classes where the buyers overlap.</li><li><b>Search the exact name in every class.</b> Search USPTO for the exact name and its spacing variants, live and dead. Open each live record to see the owner, the goods and services, and the status. Dead marks are history, not blockers.</li><li><b>Search similar names.</b> Search the main word and look-alikes: plurals, added letters, sound-alikes and the words reversed. Adding or dropping a letter doesn't create distance from a taken name. Judge by how related the goods are, not by class number alone. NameSift's automatic check matches the exact name today, so do this step by hand.</li><li><b>Look for real-world use.</b> Search the web for the name with your industry, and check company pages and directories. A business already trading under the name can have rights even without a registration.</li><li><b>Check state business registries.</b> Search the business database in each state where you'll register or trade, starting with your home state.</li><li><b>Check domains.</b> Start with .com, then the endings you'd use. A page that answers can be parked, and a quiet address can still be registered, so confirm at a registrar before you count on it.</li><li><b>Check social handles.</b> Check the exact handle plus hq and get versions. X, Instagram and TikTok hide the answer from automatic checks, so search those in the app.</li><li><b>Check the app stores.</b> Search the Apple App Store and Google Play for the name and close variants, especially in your category.</li><li><b>Score and decide.</b> Stop when a live mark with the same or a similar name covers related goods, or a company already trades under it in your market. Hold when the only conflicts are unrelated. A preliminary pass means nothing close turned up and the domain and handles you need look open.</li><li><b>Lock it in after a pass.</b> Have a trademark attorney confirm. Then buy the domain and claim the handles the same day, file in the classes from step 1, and keep a dated record of every search.</li>" +
+    '</ol><p>Screening is not legal clearance. Talk to a trademark attorney before you file, rename or launch. See <a href="/how-it-works">How it works</a> for what each automatic check covers.</p></section>\n'
+)
+
+
 PAGES = [
     {
         "path": "/", "file": "index.html",
@@ -211,7 +219,7 @@ PAGES = [
         "title": "How it works — NameSift",
         "desc": "How NameSift checks a name: DNS, live USPTO marks in every class, state registry links, social handles and an app-store manual path. Unknown stays unknown.",
         "body": page_head("How it works", "One name. One honest investigation.", "NameSift runs every name through the same checks and tells you what each source actually found.")
-        + part("method") + part("truth") + part("sample") + START,
+        + part("method") + '<section class="wrap section prose"><p>Want the full process, step by step? Read <a href="/how-we-check">How we check a name</a>.</p></section>\n' + part("truth") + part("sample") + START,
     },
     {
         "path": "/pricing", "file": "pages/pricing.html",
@@ -282,6 +290,13 @@ PAGES = [
         "title": "Android app — NameSift",
         "desc": "Download the free NameSift Android app. Check a business name against live trademark, domain, social and state records from your phone.",
         "body": page_head("Android app", "NameSift on your phone.", "Download the free Android app and check names in one tap.") + ANDROID_BODY + START,
+    },
+    {
+        "path": "/how-we-check", "file": "pages/how-we-check.html",
+        "title": "How we check a name — NameSift",
+        "desc": "The 10 steps NameSift follows to screen a business name: classes, exact and similar trademarks, real-world use, state registries, domains, handles and app stores.",
+        "body": page_head("How we check", "Ten steps before a name is safe to build on.", "The same process we use on every name, including our own. Where NameSift can't check a step automatically, it tells you to do it by hand.")
+        + HOW_WE_CHECK + START,
     },
     {
         "path": "/about", "file": "pages/about.html",

@@ -35,6 +35,10 @@
       "destination": "/web/pages/how-it-works.html"
     },
     {
+      "source": "/how-we-check",
+      "destination": "/web/pages/how-we-check.html"
+    },
+    {
       "source": "/pricing",
       "destination": "/web/pages/pricing.html"
     },

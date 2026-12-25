@@ -180,7 +180,7 @@ PAID_NOTE = '<div class="paidnote" id="paidNote" role="status" hidden><div class
 LIB_SCRIPTS = ['/web/results.js', '/web/library.js', '/web/rejected.js']
 
 ANDROID_APK = "/download/NameSift.apk"
-ANDROID_VERSION = "0.2.8"
+ANDROID_VERSION = "0.3.10"
 
 ANDROID_BODY = (
     '<section class="wrap section planpage"><div class="planbox apkbox">' + ANDROID_ICON +

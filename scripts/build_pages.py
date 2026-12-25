@@ -16,7 +16,7 @@ SITE = "https://brandstorm.jecigroup.co"
 # Support inbox shown on Contact, Terms, Privacy and Refunds. Empty until the
 # owner picks the address; pages then say the inbox is being set up.
 CONTACT_EMAIL = "support@jecigroup.co"
-UPDATED = "December 24, 2026"
+UPDATED = "December 25, 2026"
 
 
 def contact_line():
@@ -35,6 +35,7 @@ MENU = [
     ("/how-it-works", "How it works"),
     ("/pricing", "Pricing"),
     ("/library", "Your library"),
+    ("/rejected", "Rejected names"),
     ("/login", "Log in"),
     ("/waitlist", "Product news"),
     ("/about", "About"),
@@ -62,7 +63,7 @@ def header(path):
 
 FOOTER = """<footer class="sitefoot"><div class="wrap">
 <div class="foot-top"><div class="foot-brand"><a class="brand" href="/"><img src="/assets/brandstorm-logo.svg" alt="" width="38" height="38"><span>BRANDSTORM<sup class="tm">™</sup></span></a><p>BrandStorm helps founders check a business name against live trademark, domain, social and state records before they build on it.</p><span class="statuspill" id="statusPill"><i></i><b id="statusText">Free checks open</b></span></div>
-<nav class="foot-cols" aria-label="Footer"><div><h4>Product</h4><a href="/">Check a name</a><a href="/how-it-works">How it works</a><a href="/library">Your library</a><a href="/login">Log in</a></div>
+<nav class="foot-cols" aria-label="Footer"><div><h4>Product</h4><a href="/">Check a name</a><a href="/how-it-works">How it works</a><a href="/library">Your library</a><a href="/rejected">Rejected names</a><a href="/login">Log in</a></div>
 <div><h4>Plans</h4><a href="/pricing">Pricing</a><a href="/plans/starter">Starter</a><a href="/plans/pro">Pro</a><a href="/plans/full-report">Full report <em>Coming soon</em></a></div>
 <div><h4>Company</h4><a href="/about">About</a><a href="/contact">Contact</a><a href="/waitlist">Product news</a><a href="https://jecigroup.co" rel="noopener">JECI Group ↗</a></div>
 <div><h4>Policies</h4><a href="/terms">Terms</a><a href="/privacy">Privacy</a><a href="/refunds">Refunds</a></div></nav></div>
@@ -84,6 +85,7 @@ PLANS = {
             "Every check runs domains, live USPTO marks in every class, social handles and state registry links",
             "Save checks to your Library on this device",
             "Download a PDF report of any check to share",
+            "Keep up to 200 rejected names with the reasons, plus a PDF of the list",
         ],
     },
     "pro": {
@@ -112,7 +114,7 @@ def price_card(key, link):
 
 PRICE_LINE = (
     '<div class="price-line">'
-    '<div class="price"><small>Free</small><strong>$0</strong><p>20 name checks a month, no sign-up. One verdict from four live data tiers, plus the app-store manual path.</p><span class="wait">Available now</span><a class="more" href="/">Check a name →</a></div>'
+    '<div class="price"><small>Free</small><strong>$0</strong><p>20 name checks a month, no sign-up. Remembers your last 10 rejected names. One verdict from four live data tiers, plus the app-store manual path.</p><span class="wait">Available now</span><a class="more" href="/">Check a name →</a></div>'
     + price_card("starter", "/plans/starter") + price_card("pro", "/plans/pro") +
     '<div class="price"><small>Full report</small><strong>$29</strong><span class="per">one time</span><p>One deep report for a single brand. No subscription.</p><span class="wait">Coming soon</span><a class="more" href="/plans/full-report">See Full report →</a></div>'
     '</div>'
@@ -158,7 +160,7 @@ HOME_CARDS = """<section class="wrap section"><div class="eyebrow">Explore Brand
 
 PAID_NOTE = '<div class="paidnote" id="paidNote" role="status" hidden><div class="wrap"><strong>Payment received. Thank you.</strong> Stripe has emailed your receipt. <a href="/login">Log in</a> with the email you paid with to switch on Library, PDF and projects on this device. <button type="button" id="paidClose" aria-label="Close">×</button></div></div>\n'
 
-LIB_SCRIPTS = ['/web/results.js', '/web/library.js']
+LIB_SCRIPTS = ['/web/results.js', '/web/library.js', '/web/rejected.js']
 
 PAGES = [
     {
@@ -212,8 +214,19 @@ PAGES = [
         "title": "Your library — BrandStorm",
         "desc": "Your saved BrandStorm checks, brand projects and PDF reports. Saved on this device only.",
         "body": part("library").replace('id="library" hidden', 'id="library" data-always')
-        + part("results") + '<section class="wrap"><p class="pnav"><a href="/">Check a new name →</a></p></section>\n',
+        + part("results") + '<section class="wrap"><p class="pnav"><a href="/rejected">Names you ruled out →</a><a href="/">Check a new name →</a></p></section>\n',
         "scripts": LIB_SCRIPTS + ["/web/check.js"],
+    },
+    {
+        "path": "/rejected", "file": "pages/rejected.html",
+        "title": "Rejected names — BrandStorm",
+        "desc": "Names you checked that came back Reject or Hold, with the reasons and trademark classes behind each. Saved on this device only.",
+        "body": '<section class="wrap library" id="rejected"><div class="eyebrow">Rejected names / saved on this device</div>'
+        '<h2>Names you ruled out.</h2><p class="lede">Every check that comes back Reject or Hold lands here with the reasons and the trademark classes behind it. '
+        'Check one of these again and BrandStorm tells you why it failed before you spend a check. It stays in this browser. BrandStorm\'s servers keep nothing.</p>'
+        '<div id="bsRejected"></div></section>'
+        '<section class="wrap"><p class="pnav"><a href="/library">← Your library</a><a href="/">Check a new name →</a></p></section>\n',
+        "scripts": LIB_SCRIPTS,
     },
     {
         "path": "/login", "file": "pages/login.html",
@@ -278,7 +291,7 @@ POLICY_PAGES = [
         "body": lambda: policy_body("Policies", "Privacy.",
             "Short version: names you check aren't stored, your Library stays on your device, and we keep only what billing needs.", [
             ("Names you check", ["When you run a check, the name is sent to the public sources that answer it: domain lookups (Google and Cloudflare DNS), the USPTO trademark search, YouTube, LinkedIn and Facebook profile pages, Apple's App Store search and, for states you list, state open-data registries. BrandStorm does not save the names you check or log them."]),
-            ("Your Library", ["Saved checks, brand projects and PDF reports live in your own browser's storage on that device. They never reach our servers. Clearing your browser data deletes them."]),
+            ("Your Library", ["Saved checks, rejected names, brand projects and PDF reports live in your own browser's storage on that device. They never reach our servers. Clearing your browser data deletes them."]),
             ("Check counter", ["To count free checks, BrandStorm sets one small cookie (bs_q) that holds this month's count and your plan. It is signed so it can't be edited, it is only sent to BrandStorm's own server, and it holds no name you checked."]),
             ("Payments and plans", ["Stripe handles checkout and stores your payment details; we never see your card number. To switch on your plan, our server keeps a scrambled (hashed) copy of the email you paid with, your Stripe customer and subscription IDs, and your plan status, in private storage on Vercel."]),
             ("Log in emails", ["If you log in by email, we send a one-time link to the address you enter. We keep a scrambled copy of the link and of your device session (30 days), not the link itself."]),

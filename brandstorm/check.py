@@ -107,6 +107,11 @@ def verdict(result: dict) -> tuple[str, list[str]]:
                      f" Classes: {', '.join(classes[:8])}{'…' if len(classes) > 8 else ''}.")
             reasons.append(f"The word {word} on its own has {kw['count']}{more} live USPTO "
                            f"mark(s).{where} A name built on it can still conflict.")
+    cov = us.get("coverage") or {}
+    if us.get("status") == "ok" and cov and cov.get("complete") is False and not (exact_target or exact_other):
+        bump(CAUTION)
+        reasons.append(f"USPTO has {cov.get('total')} live marks containing this name. BrandStorm read the "
+                       f"{cov.get('read')} closest and found no exact match, but not every class was fully read.")
     if us.get("status") == "unknown":
         bump(CAUTION)
         reasons.append("USPTO search didn't answer, so trademarks weren't checked.")

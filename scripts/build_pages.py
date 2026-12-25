@@ -192,7 +192,7 @@ PAGES = [
         "title": "BrandStorm — Check before you commit.",
         "desc": "Check a business or brand name against live USPTO marks, domains, social handles and state registry links in one search. Screening, not legal clearance. Nothing you search is stored.",
         "top": PAID_NOTE,
-        "body": part("hero") + part("results") + part("library") + part("ticker") + part("stats") + HOME_CARDS + part("sample") + START,
+        "body": part("hero") + part("results") + part("library") + '<div class="bs-web-only">' + part("ticker") + part("stats") + '</div>' + HOME_CARDS + '<div class="bs-web-only">' + part("sample") + '</div>' + START,
         "scripts": LIB_SCRIPTS + ["/web/check.js"],
     },
     {
@@ -354,11 +354,23 @@ POLICY_PAGES = [
     },
 ]
 
+# Phone app mode. The BrandStorm app adds "BrandStormApp/" to its user agent; only then
+# does the page get html.bs-app (app shell, tabs, drawer) and smooth page changes.
+# The public website never matches, so nothing changes for browser visitors.
+# Preview it in a phone browser by opening any page with ?bsapp=1 (lasts for that tab).
+APP_HEAD = (
+    '<script>(function(){try{if(/[?&]bsapp=1/.test(location.search))sessionStorage.setItem("bsapp","1");}catch(e){}'
+    'var on=/BrandStormApp\\//.test(navigator.userAgent);try{on=on||sessionStorage.getItem("bsapp")==="1";}catch(e){}'
+    'if(on){var d=document.documentElement;d.classList.add("bs-app");'
+    'var s=document.createElement("style");s.textContent="@view-transition{navigation:auto}";document.head.appendChild(s);'
+    'var m=document.querySelector("meta[name=theme-color]");if(m)m.content="#050b20";}})();</script>\n'
+)
+
 
 def render(pg):
     path = pg["path"]
     canon = SITE + ("" if path == "/" else path)
-    scripts = ["/web/site.js"] + pg.get("scripts", [])
+    scripts = ["/web/site.js"] + pg.get("scripts", []) + ["/web/app.js"]
     return (
         '<!doctype html>\n<html lang="en">\n<head>\n<meta charset="utf-8">\n'
         '<meta name="viewport" content="width=device-width,initial-scale=1">\n'
@@ -369,9 +381,10 @@ def render(pg):
         '<link rel="manifest" href="/web/manifest.webmanifest">\n'
         '<link rel="icon" href="/favicon.ico" sizes="any">\n<link rel="icon" href="/web/icon.svg" type="image/svg+xml">\n'
         '<link rel="apple-touch-icon" href="/web/icons/apple-touch-icon.png">\n'
-        '<link rel="stylesheet" href="/web/results.css">\n<link rel="stylesheet" href="/web/site.css">\n'
+        '%s'
+        '<link rel="stylesheet" href="/web/results.css">\n<link rel="stylesheet" href="/web/site.css">\n<link rel="stylesheet" href="/web/app.css">\n'
         '</head>\n<body>\n<!-- Built by scripts/build_pages.py from web/partials. Edit those, then rebuild. -->\n'
-        % (pg["title"], pg["desc"], canon, pg["title"], pg["desc"], canon)
+        % (pg["title"], pg["desc"], canon, pg["title"], pg["desc"], canon, APP_HEAD)
         + pg.get("top", "") + header(path) + "<main>\n" + pg["body"] + "</main>\n" + FOOTER
         + '<div id="bsPrint"></div>\n'
         + "".join('<script src="%s"></script>\n' % s for s in scripts)

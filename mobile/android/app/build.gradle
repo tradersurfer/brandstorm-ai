@@ -16,7 +16,7 @@ android {
         // CI passes the GitHub run number so each test build installs over the last one.
         def ciBuild = System.getenv("BRANDSTORM_VERSION_CODE") ?: "1"
         versionCode = ciBuild.toInteger()
-        versionName = "0.2." + ciBuild
+        versionName = "0.3." + ciBuild
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {
              // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.
@@ -39,7 +39,9 @@ android {
             signingConfig signingConfigs.debug
         }
         release {
-            // Unsigned here; the release build is signed outside the public repo.
+            // Signed with the same shared debug key so the site download installs over
+            // test builds. Google Play builds need a private upload key instead.
+            signingConfig signingConfigs.debug
             minifyEnabled false
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
         }

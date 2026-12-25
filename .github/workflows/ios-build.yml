@@ -1,0 +1,53 @@
+name: iPhone test build
+
+on:
+  push:
+    branches: ["brandstorm/android-app"]
+    paths: ["mobile/**", ".github/workflows/ios-build.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  ios:
+    runs-on: macos-latest
+    timeout-minutes: 40
+    defaults:
+      run:
+        working-directory: mobile
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: mobile/package-lock.json
+      - name: Install
+        run: npm ci
+      - name: Sync Capacitor
+        run: npx cap sync ios
+      - name: Show Xcode
+        run: xcodebuild -version
+      # No Apple account yet: build without code signing. This proves the app compiles
+      # for the iPhone Simulator and for real iPhones. Installing on a phone or
+      # TestFlight needs an Apple Developer account to sign it.
+      - name: Build for iPhone Simulator (unsigned)
+        run: |
+          xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Debug \
+            -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' \
+            -derivedDataPath build/sim CODE_SIGNING_ALLOWED=NO build | tail -40
+      - name: Build for iPhone device (unsigned)
+        run: |
+          xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Release \
+            -sdk iphoneos -destination 'generic/platform=iOS' \
+            -derivedDataPath build/device CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO build | tail -40
+      - name: Package simulator app
+        run: |
+          cd build/sim/Build/Products/Debug-iphonesimulator
+          ditto -c -k --keepParent App.app "$GITHUB_WORKSPACE/BrandStorm-iOS-simulator.zip"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: BrandStorm-iOS-simulator-${{ github.run_number }}
+          path: BrandStorm-iOS-simulator.zip
+          retention-days: 30

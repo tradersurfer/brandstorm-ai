@@ -1,0 +1,25 @@
+{
+  "appId": "co.jecigroup.brandstorm",
+  "appName": "NameSift",
+  "webDir": "www",
+  "server": {
+    "url": "https://brandstorm.jecigroup.co",
+    "androidScheme": "https",
+    "errorPath": "offline.html"
+  },
+  "android": {
+    "backgroundColor": "#0b1020",
+    "allowMixedContent": false
+  },
+  "ios": {
+    "backgroundColor": "#0b1020",
+    "contentInset": "always"
+  },
+  "plugins": {
+    "SystemBars": {
+      "style": "DARK",
+      "insetsHandling": "native"
+    }
+  },
+  "appendUserAgent": "NameSiftApp/0.3 BrandStormApp/0.3"
+}

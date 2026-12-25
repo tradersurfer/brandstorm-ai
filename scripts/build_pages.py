@@ -30,6 +30,21 @@ def part(name):
         return f.read()
 
 
+# Colorful app badge for "Android app" links (original artwork: green-to-teal tile,
+# white phone, gold BrandStorm bolt). Small version for menu and footer links.
+def android_badge(size, cls="apkicon"):
+    return ('<svg class="%s" viewBox="0 0 48 48" width="%d" height="%d" aria-hidden="true" focusable="false">'
+        '<defs><linearGradient id="apkg%d" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#3ddc84"/><stop offset=".55" stop-color="#16b8a6"/><stop offset="1" stop-color="#3448e8"/></linearGradient></defs>'
+        '<rect width="48" height="48" rx="12" fill="url(#apkg%d)"/>'
+        '<rect x="15" y="8" width="18" height="32" rx="4" fill="#fff"/>'
+        '<rect x="18" y="12" width="12" height="22" rx="1.5" fill="#050b20"/>'
+        '<path d="M25.5 14.5 20 23.5h4l-1.5 7.5 6-9.5h-4z" fill="#ffbf35"/>'
+        '<circle cx="24" cy="37" r="1.4" fill="#050b20"/></svg>') % (cls, size, size, size, size)
+
+ANDROID_ICON = android_badge(64, "droid")
+ANDROID_LINK = android_badge(20) + 'Android app'
+
+
 MENU = [
     ("/", "Check a name"),
     ("/how-it-works", "How it works"),
@@ -38,7 +53,7 @@ MENU = [
     ("/rejected", "Rejected names"),
     ("/login", "Log in"),
     ("/waitlist", "Product news"),
-    ("/android", "Android app"),
+    ("/android", ANDROID_LINK),
     ("/about", "About"),
     ("/contact", "Contact"),
 ]
@@ -64,7 +79,7 @@ def header(path):
 
 FOOTER = """<footer class="sitefoot"><div class="wrap">
 <div class="foot-top"><div class="foot-brand"><a class="brand" href="/"><img src="/assets/brandstorm-logo.svg" alt="" width="38" height="38"><span>BRANDSTORM<sup class="tm">™</sup></span></a><p>BrandStorm helps founders check a business name against live trademark, domain, social and state records before they build on it.</p><span class="statuspill" id="statusPill"><i></i><b id="statusText">Free checks open</b></span></div>
-<nav class="foot-cols" aria-label="Footer"><div><h4>Product</h4><a href="/">Check a name</a><a href="/how-it-works">How it works</a><a href="/library">Your library</a><a href="/rejected">Rejected names</a><a href="/android">Android app</a><a href="/login">Log in</a></div>
+<nav class="foot-cols" aria-label="Footer"><div><h4>Product</h4><a href="/">Check a name</a><a href="/how-it-works">How it works</a><a href="/library">Your library</a><a href="/rejected">Rejected names</a><a href="/android" class="apklink">ICON_SMALLAndroid app</a><a href="/login">Log in</a></div>
 <div><h4>Plans</h4><a href="/pricing">Pricing</a><a href="/plans/starter">Starter</a><a href="/plans/pro">Pro</a><a href="/plans/full-report">Full report <em>Coming soon</em></a></div>
 <div><h4>Company</h4><a href="/about">About</a><a href="/contact">Contact</a><a href="/waitlist">Product news</a><a href="https://jecigroup.co" rel="noopener">JECI Group ↗</a></div>
 <div><h4>Policies</h4><a href="/terms">Terms</a><a href="/privacy">Privacy</a><a href="/refunds">Refunds</a></div></nav></div>
@@ -74,6 +89,8 @@ FOOTER = """<footer class="sitefoot"><div class="wrap">
 
 START = """<section class="start"><div class="wrap"><div class="eyebrow" style="color:#d5d8ff">Before the big idea gets a big budget</div><h2>Give your name a storm to weather.</h2><a class="startcta" href="/">Check a name ↗</a></div></section>
 """
+
+FOOTER = FOOTER.replace("ICON_SMALL", android_badge(18))
 
 BILLING = '<div class="billing" hidden><button type="button" data-bill="month" aria-pressed="true">Monthly</button><button type="button" data-bill="year" aria-pressed="false">Yearly · 2 months free</button></div>'
 
@@ -162,14 +179,9 @@ HOME_CARDS = """<section class="wrap section"><div class="eyebrow">Explore Brand
 PAID_NOTE = '<div class="paidnote" id="paidNote" role="status" hidden><div class="wrap"><strong>Payment received. Thank you.</strong> Stripe has emailed your receipt. <a href="/login">Log in</a> with the email you paid with to switch on Library, PDF and projects on this device. <button type="button" id="paidClose" aria-label="Close">×</button></div></div>\n'
 
 LIB_SCRIPTS = ['/web/results.js', '/web/library.js', '/web/rejected.js']
-# Plain phone-with-download icon (original, no third-party artwork).
-ANDROID_ICON = ('<svg class="droid" viewBox="0 0 48 48" width="56" height="56" aria-hidden="true" focusable="false">'
-    '<rect x="12" y="3" width="24" height="42" rx="5" fill="none" stroke="currentColor" stroke-width="3"/>'
-    '<path d="M24 14v14m-6-6 6 6 6-6" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>'
-    '<path d="M20 38h8" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg>')
 
 ANDROID_APK = "/download/BrandStorm.apk"
-ANDROID_VERSION = "0.1.5"
+ANDROID_VERSION = "0.2.8"
 
 ANDROID_BODY = (
     '<section class="wrap section planpage"><div class="planbox apkbox">' + ANDROID_ICON +

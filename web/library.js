@@ -86,7 +86,7 @@
     if (gating) recheck();
     refresh();
   }
-  function refresh() { renderLibrary(); if (current) actions(current); }
+  function refresh() { renderLibrary(); if (current) actions(current); if (window.BrandStormRejected) window.BrandStormRejected.render(); }
 
   function load() {
     try {

@@ -17,6 +17,9 @@ class KeyWords(unittest.TestCase):
             self.assertEqual(uspto.key_words(n), [], n)
 
 
+from tests.test_web_v04 import patched  # noqa: E402
+
+
 class MainWordVerdict(unittest.TestCase):
     def _search(self, word, nice_class, size=10, alive_only=True, all_words=False):
         if word.lower() == "hermes":
@@ -27,7 +30,7 @@ class MainWordVerdict(unittest.TestCase):
         return [], "ok"
 
     def test_main_word_marks_hold_the_name(self):
-        with mock.patch.object(uspto, "search_marks", self._search):
+        with patched(self._search):
             us = uspto.check_uspto_all("Hermes Organizer", ["042"])
         self.assertEqual(us["matches"], [])
         kw = us["key_words"][0]
@@ -45,7 +48,7 @@ class MainWordVerdict(unittest.TestCase):
         def search(word, *a, **k):
             calls.append(word)
             return ([], "unknown") if word == "hermes" else ([], "ok")
-        with mock.patch.object(uspto, "search_marks", search):
+        with patched(search):
             us = uspto.check_uspto_all("Hermes Organizer", [])
         self.assertEqual(us["key_words"][0]["status"], "unknown")
         level, _ = check.verdict({"name": "Hermes Organizer", "uspto": us,

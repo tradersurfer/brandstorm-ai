@@ -83,13 +83,23 @@ def verdict(result: dict) -> tuple[str, list[str]]:
     if exact_other:
         bump(CONFLICT if not targets else CAUTION)
         m = exact_other[0]
-        where = ", ".join(m.get("class_codes") or []) or "an unlisted class"
+        codes = [str(int(c)) for c in (m.get("class_codes") or []) if str(c).isdigit()]
+        where = ("classes " + ", ".join(codes[:-1]) + " and " + codes[-1] if len(codes) > 1
+                 else ("class " + codes[0] if codes else "an unlisted class"))
         if targets:
-            reasons.append(f"Live USPTO mark {m['wordmark']} (serial {m['serial']}) exists in class {where}. "
+            reasons.append(f"Live USPTO mark {m['wordmark']} (serial {m['serial']}) exists in {where}. "
                            "Check whether its services overlap yours.")
         else:
-            reasons.append(f"Live USPTO mark {m['wordmark']} (serial {m['serial']}) exists in class {where}. "
-                           "Pick your classes to see whether it overlaps.")
+            n = (us.get("match_counts") or {}).get("exact") or len(exact_other)
+            n_cls = len([c for c in (us.get("classes") or []) if c.get("exact")]) or len(
+                {c for x in exact_other for c in (x.get("class_codes") or [])})
+            if n > 1:
+                reasons.append(f"{n} live USPTO marks use this exact name, across {n_cls} class"
+                               f"{'es' if n_cls != 1 else ''} (for example {m['wordmark']}, serial {m['serial']}, "
+                               f"{where}). Compare what they cover with what you sell.")
+            else:
+                reasons.append(f"Live USPTO mark {m['wordmark']} (serial {m['serial']}) exists in {where}. "
+                               "Compare what it covers with what you sell.")
     if similar_target:
         bump(CAUTION)
         reasons.append(f"{len(similar_target)} similar live mark(s) in your classes.")
@@ -107,6 +117,11 @@ def verdict(result: dict) -> tuple[str, list[str]]:
                      f" Classes: {', '.join(classes[:8])}{'…' if len(classes) > 8 else ''}.")
             reasons.append(f"The word {word} on its own has {kw['count']}{more} live USPTO "
                            f"mark(s).{where} A name built on it can still conflict.")
+    cov = us.get("coverage") or {}
+    if us.get("status") == "ok" and cov and cov.get("complete") is False and not (exact_target or exact_other):
+        bump(CAUTION)
+        reasons.append(f"USPTO has {cov.get('total')} live marks containing this name. BrandStorm read the "
+                       f"{cov.get('read')} closest and found no exact match, but not every class was fully read.")
     if us.get("status") == "unknown":
         bump(CAUTION)
         reasons.append("USPTO search didn't answer, so trademarks weren't checked.")
@@ -127,7 +142,7 @@ def verdict(result: dict) -> tuple[str, list[str]]:
     if apple.get("status") == "taken" and apple.get("matches"):
         bump(CAUTION)
         a = apple["matches"][0]
-        by = f" by {a['seller']}" if a.get("seller") else ""
+        by = f" by {a['seller'].rstrip('.')}" if a.get("seller") else ""
         reasons.append(f"An App Store app is already named {a['name']}{by}.")
     handle = compact(result.get("name") or "")
     taken_on = [p for p, hs in ((result.get("social") or {}).get("platforms") or {}).items()

@@ -55,6 +55,10 @@
       "destination": "/web/pages/library.html"
     },
     {
+      "source": "/rejected",
+      "destination": "/web/pages/rejected.html"
+    },
+    {
       "source": "/login",
       "destination": "/web/pages/login.html"
     },

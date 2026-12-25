@@ -22,6 +22,29 @@ class QueryVariants(unittest.TestCase):
         self.assertEqual(uspto._class_codes(None), [])
 
 
+def page_from(search):
+    """Turn a fake search_marks into a fake companion-API page for the sweep."""
+    def page(word, offset, size, alive_only=True):
+        if offset:
+            return [], None, None
+        rows, st = search(word, None, size=size, alive_only=alive_only, all_words=True)
+        if st != "ok":
+            return None, None, "blocked"
+        srcs = [{"wordmark": r["wordmark"], "serialNumber": r["serial"], "statusDescription": r.get("status"),
+                 "alive": r["alive"], "internationalClass": r.get("classes")} for r in rows]
+        return srcs, len(srcs), None
+    return page
+
+
+def patched(search):
+    """Patch both the plain search and the sweep's paged search."""
+    import contextlib
+    stack = contextlib.ExitStack()
+    stack.enter_context(mock.patch.object(uspto, "search_marks", search))
+    stack.enter_context(mock.patch.object(uspto, "_search_page", page_from(search)))
+    return stack
+
+
 class UsptoAll(unittest.TestCase):
     def _fake(self, hits):
         def fake_search(word, nice_class, size=10, alive_only=True, all_words=False):
@@ -34,7 +57,7 @@ class UsptoAll(unittest.TestCase):
     def test_exact_in_target_flagged(self):
         hits = [{"wordmark": "MYCEO", "serial": "86493100", "status": "Registered",
                  "alive": True, "classes": ["041"], "kind": "prefix"}]
-        with mock.patch.object(uspto, "search_marks", self._fake(hits)):
+        with patched(self._fake(hits)):
             r = uspto.check_uspto_all("myCEO", ["041"])
         self.assertEqual(r["status"], "ok")
         self.assertEqual(len(r["matches"]), 1)  # merged across both spellings
@@ -44,7 +67,7 @@ class UsptoAll(unittest.TestCase):
         self.assertTrue(r["exact_live_in_target"])
 
     def test_blocked_is_unknown_not_clear(self):
-        with mock.patch.object(uspto, "search_marks", lambda *a, **k: ([], "unknown")):
+        with patched(lambda *a, **k: ([], "unknown")):
             r = uspto.check_uspto_all("myCEO", ["041"])
         self.assertEqual(r["status"], "unknown")
         self.assertEqual(r["matches"], [])
@@ -53,7 +76,7 @@ class UsptoAll(unittest.TestCase):
     def test_cancelled_mark_is_history_not_conflict(self):
         hits = [{"wordmark": "MYCEO", "serial": "86493100", "status": "CANCELLED - SECTION 8",
                  "alive": False, "classes": ["IC 041"], "kind": "exact"}]
-        with mock.patch.object(uspto, "search_marks", self._fake(hits)):
+        with patched(self._fake(hits)):
             r = uspto.check_uspto_all("myCEO", ["041"])
         self.assertEqual(r["matches"], [])
         self.assertEqual(len(r["history"]), 1)

@@ -55,6 +55,40 @@
 
   // ---------- one function per check: {state, summary, html, notes[], next[]} ----------
 
+  // All 45 classes at a glance: which ones a live mark sits in, and whether
+  // the empty ones were really read. 'none' only when every live mark was read.
+  function classGrid(us) {
+    const rows = us.classes || [];
+    if (!rows.length) return '';
+    const cov = us.coverage || {};
+    const hit = rows.filter(c => c.state === 'exact' || c.state === 'similar');
+    const rest = rows.length - hit.length;
+    const TIP = { exact: 'same name', similar: 'similar name', none: 'no live match', unchecked: 'not fully checked' };
+    let h = '<p class="rs-sub">All 45 classes</p><ul class="rs-cls" aria-label="Trademark classes">' + rows.map(c =>
+      '<li class="k-' + esc(c.state) + '" title="' + esc(cls(c.code) + ': ' + TIP[c.state]) + '"><b>' + Number(c.code) + '</b></li>').join('') + '</ul>' +
+      '<p class="rs-key"><span class="k-exact">Same name</span><span class="k-similar">Similar</span><span class="k-none">No match</span><span class="k-unchecked">Not fully checked</span></p>';
+    const ex = hit.filter(c => c.exact).sort((a, b) => b.exact - a.exact);
+    const sim = hit.filter(c => !c.exact).sort((a, b) => b.similar - a.similar);
+    if (ex.length) {
+      h += '<p class="rs-sub">Same name in ' + ex.length + ' class' + (ex.length > 1 ? 'es' : '') + '</p><ul class="rs-marks">' + ex.slice(0, 8).map(c => '<li><b>' + esc(cls(c.code)) + '</b><span>' +
+        c.exact + ' with this exact name' + (c.similar ? ' · ' + c.similar + ' similar' : '') + '</span></li>').join('') + '</ul>' +
+        (ex.length > 8 ? '<p class="rs-more">Also the same name in ' + esc(ex.slice(8).map(c => cls(c.code)).join(', ')) + '.</p>' : '');
+    }
+    if (sim.length) {
+      h += '<p class="rs-sub">Similar names only, in ' + sim.length + ' class' + (sim.length > 1 ? 'es' : '') + '</p><p>' +
+        esc(sim.slice(0, 10).map(c => cls(c.code) + ' · ' + c.similar).join('; ')) + (sim.length > 10 ? '; and ' + (sim.length - 10) + ' more' : '') + '.</p>';
+    }
+    if (cov.complete) {
+      h += '<p>' + (hit.length ? 'No live match in the other ' + rest + ' classes. ' : 'No live match in any of the 45 classes. ') +
+        (!cov.total ? 'No live mark contains this name.' : cov.total === 1 ? 'We read the one live mark that contains this name.'
+          : 'We read all ' + esc(cov.total) + ' live marks that contain this name.') + '</p>';
+    } else {
+      h += '<p>USPTO lists ' + esc(cov.total) + ' live marks that contain this name. We read the ' + esc(cov.read) +
+        ' closest ones, so the ' + rest + ' classes without a match above aren\'t fully checked. Search them on USPTO before you count on them.</p>';
+    }
+    return h;
+  }
+
   function trademark(r) {
     const us = r.uspto || {};
     const out = { title: 'Trademarks (USPTO)', notes: [], next: [] };
@@ -71,19 +105,24 @@
     const kws = (us.key_words || []);
     const kwHits = kws.filter(k => k.count);
     const kwUnknown = kws.filter(k => k.status === 'unknown');
-    out.state = exact.length ? 'taken' : (similar.length || kwHits.length || kwUnknown.length ? 'look' : 'open');
+    const cov = us.coverage || {};
+    const partial = cov.total != null && cov.complete === false;
+    const counts = us.match_counts || {};
+    const nExact = Math.max(exact.length, counts.exact || 0), nSimilar = Math.max(similar.length, counts.similar || 0);
+    out.state = exact.length ? 'taken' : (similar.length || kwHits.length || kwUnknown.length || partial ? 'look' : 'open');
     out.summary = exact.length
-      ? exact.length + ' live trademark' + (exact.length > 1 ? 's use' : ' uses') + ' this exact name.'
+      ? nExact + ' live trademark' + (nExact > 1 ? 's use' : ' uses') + ' this exact name.'
       : (kwHits.length ? 'No exact match, but its main word is already a trademark.'
-        : (similar.length ? 'No exact match. ' + similar.length + ' similar name' + (similar.length > 1 ? 's' : '') + ' found.'
-          : 'No live trademark uses this name.'));
+        : (similar.length ? 'No exact match. ' + nSimilar + ' similar name' + (nSimilar > 1 ? 's' : '') + ' found.'
+          : (partial ? 'No exact match in the ' + cov.read + ' closest of ' + cov.total + ' live marks. Not every class was fully read.'
+            : 'No live trademark uses this name in any class.')));
 
     const markLine = x => '<li><b>' + esc(x.wordmark) + '</b><span>' + esc(clsList(x.class_codes || [], 2)) +
       (x.in_target ? ' · <em>your class</em>' : '') + '</span>' +
       (x.tsdr_url ? '<a href="' + esc(x.tsdr_url) + '" target="_blank" rel="noopener">See the record ↗</a>' : '') + '</li>';
     let h = '';
     if (exact.length) h += '<p class="rs-sub">Same name</p><ul class="rs-marks">' + exact.slice(0, 5).map(markLine).join('') + '</ul>' +
-      (exact.length > 5 ? '<p class="rs-more">+' + (exact.length - 5) + ' more with this exact name</p>' : '');
+      (nExact > 5 ? '<p class="rs-more">+' + (nExact - 5) + ' more with this exact name</p>' : '');
     kws.forEach(k => {
       const W = esc(k.word.toUpperCase());
       if (k.status === 'unknown') { h += '<p class="rs-sub">The word ' + W + ' on its own</p><p>That search didn\'t answer, so it stays unchecked.</p>'; return; }
@@ -96,13 +135,14 @@
     if (similar.length) h += '<p class="rs-sub">Similar spelling or sound</p><ul class="rs-marks">' + similar.slice(0, 4).map(markLine).join('') + '</ul>';
     const hist = us.history || [];
     if (hist.length) h += '<p class="rs-sub">Old marks, no longer active</p><ul class="rs-marks dim">' + hist.slice(0, 3).map(markLine).join('') + '</ul>';
+    h += classGrid(us);
     if (!h) h = '<p>Searched every class for: ' + esc((us.method_detail || '').split('spellings searched: ')[1] || r.name) + '.</p>';
     h += '<p class="rs-why">Trademarks protect a name for certain kinds of products or services, called classes. The same name can live in different classes, but the same class, or a famous name, is a real risk.</p>';
     out.html = h;
 
     if (exact.length) {
       const t = exact.filter(x => x.in_target);
-      out.notes.push(exact.length + ' live trademark' + (exact.length > 1 ? 's' : '') + ' already use' + (exact.length > 1 ? '' : 's') + ' this exact name, in ' + clsList(exact.flatMap(x => x.class_codes || []), 3) + (t.length ? ', including your class' : '') + '.');
+      out.notes.push(nExact + ' live trademark' + (nExact > 1 ? 's' : '') + ' already use' + (nExact > 1 ? '' : 's') + ' this exact name, in ' + clsList(exact.flatMap(x => x.class_codes || []), 3) + (t.length ? ', including your class' : '') + '.');
       out.next.push('Open the USPTO record for ' + exact[0].wordmark + ' and compare what it covers with what you sell.');
     }
     kwHits.forEach(k => {
@@ -113,6 +153,7 @@
       out.next.push('Look at the ' + k.word.toUpperCase() + ' trademarks closest to what you do, or build the name on a different main word.');
     });
     kwUnknown.forEach(k => out.notes.push('The search for the word ' + k.word.toUpperCase() + ' on its own didn\'t answer.'));
+    if (partial && !exact.length) out.notes.push('USPTO has ' + cov.total + ' live marks containing this name and we read the ' + cov.read + ' closest, so some classes weren\'t fully checked.');
     if (similar.length && !exact.length) out.notes.push(similar.length + ' trademark' + (similar.length > 1 ? 's are' : ' is') + ' close in spelling or sound.');
     return out;
   }

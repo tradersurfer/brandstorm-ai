@@ -32,6 +32,18 @@
     const btn = $('checkBtn'), error = $('checkError');
     form.addEventListener('submit', async e => {
       e.preventDefault(); const name = $('nameInput').value.trim(); if (!name) return;
+      // Already ruled out on this device? Say why first, so a check isn't spent twice.
+      const RJ = window.BrandStormRejected, seen = $('checkSeen');
+      const prior = RJ ? RJ.find(name) : null;
+      if (prior && form.dataset.again !== RJ.norm(name)) {
+        if (seen) {
+          seen.innerHTML = RJ.seenNote(prior); seen.hidden = false;
+          const again = $('bsSeenAgain');
+          if (again) again.onclick = () => { form.dataset.again = RJ.norm(name); seen.hidden = true; form.requestSubmit ? form.requestSubmit() : form.submit(); };
+          return;
+        }
+      }
+      delete form.dataset.again; if (seen) seen.hidden = true;
       const states = $('statesInput').value.toUpperCase().split(/[\s,;]+/).filter(Boolean).slice(0, 8);
       btn.disabled = true; btn.textContent = 'CHECKING…'; error.textContent = '';
       try {
@@ -43,6 +55,7 @@
           throw new Error(data.error || 'The check did not finish. Nothing was guessed.');
         }
         render(data);
+        if (RJ) { const note = RJ.changeNote(RJ.record(data), data); const t = $('bsToast'); if (note && t) t.textContent = note; }
       } catch (err) { error.textContent = err.message || 'The check did not finish. Nothing was guessed.'; }
       finally { btn.disabled = false; btn.textContent = 'CHECK IT ↗'; }
     });

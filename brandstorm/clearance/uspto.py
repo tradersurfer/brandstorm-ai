@@ -398,56 +398,215 @@ def check_key_words(name: str, target_classes: list[str] | None = None, size: in
     return out
 
 
-def check_uspto_all(name: str, target_classes: list[str] | None = None, size: int = 25) -> dict:
-    """v0.4 single-name check: live marks in ALL classes, with the user's
-    target classes flagged. Searches every spelling from query_variants
-    and merges hits by serial. Matching is local (exact/prefix/phonetic)
-    against every variant, so 'MYCEO' is exact for 'myCEO' and 'My CEO'.
+# ---------- v0.6 all-class sweep ----------
+# The companion API returns at most `size` hits per request, ranked by
+# relevance. A popular word can have hundreds of live marks, so reading
+# only the first 25 can hide classes. The sweep pages through the results
+# (SWEEP_PAGE per request, up to SWEEP_PAGES requests per spelling, so up to 1,000 marks) and
+# says how many of the live marks it actually read. A class with no match
+# is reported as "no match" only when every live mark containing the name
+# was read; otherwise it is "not fully checked". Never a fake clear.
+SWEEP_PAGE = 100
+SWEEP_PAGES = 10
+ALL_CLASSES = ["%03d" % n for n in range(1, 46)]
 
-    A blocked or failed search makes the tier "unknown" — never a clear.
+
+def _total_of(data: dict) -> int | None:
+    hits = (data or {}).get("hits") or {}
+    for key in ("totalValue", "total"):
+        val = hits.get(key)
+        if isinstance(val, dict):
+            val = val.get("value")
+        if isinstance(val, (int, float)):
+            return int(val)
+        if isinstance(val, str) and val.isdigit():
+            return int(val)
+    return None
+
+
+def _search_page(wordmark: str, offset: int, size: int, alive_only: bool = True):
+    """One companion-API page. Returns (raw_sources, total, error)."""
+    base = _discover_base()
+    must: list[dict] = [{"match": {"wordmark": {"query": wordmark, "operator": "and"}}}]
+    if alive_only:
+        must.append({"term": {"alive": True}})
+    body = {"query": {"bool": {"must": must}}, "size": size}
+    if offset:
+        body["from"] = offset
+    status, data, err = http_post_json(base + _SEARCH_PATH, body, timeout=20.0)
+    if status is None or data is None:
+        return None, None, f"companion API request failed: {err or 'transport error'}"
+    if status in (403, 429):
+        return None, None, f"companion API blocked/rate-limited (HTTP {status})"
+    if status != 200:
+        return None, None, f"companion API returned HTTP {status}"
+    srcs = [h.get("source", {}) or {} for h in ((data.get("hits") or {}).get("hits") or [])]
+    return srcs, _total_of(data), None
+
+
+def sweep_marks(wordmark: str, page_size: int = SWEEP_PAGE, max_pages: int = SWEEP_PAGES) -> dict:
+    """Read live marks containing every word of ``wordmark``, in every class.
+
+    Returns {status, error, read, total, complete, sources}. ``complete``
+    is True only when the number of distinct marks read reaches the total
+    the API reported. If the API ignores paging (a page brings nothing
+    new), the sweep stops and ``complete`` stays False unless all were read.
     """
-    targets = [c.zfill(3) for c in (target_classes or []) if str(c).strip()]
-    merged: dict[str, dict] = {}
-    status = "ok"
-    error: str | None = None
-    history: dict[str, dict] = {}
-    for variant in query_variants(name):
-        matches, st = search_marks(variant, None, size=size, all_words=True)
-        if st != "ok":
-            status, error = "unknown", _LAST_ERROR
+    seen: dict[str, dict] = {}
+    total: int | None = None
+    ran_out = False  # the API returned a short page: nothing more to read
+    for page in range(max_pages):
+        srcs, tot, err = _search_page(wordmark, page * page_size, page_size)
+        if err is not None:
+            if page == 0:
+                return {"status": "unknown", "error": err, "read": 0, "total": None,
+                        "complete": False, "sources": []}
+            break  # keep what we read; coverage says it's partial
+        if tot is not None:
+            total = tot
+        new = 0
+        for src in srcs:
+            key = str(src.get("serialNumber") or src.get("id") or src.get("wordmark"))
+            if key not in seen:
+                seen[key] = src
+                new += 1
+        if len(srcs) < page_size:
+            ran_out = True
             break
-        for m in matches:
-            key = str(m.get("serial") or m.get("wordmark"))
-            best = m
-            # Re-classify against every variant; keep the strongest kind.
-            rank = {"exact": 0, "prefix": 1, "phonetic": 2}
-            for v in query_variants(name):
-                k = _classify_hit(m.get("wordmark") or "", v)
-                if k and rank[k] < rank.get(best.get("kind"), 9):
-                    best = dict(best, kind=k)
-            prev = merged.get(key)
-            if prev is None or rank.get(best["kind"], 9) < rank.get(prev["kind"], 9):
-                merged[key] = best
-        # History: dead marks with this exact name (cancelled, abandoned,
-        # expired). They don't block a name, but they tell the story — a
-        # cancelled registration is often why a name looks taken elsewhere.
-        dead, dst = search_marks(variant, None, size=10, alive_only=False, all_words=True)
-        if dst == "ok":
-            for m in dead:
-                if m.get("alive"):
+        if not new:
+            break  # paging ignored: this page repeated the last one
+        if total is not None and len(seen) >= total:
+            break
+    read = len(seen)
+    if total is None:
+        complete = ran_out  # no total reported: only a short last page proves the end
+    else:
+        complete = read >= total
+    return {"status": "ok", "error": None, "read": read, "total": total if total is not None else read,
+            "complete": bool(complete), "sources": list(seen.values())}
+
+
+def class_report(matches: list[dict], complete: bool) -> list[dict]:
+    """One row per Nice class 001-045: what the sweep found there.
+
+    state: 'exact' (a live mark with this exact name), 'similar' (live
+    marks close in spelling or sound), 'none' (every live mark was read
+    and nothing here) or 'unchecked' (the read was partial, so an empty
+    class can't be called clear)."""
+    rows = []
+    for code in ALL_CLASSES:
+        here = [m for m in matches if code in (m.get("class_codes") or [])]
+        exact = [m for m in here if m.get("kind") == "exact"]
+        similar = [m for m in here if m.get("kind") != "exact"]
+        state = "exact" if exact else ("similar" if similar else ("none" if complete else "unchecked"))
+        rows.append({
+            "code": code, "state": state, "exact": len(exact), "similar": len(similar),
+            "marks": [m.get("wordmark") for m in (exact + similar)[:3]],
+        })
+    return rows
+
+
+def _local_match(src: dict, variants: list[str]) -> dict | None:
+    rank = {"exact": 0, "prefix": 1, "phonetic": 2}
+    best = None
+    for v in variants:
+        k = _classify_hit(src.get("wordmark") or "", v)
+        if k and (best is None or rank[k] < rank[best]):
+            best = k
+    if best is None:
+        return None
+    return {
+        "wordmark": src.get("wordmark"),
+        "serial": src.get("serialNumber") or src.get("id"),
+        "status": src.get("statusDescription"),
+        "alive": bool(src.get("alive")),
+        "classes": src.get("internationalClass"),
+        "kind": best,
+    }
+
+
+MATCHES_KEPT = 60  # matches returned to the page (the class table counts them all)
+
+
+def check_uspto_all(name: str, target_classes: list[str] | None = None, size: int = 25) -> dict:
+    """Single-name check: live marks in ALL 45 classes, with the user's
+    target classes flagged. Sweeps every spelling from query_variants
+    (paging past the first results), merges hits by serial and matches
+    locally (exact/prefix/phonetic) against every variant, so 'MYCEO' is
+    exact for 'myCEO' and 'My CEO'. Adds a per-class table and says how
+    many live marks were read out of how many exist.
+
+    A blocked or failed first search makes the tier "unknown", never a clear.
+    """
+    from concurrent.futures import ThreadPoolExecutor
+
+    targets = [c.zfill(3) for c in (target_classes or []) if str(c).strip()]
+    variants = query_variants(name)
+    with ThreadPoolExecutor(max_workers=max(1, len(variants))) as pool:
+        sweeps = list(pool.map(sweep_marks, variants))
+    status, error = "ok", None
+    for sw in sweeps:
+        if sw["status"] != "ok":
+            status, error = "unknown", sw["error"]
+            break
+    merged: dict[str, dict] = {}
+    rank = {"exact": 0, "prefix": 1, "phonetic": 2}
+    if status == "ok":
+        for sw in sweeps:
+            for src in sw["sources"]:
+                m = _local_match(src, variants)
+                if m is None:
                     continue
-                if any(_classify_hit(m.get("wordmark") or "", v) == "exact" for v in query_variants(name)):
-                    history[str(m.get("serial") or m.get("wordmark"))] = dict(
-                        m, kind="exact", class_codes=_class_codes(m.get("classes")))
+                key = str(m.get("serial") or m.get("wordmark"))
+                prev = merged.get(key)
+                if prev is None or rank[m["kind"]] < rank[prev["kind"]]:
+                    merged[key] = m
     matches = []
     for m in merged.values():
         codes = _class_codes(m.get("classes"))
-        m = dict(m, class_codes=codes,
-                 in_target=bool(targets) and any(c in targets for c in codes))
-        matches.append(m)
-    order = {"exact": 0, "prefix": 1, "phonetic": 2}
-    matches.sort(key=lambda m: (not m["in_target"], order.get(m["kind"], 9), str(m.get("wordmark"))))
+        matches.append(dict(m, class_codes=codes,
+                            in_target=bool(targets) and any(c in targets for c in codes)))
+    matches.sort(key=lambda m: (not m["in_target"], rank.get(m["kind"], 9), str(m.get("wordmark"))))
+    keyed = uspto_key_present()
+    if keyed and status == "ok":
+        # Keyed: TSDR confirms each kept match by serial. Any error makes
+        # the tier unknown, never companion-only results labelled "tsdr".
+        verified, tsdr_err = _verify_matches_tsdr(matches[:MATCHES_KEPT])
+        if tsdr_err is not None:
+            status, error, matches = "unknown", tsdr_err, []
+        else:
+            matches = verified + matches[MATCHES_KEPT:]
+    complete = status == "ok" and all(sw["complete"] for sw in sweeps)
+    # Spellings overlap ("myCEO" / "my CEO"), so count distinct marks read and
+    # report the largest total any one spelling has.
+    read = len({str(src.get("serialNumber") or src.get("id") or src.get("wordmark"))
+                for sw in sweeps for src in sw["sources"]})
+    total = max([sw["total"] or 0 for sw in sweeps] + [read])
+    coverage = {
+        "complete": complete,
+        "read": read,
+        "total": total,
+        "spellings": [{"query": v, "read": sw["read"], "total": sw["total"], "complete": sw["complete"]}
+                      for v, sw in zip(variants, sweeps)],
+    }
+    rows = class_report(matches, complete) if status == "ok" else []
+
+    # History: dead marks with this exact name (cancelled, abandoned,
+    # expired). They don't block a name, but they tell the story.
+    history: dict[str, dict] = {}
+    if status == "ok":
+        for variant in variants:
+            dead, dst = search_marks(variant, None, size=10, alive_only=False, all_words=True)
+            if dst != "ok":
+                continue
+            for m in dead:
+                if m.get("alive"):
+                    continue
+                if any(_classify_hit(m.get("wordmark") or "", v) == "exact" for v in variants):
+                    history[str(m.get("serial") or m.get("wordmark"))] = dict(
+                        m, kind="exact", class_codes=_class_codes(m.get("classes")))
     words = check_key_words(name, targets) if status == "ok" else []
+    exact_all = [m for m in matches if m["kind"] == "exact" and m["alive"]]
     result = {
         "tier": 2,
         "name": "USPTO Trademark Search",
@@ -455,16 +614,27 @@ def check_uspto_all(name: str, target_classes: list[str] | None = None, size: in
         "method": "tsdr" if uspto_key_present() else "companion",
         "method_detail": (
             "tmsearch.uspto.gov companion API (undocumented, no key); live marks in "
-            "every class, spellings searched: " + ", ".join(query_variants(name))
+            "every class, spellings searched: " + ", ".join(variants)
         ),
         "nice_class": ",".join(targets) if targets else "all",
         "target_classes": targets,
         "status": status,
-        "matches": matches if status == "ok" else [],
-        "exact_live": any(m["kind"] == "exact" and m["alive"] for m in matches),
-        "exact_live_in_target": any(m["kind"] == "exact" and m["alive"] and m["in_target"] for m in matches),
+        "matches": matches[:MATCHES_KEPT] if status == "ok" else [],
+        "match_counts": {
+            "exact": len(exact_all),
+            "similar": len([m for m in matches if m["kind"] != "exact"]),
+            "kept": min(len(matches), MATCHES_KEPT),
+        },
+        "coverage": coverage if status == "ok" else {"complete": False, "read": 0, "total": 0, "spellings": []},
+        "classes": rows,
+        "exact_live": bool(exact_all),
+        "exact_live_in_target": any(m["in_target"] for m in exact_all),
         "history": list(history.values()) if status == "ok" else [],
         "key_words": words,
+        "keyed_verification": keyed and status == "ok",
+        "key_note": ("Live marks come from USPTO's public search without a key. The official "
+                     "USPTO API key would let each match be confirmed against its official "
+                     "status record (TSDR). Not set up, so matches are as the public search shows them."),
     }
     if error:
         result["error"] = error

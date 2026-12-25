@@ -352,21 +352,21 @@ def session_plan(store, session: str, now: float | None = None) -> str | None:
 
 def login_email(email: str, link: str) -> dict:
     """Resend payload for the sign-in email (plain words, one button, no tracking)."""
-    text = ("Tap this link to log in to Namesift on the device you asked from:\n\n" + link +
+    text = ("Tap this link to log in to NameSift on the device you asked from:\n\n" + link +
             "\n\nIt works once and expires in 15 minutes. If you didn't ask for it, ignore this email.")
     html = ('<div style="font-family:Arial,sans-serif;font-size:16px;line-height:1.5;color:#111">'
-            '<p>Tap the button to log in to Namesift on the device you asked from.</p>'
+            '<p>Tap the button to log in to NameSift on the device you asked from.</p>'
             '<p><a href="' + link + '" style="display:inline-block;background:#111;color:#e6ff3a;'
-            'padding:12px 20px;text-decoration:none;font-weight:bold">Log in to Namesift</a></p>'
+            'padding:12px 20px;text-decoration:none;font-weight:bold">Log in to NameSift</a></p>'
             '<p style="color:#555;font-size:14px">It works once and expires in 15 minutes. '
             'If you didn\'t ask for it, ignore this email.</p></div>')
-    return {"subject": "Your Namesift log in link", "text": text, "html": html}
+    return {"subject": "Your NameSift log in link", "text": text, "html": html}
 
 
 def send_login_email(email: str, link: str, env=os.environ) -> None:
     msg = login_email(email, link)
     body = json.dumps({
-        "from": env.get("RESEND_FROM") or "Namesift <login@jecigroup.co>",
+        "from": env.get("RESEND_FROM") or "NameSift <login@jecigroup.co>",
         "to": [email.strip()], "subject": msg["subject"], "text": msg["text"], "html": msg["html"],
     }).encode()
     req = urllib.request.Request("https://api.resend.com/emails", data=body, method="POST", headers={

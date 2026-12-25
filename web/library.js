@@ -191,7 +191,7 @@
     if (!canUse('pdf') || !results.length) return;
     const area = $('bsPrint');
     const when = new Date().toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' });
-    area.innerHTML = '<header class="bs-print-head"><strong>Namesift report</strong><span>' + esc(title) + ' · ' + results.length +
+    area.innerHTML = '<header class="bs-print-head"><strong>NameSift report</strong><span>' + esc(title) + ' · ' + results.length +
       ' name' + (results.length > 1 ? 's' : '') + ' · made ' + esc(when) + '</span></header>' +
       (results.length > 1 ? '<table class="bs-print-sum"><tr><th>Name</th><th>Verdict</th><th>Checked</th></tr>' +
         results.map(r => '<tr><td>' + esc(r.name) + '</td><td>' + esc(WORD[r.verdict] || r.verdict) + '</td><td>' +

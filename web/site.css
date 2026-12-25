@@ -22,4 +22,7 @@
 @media(max-width:760px){.pagehead{padding:56px 0 24px}.cards{grid-template-columns:1fr}.card,.card+.card{padding:22px 0;border-right:0;border-bottom:1px solid var(--line);min-height:0}.planbox{padding:22px;box-shadow:8px 8px 0 var(--acid)}.planbox strong{font-size:52px}}
 .apkbox{display:flex;flex-direction:column;align-items:flex-start;gap:8px}.apkbox .droid{margin-bottom:6px}.apkbox strong{font-size:clamp(30px,5vw,44px)!important;letter-spacing:-.04em;line-height:1.05}.apkbtn{font-size:13px;padding:18px 24px}.steps{padding-left:22px;font-size:15px;line-height:1.8;color:#3d4145}.steps li{margin:8px 0}.hint.small{font-size:11px;opacity:.75;margin-top:28px}
 .apkicon{vertical-align:-4px;margin-right:8px;border-radius:5px;box-shadow:0 1px 3px rgba(0,0,0,.18)}.sitemenu a .apkicon{margin-right:10px}.apkbox .droid{border-radius:16px;box-shadow:0 8px 22px rgba(22,184,166,.35)}
-.brand img.ns-logo{width:auto;height:36px;border-radius:0;background:none;object-fit:contain}.foot-brand .brand img.ns-logo{height:40px}@media(max-width:760px){.brand img.ns-logo{height:34px}}
+.brand img.ns-logo{width:auto;height:36px;border-radius:0;background:none;object-fit:contain}.foot-brand .brand img.ns-logo{height:40px}
+/* NameSift dark header so the logo pops */.topbar{background:#0b1020;color:#fff;position:relative;z-index:30}.topbar .top{border-bottom:0}.topbar .nav a{color:#fff}.topbar .nav a[aria-current=page]{color:var(--acid)}.topbar .nav .navcta{background:#fff;color:#0b1020}.topbar .menubtn{background:#1c2440}.topbar .menubtn:hover{background:#26305a}
+@media(max-width:760px){.brand img.ns-logo{height:32px}}
+html.bs-app .topbar{display:none!important}

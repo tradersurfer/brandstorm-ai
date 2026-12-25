@@ -1,4 +1,4 @@
-"""Build BrandStorm's public pages from one layout.
+"""Build Namesift's public pages from one layout.
 
 Every page gets its own URL, title and description. No page links to a
 "#section" of another page. Run from the repo root:
@@ -31,7 +31,7 @@ def part(name):
 
 
 # Colorful app badge for "Android app" links (original artwork: green-to-teal tile,
-# white phone, gold BrandStorm bolt). Small version for menu and footer links.
+# white phone, gold bolt). Small version for menu and footer links.
 def android_badge(size, cls="apkicon"):
     return ('<svg class="%s" viewBox="0 0 48 48" width="%d" height="%d" aria-hidden="true" focusable="false">'
         '<defs><linearGradient id="apkg%d" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#3ddc84"/><stop offset=".55" stop-color="#16b8a6"/><stop offset="1" stop-color="#3448e8"/></linearGradient></defs>'
@@ -68,8 +68,7 @@ def header(path):
         '<a href="%s"%s>%s</a>' % (h, ' aria-current="page"' if h == path else "", t) for h, t in MENU
     ) + '<a href="https://jecigroup.co" rel="noopener">JECI Group ↗</a>'
     return (
-        '<header class="wrap top"><a class="brand" href="/"><img src="/assets/brandstorm-logo.svg" alt="BrandStorm B-bolt">'
-        '<span>BRANDSTORM<sup class="tm">™</sup><small>NAME WITH CONFIDENCE</small></span></a>'
+        '<header class="wrap top"><a class="brand" href="/"><img class="ns-logo" src="/assets/namesift-logo-light.png" alt="Namesift" width="132" height="36"></a>'
         '<nav class="nav">' + nav +
         '<button type="button" class="menubtn" id="menuBtn" aria-label="Open menu" aria-expanded="false" aria-controls="siteMenu">'
         '<span></span><span></span><span></span></button></nav>'
@@ -78,12 +77,12 @@ def header(path):
 
 
 FOOTER = """<footer class="sitefoot"><div class="wrap">
-<div class="foot-top"><div class="foot-brand"><a class="brand" href="/"><img src="/assets/brandstorm-logo.svg" alt="" width="38" height="38"><span>BRANDSTORM<sup class="tm">™</sup></span></a><p>BrandStorm helps founders check a business name against live trademark, domain, social and state records before they build on it.</p><span class="statuspill" id="statusPill"><i></i><b id="statusText">Free checks open</b></span></div>
+<div class="foot-top"><div class="foot-brand"><a class="brand" href="/"><img class="ns-logo" src="/assets/namesift-logo-dark.png" alt="Namesift" width="147" height="40"></a><p>Namesift helps founders check a business name against live trademark, domain, social and state records before they build on it.</p><span class="statuspill" id="statusPill"><i></i><b id="statusText">Free checks open</b></span></div>
 <nav class="foot-cols" aria-label="Footer"><div><h4>Product</h4><a href="/">Check a name</a><a href="/how-it-works">How it works</a><a href="/library">Your library</a><a href="/rejected">Rejected names</a><a href="/android" class="apklink">ICON_SMALLAndroid app</a><a href="/login">Log in</a></div>
 <div><h4>Plans</h4><a href="/pricing">Pricing</a><a href="/plans/starter">Starter</a><a href="/plans/pro">Pro</a><a href="/plans/full-report">Full report <em>Coming soon</em></a></div>
 <div><h4>Company</h4><a href="/about">About</a><a href="/contact">Contact</a><a href="/waitlist">Product news</a><a href="https://jecigroup.co" rel="noopener">JECI Group ↗</a></div>
 <div><h4>Policies</h4><a href="/terms">Terms</a><a href="/privacy">Privacy</a><a href="/refunds">Refunds</a></div></nav></div>
-<div class="foot-bar"><span>© 2026 JECI Group, LLC. BrandStorm™ is a JECI Group product.</span><span>Screening information only. Not legal advice or trademark clearance.</span></div>
+<div class="foot-bar"><span>© 2026 JECI Group, LLC. Namesift™ is a JECI Group product.</span><span>Screening information only. Not legal advice or trademark clearance.</span></div>
 </div></footer>
 """
 
@@ -168,11 +167,11 @@ WAITLIST_FORM = """<section class="wrap section"><form class="waitlist" id="wait
 LOGIN_FORM = """<section class="wrap section"><form class="waitlist" id="loginForm" novalidate><label for="loginEmail">Log in with your email</label><div class="waitline"><input id="loginEmail" type="email" required maxlength="254" autocomplete="email" inputmode="email" placeholder="Email you paid with"><button type="submit" id="loginBtn">LOG IN ↗</button></div><p class="hint" id="loginMsg" role="status">Use the email on your Stripe receipt. We email you a link that logs you in. No password needed.</p><p class="hint" id="loginSoon" hidden>Email log in links are coming soon. For now, your payment email switches your plan on.</p></form><p class="pnav"><a href="/pricing">Not a member yet? See plans →</a></p></section>
 """
 
-HOME_CARDS = """<section class="wrap section"><div class="eyebrow">Explore BrandStorm</div><div class="cards">
+HOME_CARDS = """<section class="wrap section"><div class="eyebrow">Explore Namesift</div><div class="cards">
 <a class="card" href="/how-it-works"><b>How it works</b><span>Four live data tiers and one honest manual path, in one readable investigation.</span><i>Read more →</i></a>
 <a class="card" href="/pricing"><b>Pricing</b><span>Your first 20 checks each month are free. Starter is $19 a month and Pro is $49 a month.</span><i>See plans →</i></a>
 <a class="card" href="/library"><b>Your library</b><span>Save checks, group them into brand projects and download PDF reports.</span><i>Open library →</i></a>
-<a class="card" href="/about"><b>About</b><span>Why BrandStorm won't turn a question mark green.</span><i>About us →</i></a>
+<a class="card" href="/about"><b>About</b><span>Why Namesift won't turn a question mark green.</span><i>About us →</i></a>
 </div></section>
 """
 
@@ -180,20 +179,20 @@ PAID_NOTE = '<div class="paidnote" id="paidNote" role="status" hidden><div class
 
 LIB_SCRIPTS = ['/web/results.js', '/web/library.js', '/web/rejected.js']
 
-ANDROID_APK = "/download/BrandStorm.apk"
+ANDROID_APK = "/download/Namesift.apk"
 ANDROID_VERSION = "0.2.8"
 
 ANDROID_BODY = (
     '<section class="wrap section planpage"><div class="planbox apkbox">' + ANDROID_ICON +
-    '<strong>BrandStorm for Android</strong><span class="per">Version ' + ANDROID_VERSION + ' · about 3.5 MB · free</span>'
-    '<a class="startcta dark apkbtn" href="' + ANDROID_APK + '" download="BrandStorm.apk">Download the Android app ↓</a>'
+    '<strong>Namesift for Android</strong><span class="per">Version ' + ANDROID_VERSION + ' · about 3.5 MB · free</span>'
+    '<a class="startcta dark apkbtn" href="' + ANDROID_APK + '" download="Namesift.apk">Download the Android app ↓</a>'
     '<p class="hint">Android 8 or newer. Same checks, plans and log in as this site.</p></div></section>\n'
     '<section class="wrap section prose"><h2>Install it in 3 steps</h2>'
-    '<ol class="steps"><li>Tap <b>Download the Android app</b> on your phone, then open <b>BrandStorm.apk</b> when it finishes.</li>'
+    '<ol class="steps"><li>Tap <b>Download the Android app</b> on your phone, then open <b>Namesift.apk</b> when it finishes.</li>'
     '<li>If Android asks, tap <b>Settings</b> and turn on <b>Allow from this source</b> for your browser. You only do this once.</li>'
     '<li>Tap <b>Install</b>. If Google Play Protect warns about an unknown app, tap <b>More details</b>, then <b>Install anyway</b>.</li></ol>'
-    '<h2>Why the warning?</h2><p>BrandStorm isn\'t in Google Play yet, so Android asks before installing an app from a website. The app opens BrandStorm full screen and keeps your plan, library and log in the same as the site.</p>'
-    '<h2>On iPhone?</h2><p>The iPhone app is on the way. For now, open BrandStorm in Safari, tap Share, then <b>Add to Home Screen</b>.</p>'
+    '<h2>Why the warning?</h2><p>Namesift isn\'t in Google Play yet, so Android asks before installing an app from a website. The app opens Namesift full screen and keeps your plan, library and log in the same as the site.</p>'
+    '<h2>On iPhone?</h2><p>The iPhone app is on the way. For now, open Namesift in Safari, tap Share, then <b>Add to Home Screen</b>.</p>'
     '<p class="hint small">Android is a trademark of Google LLC.</p></section>\n'
 )
 
@@ -201,7 +200,7 @@ ANDROID_BODY = (
 PAGES = [
     {
         "path": "/", "file": "index.html",
-        "title": "BrandStorm — Check before you commit.",
+        "title": "Namesift — Check before you commit.",
         "desc": "Check a business or brand name against live USPTO marks, domains, social handles and state registry links in one search. Screening, not legal clearance. Nothing you search is stored.",
         "top": PAID_NOTE,
         "body": part("hero") + part("results") + part("library") + '<div class="bs-web-only">' + part("ticker") + part("stats") + '</div>' + HOME_CARDS + '<div class="bs-web-only">' + part("sample") + '</div>' + START,
@@ -209,15 +208,15 @@ PAGES = [
     },
     {
         "path": "/how-it-works", "file": "pages/how-it-works.html",
-        "title": "How it works — BrandStorm",
-        "desc": "How BrandStorm checks a name: DNS, live USPTO marks in every class, state registry links, social handles and an app-store manual path. Unknown stays unknown.",
-        "body": page_head("How it works", "One name. One honest investigation.", "BrandStorm runs every name through the same checks and tells you what each source actually found.")
+        "title": "How it works — Namesift",
+        "desc": "How Namesift checks a name: DNS, live USPTO marks in every class, state registry links, social handles and an app-store manual path. Unknown stays unknown.",
+        "body": page_head("How it works", "One name. One honest investigation.", "Namesift runs every name through the same checks and tells you what each source actually found.")
         + part("method") + part("truth") + part("sample") + START,
     },
     {
         "path": "/pricing", "file": "pages/pricing.html",
-        "title": "Pricing — BrandStorm",
-        "desc": "BrandStorm pricing: first check free, Starter $19 a month, Pro $49 a month, Full report coming soon.",
+        "title": "Pricing — Namesift",
+        "desc": "Namesift pricing: first check free, Starter $19 a month, Pro $49 a month, Full report coming soon.",
         "body": page_head("Pricing", "Start free. Go deeper when you need to.", "20 checks a month are free. Starter and Pro check out through Stripe. The Full report is coming soon.")
         + '<section class="section pricing"><div class="wrap">' + BILLING + PRICE_LINE
         + '<p class="pnav"><a href="/login">Paid already? Log in →</a><a href="/waitlist">Get product news →</a></p>'
@@ -225,20 +224,20 @@ PAGES = [
     },
     {
         "path": "/plans/starter", "file": "pages/plans-starter.html",
-        "title": "Starter plan — BrandStorm",
-        "desc": "BrandStorm Starter: $19 a month or $190 a year. 10 storms a month, 50 name checks, Library and PDF reports.",
+        "title": "Starter plan — Namesift",
+        "desc": "Namesift Starter: $19 a month or $190 a year. 10 storms a month, 50 name checks, Library and PDF reports.",
         "body": plan_page("starter"),
     },
     {
         "path": "/plans/pro", "file": "pages/plans-pro.html",
-        "title": "Pro plan — BrandStorm",
-        "desc": "BrandStorm Pro: $49 a month or $490 a year. Unlimited storms with fair use, five brand projects, priority runs.",
+        "title": "Pro plan — Namesift",
+        "desc": "Namesift Pro: $49 a month or $490 a year. Unlimited storms with fair use, five brand projects, priority runs.",
         "body": plan_page("pro"),
     },
     {
         "path": "/plans/full-report", "file": "pages/plans-full-report.html",
-        "title": "Full report — BrandStorm",
-        "desc": "The BrandStorm Full report: one deep report for a single brand, $29 one time. Coming soon.",
+        "title": "Full report — Namesift",
+        "desc": "The Namesift Full report: one deep report for a single brand, $29 one time. Coming soon.",
         "body": page_head("Plans / Full report", "Full report.", "One deep report for a single brand. $29 one time, no subscription.")
         + '<section class="wrap section planpage"><div class="planbox"><strong>$29</strong><span class="per">one time</span>'
         '<span class="wait">Coming soon</span><p class="hint">The Full report isn\'t on sale yet. Join the list and we\'ll email you when it opens.</p>'
@@ -247,52 +246,52 @@ PAGES = [
     },
     {
         "path": "/library", "file": "pages/library.html",
-        "title": "Your library — BrandStorm",
-        "desc": "Your saved BrandStorm checks, brand projects and PDF reports. Saved on this device only.",
+        "title": "Your library — Namesift",
+        "desc": "Your saved Namesift checks, brand projects and PDF reports. Saved on this device only.",
         "body": part("library").replace('id="library" hidden', 'id="library" data-always')
         + part("results") + '<section class="wrap"><p class="pnav"><a href="/rejected">Names you ruled out →</a><a href="/">Check a new name →</a></p></section>\n',
         "scripts": LIB_SCRIPTS + ["/web/check.js"],
     },
     {
         "path": "/rejected", "file": "pages/rejected.html",
-        "title": "Rejected names — BrandStorm",
+        "title": "Rejected names — Namesift",
         "desc": "Names you checked that came back Reject or Hold, with the reasons and trademark classes behind each. Saved on this device only.",
         "body": '<section class="wrap library" id="rejected"><div class="eyebrow">Rejected names / saved on this device</div>'
         '<h2>Names you ruled out.</h2><p class="lede">Every check that comes back Reject or Hold lands here with the reasons and the trademark classes behind it. '
-        'Check one of these again and BrandStorm tells you why it failed before you spend a check. It stays in this browser. BrandStorm\'s servers keep nothing.</p>'
+        'Check one of these again and Namesift tells you why it failed before you spend a check. It stays in this browser. Namesift\'s servers keep nothing.</p>'
         '<div id="bsRejected"></div></section>'
         '<section class="wrap"><p class="pnav"><a href="/library">← Your library</a><a href="/">Check a new name →</a></p></section>\n',
         "scripts": LIB_SCRIPTS,
     },
     {
         "path": "/login", "file": "pages/login.html",
-        "title": "Log in — BrandStorm",
-        "desc": "Log in to BrandStorm with the email you paid with. We email you a one-time link. No password.",
+        "title": "Log in — Namesift",
+        "desc": "Log in to Namesift with the email you paid with. We email you a one-time link. No password.",
         "body": page_head("Members", "Log in.", "Use the email on your Stripe receipt to switch on Library, PDF reports and projects on this device.") + LOGIN_FORM,
         "scripts": LIB_SCRIPTS + ["/web/login.js"],
     },
     {
         "path": "/waitlist", "file": "pages/waitlist.html",
-        "title": "Product news — BrandStorm",
-        "desc": "Get an email when the BrandStorm Full report and new features ship.",
-        "body": page_head("Product news", "Be first to hear what's next.", "Join the list for the Full report and new BrandStorm features. One email when they ship.") + WAITLIST_FORM,
+        "title": "Product news — Namesift",
+        "desc": "Get an email when the Namesift Full report and new features ship.",
+        "body": page_head("Product news", "Be first to hear what's next.", "Join the list for the Full report and new Namesift features. One email when they ship.") + WAITLIST_FORM,
         "scripts": ["/web/waitlist.js"],
     },
     {
         "path": "/android", "file": "pages/android.html",
-        "title": "Android app — BrandStorm",
-        "desc": "Download the free BrandStorm Android app. Check a business name against live trademark, domain, social and state records from your phone.",
-        "body": page_head("Android app", "BrandStorm on your phone.", "Download the free Android app and check names in one tap.") + ANDROID_BODY + START,
+        "title": "Android app — Namesift",
+        "desc": "Download the free Namesift Android app. Check a business name against live trademark, domain, social and state records from your phone.",
+        "body": page_head("Android app", "Namesift on your phone.", "Download the free Android app and check names in one tap.") + ANDROID_BODY + START,
     },
     {
         "path": "/about", "file": "pages/about.html",
-        "title": "About — BrandStorm",
-        "desc": "BrandStorm is a JECI Group product that checks business names against live records. Screening, not legal clearance.",
-        "body": page_head("About", "Evidence over enthusiasm.", "A name can sound perfect and still collide with a live mark, a domain, or an existing business. BrandStorm brings the available signals into one readable investigation.")
+        "title": "About — Namesift",
+        "desc": "Namesift is a JECI Group product that checks business names against live records. Screening, not legal clearance.",
+        "body": page_head("About", "Evidence over enthusiasm.", "A name can sound perfect and still collide with a live mark, a domain, or an existing business. Namesift brings the available signals into one readable investigation.")
         + part("truth")
-        + '<section class="wrap section prose"><h2>What BrandStorm is</h2><p>BrandStorm is a <a href="https://jecigroup.co" rel="noopener">JECI Group</a> product. It checks the exact name you give it against domains, live USPTO marks in every class and social handles, with state registry links for the states you list.</p>'
-        '<h2>What it isn\'t</h2><p>BrandStorm is screening information only. It is not legal advice or trademark clearance. A PRELIMINARY PASS is a screening signal, never a promise that a name is available to register.</p>'
-        '<h2>Your searches</h2><p>Nothing you search is stored. Your Library stays in your own browser. BrandStorm\'s servers keep nothing.</p></section>\n'
+        + '<section class="wrap section prose"><h2>What Namesift is</h2><p>Namesift is a <a href="https://jecigroup.co" rel="noopener">JECI Group</a> product. It checks the exact name you give it against domains, live USPTO marks in every class and social handles, with state registry links for the states you list.</p>'
+        '<h2>What it isn\'t</h2><p>Namesift is screening information only. It is not legal advice or trademark clearance. A PRELIMINARY PASS is a screening signal, never a promise that a name is available to register.</p>'
+        '<h2>Your searches</h2><p>Nothing you search is stored. Your Library stays in your own browser. Namesift\'s servers keep nothing.</p></section>\n'
         + START,
     },
 ]
@@ -309,70 +308,70 @@ def policy_body(eyebrow, title, intro, sections):
 POLICY_PAGES = [
     {
         "path": "/terms", "file": "pages/terms.html",
-        "title": "Terms — BrandStorm",
-        "desc": "The terms for using BrandStorm, the business name screening tool from JECI Group.",
+        "title": "Terms — Namesift",
+        "desc": "The terms for using Namesift, the business name screening tool from JECI Group.",
         "body": lambda: policy_body("Policies", "Terms of use.",
-            "The plain rules for using BrandStorm. By running a check or buying a plan, you agree to them.", [
-            ("Who we are", ["BrandStorm is a software product from JECI Group, LLC (\"we\"). It runs at brandstorm.jecigroup.co."]),
-            ("What BrandStorm does", ["BrandStorm checks a name you type against public sources: USPTO trademark records, domain names, social media handles, Apple App Store listings and some state business registries. It shows what those sources said at the time of the check.",
-                "BrandStorm is screening information only. It is not legal advice, a trademark clearance opinion or a promise that a name is free to use or register. Sources can be incomplete, slow to update or unavailable, and when a source doesn't answer we say so instead of guessing. Talk to a trademark attorney before you file, rename or launch."]),
+            "The plain rules for using Namesift. By running a check or buying a plan, you agree to them.", [
+            ("Who we are", ["Namesift is a software product from JECI Group, LLC (\"we\"). It runs at brandstorm.jecigroup.co."]),
+            ("What Namesift does", ["Namesift checks a name you type against public sources: USPTO trademark records, domain names, social media handles, Apple App Store listings and some state business registries. It shows what those sources said at the time of the check.",
+                "Namesift is screening information only. It is not legal advice, a trademark clearance opinion or a promise that a name is free to use or register. Sources can be incomplete, slow to update or unavailable, and when a source doesn't answer we say so instead of guessing. Talk to a trademark attorney before you file, rename or launch."]),
             ("Plans and limits", ["The Free plan includes 20 name checks a month. Starter ($19 a month or $190 a year) includes 50 checks a month plus your Library and PDF reports. Pro ($49 a month or $490 a year) has no monthly check cap, with fair use, and adds brand projects. The Pricing page shows the current plans.",
                 "Every plan has a short per-minute limit to keep the service fast for everyone."]),
             ("Billing", ["Stripe processes payments. Paid plans renew automatically each month or year until you cancel. Prices are in US dollars.",
                 "You can cancel anytime by contacting us from the email you paid with at " + contact_line() + ". Your plan stays on until the end of the period you paid for. Refunds follow our <a href=\"/refunds\">Refund policy</a>."]),
-            ("Fair use", ["Don't use BrandStorm to break the law, to overload the service, or to run automated bulk checks through the website. Don't try to get around plan limits or resell results as your own service. We may pause access that does."]),
-            ("Results as they are", ["We work to keep results accurate, but BrandStorm is provided as it is, without guarantees. To the extent the law allows, we are not liable for decisions you make based on a check, and our total liability for any claim is limited to what you paid us in the 12 months before it."]),
-            ("Changes", ["We may update BrandStorm, its plans or these terms. If a change affects what you pay, we'll tell you before it applies. Using BrandStorm after a change means you accept it."]),
+            ("Fair use", ["Don't use Namesift to break the law, to overload the service, or to run automated bulk checks through the website. Don't try to get around plan limits or resell results as your own service. We may pause access that does."]),
+            ("Results as they are", ["We work to keep results accurate, but Namesift is provided as it is, without guarantees. To the extent the law allows, we are not liable for decisions you make based on a check, and our total liability for any claim is limited to what you paid us in the 12 months before it."]),
+            ("Changes", ["We may update Namesift, its plans or these terms. If a change affects what you pay, we'll tell you before it applies. Using Namesift after a change means you accept it."]),
             ("Contact", ["Questions about these terms: " + contact_line() + "."]),
         ]),
     },
     {
         "path": "/privacy", "file": "pages/privacy.html",
-        "title": "Privacy — BrandStorm",
-        "desc": "What BrandStorm collects, what it doesn't, and who it shares data with. Nothing you search is stored.",
+        "title": "Privacy — Namesift",
+        "desc": "What Namesift collects, what it doesn't, and who it shares data with. Nothing you search is stored.",
         "body": lambda: policy_body("Policies", "Privacy.",
             "Short version: names you check aren't stored, your Library stays on your device, and we keep only what billing needs.", [
-            ("Names you check", ["When you run a check, the name is sent to the public sources that answer it: domain lookups (Google and Cloudflare DNS), the USPTO trademark search, YouTube, LinkedIn and Facebook profile pages, Apple's App Store search and, for states you list, state open-data registries. BrandStorm does not save the names you check or log them."]),
+            ("Names you check", ["When you run a check, the name is sent to the public sources that answer it: domain lookups (Google and Cloudflare DNS), the USPTO trademark search, YouTube, LinkedIn and Facebook profile pages, Apple's App Store search and, for states you list, state open-data registries. Namesift does not save the names you check or log them."]),
             ("Your Library", ["Saved checks, rejected names, brand projects and PDF reports live in your own browser's storage on that device. They never reach our servers. Clearing your browser data deletes them."]),
-            ("Check counter", ["To count free checks, BrandStorm sets one small cookie (bs_q) that holds this month's count and your plan. It is signed so it can't be edited, it is only sent to BrandStorm's own server, and it holds no name you checked."]),
+            ("Check counter", ["To count free checks, Namesift sets one small cookie (bs_q) that holds this month's count and your plan. It is signed so it can't be edited, it is only sent to Namesift's own server, and it holds no name you checked."]),
             ("Payments and plans", ["Stripe handles checkout and stores your payment details; we never see your card number. To switch on your plan, our server keeps a scrambled (hashed) copy of the email you paid with, your Stripe customer and subscription IDs, and your plan status, in private storage on Vercel."]),
             ("Log in emails", ["If you log in by email, we send a one-time link to the address you enter. We keep a scrambled copy of the link and of your device session (30 days), not the link itself."]),
-            ("Product news list", ["If you join the Product news list, your email and plan interest go to our inbox through FormSubmit, a form service. We use it only to tell you about BrandStorm."]),
+            ("Product news list", ["If you join the Product news list, your email and plan interest go to our inbox through FormSubmit, a form service. We use it only to tell you about Namesift."]),
             ("Who we share with", ["The services above (Stripe, Vercel, FormSubmit, the email service we use for log in links, and the public sources a check asks). We don't sell your data and there is no advertising tracking on the site."]),
             ("Your choices", ["You can ask us to delete the plan records tied to your email, or ask what we hold, at " + contact_line() + "."]),
         ]),
     },
     {
         "path": "/refunds", "file": "pages/refunds.html",
-        "title": "Refund policy — BrandStorm",
-        "desc": "BrandStorm refunds: a full refund within 7 days of any charge, and cancel anytime after that.",
+        "title": "Refund policy — Namesift",
+        "desc": "Namesift refunds: a full refund within 7 days of any charge, and cancel anytime after that.",
         "body": lambda: policy_body("Policies", "Refund policy.",
             "Full refund within 7 days of a charge. Cancel anytime after that and keep your plan to the end of the period.", [
-            ("7-day refund", ["If you ask within 7 days of any BrandStorm charge, monthly or yearly, we refund that charge in full. No questions needed."]),
+            ("7-day refund", ["If you ask within 7 days of any Namesift charge, monthly or yearly, we refund that charge in full. No questions needed."]),
             ("After 7 days", ["You can cancel anytime. We don't refund the rest of a period you've already paid for, but your plan stays on until that period ends, and you won't be charged again."]),
             ("How to ask", ["Email " + contact_line() + " from the address you paid with, and say whether you want a refund, a cancel or both. Refunds go back to the card or account you paid with through Stripe, and usually show up within 5 to 10 business days, depending on your bank."]),
         ]),
     },
     {
         "path": "/contact", "file": "pages/contact.html",
-        "title": "Contact — BrandStorm",
-        "desc": "How to reach BrandStorm for help, billing, cancellations and refunds.",
+        "title": "Contact — Namesift",
+        "desc": "How to reach Namesift for help, billing, cancellations and refunds.",
         "body": lambda: policy_body("Contact", "Talk to us.",
             "Questions, billing, a cancel or a refund: we read every message.", [
             ("Email", ["Write to " + contact_line() + ". For billing, use the email you paid with so we can find your plan."]),
             ("Before you write", ["Results look odd? Every check shows which sources answered and which didn't. The <a href=\"/how-it-works\">How it works</a> page explains each one."]),
-            ("Company", ["BrandStorm is a product of <a href=\"https://jecigroup.co\" rel=\"noopener\">JECI Group, LLC</a>, Washington, DC."]),
+            ("Company", ["Namesift is a product of <a href=\"https://jecigroup.co\" rel=\"noopener\">JECI Group, LLC</a>, Washington, DC."]),
         ]),
     },
 ]
 
-# Phone app mode. The BrandStorm app adds "BrandStormApp/" to its user agent; only then
+# Phone app mode. The app adds "NamesiftApp/" (older builds: "BrandStormApp/") to its user agent; only then
 # does the page get html.bs-app (app shell, tabs, drawer) and smooth page changes.
 # The public website never matches, so nothing changes for browser visitors.
 # Preview it in a phone browser by opening any page with ?bsapp=1 (lasts for that tab).
 APP_HEAD = (
     '<script>(function(){try{if(/[?&]bsapp=1/.test(location.search))sessionStorage.setItem("bsapp","1");}catch(e){}'
-    'var on=/BrandStormApp\\//.test(navigator.userAgent);try{on=on||sessionStorage.getItem("bsapp")==="1";}catch(e){}'
+    'var on=/(BrandStorm|Namesift)App\\//.test(navigator.userAgent);try{on=on||sessionStorage.getItem("bsapp")==="1";}catch(e){}'
     'if(on){var d=document.documentElement;d.classList.add("bs-app");'
     'var s=document.createElement("style");s.textContent="@view-transition{navigation:auto}";document.head.appendChild(s);'
     'var m=document.querySelector("meta[name=theme-color]");if(m)m.content="#050b20";}})();</script>\n'
@@ -389,7 +388,7 @@ def render(pg):
         '<meta name="theme-color" content="#f1f0eb">\n'
         '<title>%s</title>\n<meta name="description" content="%s">\n'
         '<link rel="canonical" href="%s">\n'
-        '<meta property="og:title" content="%s">\n<meta property="og:description" content="%s">\n<meta property="og:url" content="%s">\n'
+        '<meta property="og:title" content="%s">\n<meta property="og:description" content="%s">\n<meta property="og:url" content="%s">\n<meta property="og:image" content="https://brandstorm.jecigroup.co/assets/namesift-og.png">\n<meta name="twitter:card" content="summary_large_image">\n'
         '<link rel="manifest" href="/web/manifest.webmanifest">\n'
         '<link rel="icon" href="/favicon.ico" sizes="any">\n<link rel="icon" href="/web/icon.svg" type="image/svg+xml">\n'
         '<link rel="apple-touch-icon" href="/web/icons/apple-touch-icon.png">\n'

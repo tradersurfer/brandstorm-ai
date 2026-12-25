@@ -32,7 +32,7 @@ from .generator import compact
 from .regions import resolve_states
 
 DISCLAIMER = (
-    "BrandStorm results are information from public sources, checked at the time "
+    "Namesift results are information from public sources, checked at the time "
     "shown. They are not legal advice or a trademark clearance opinion. Talk to a "
     "trademark attorney before you file, rename or launch."
 )
@@ -120,7 +120,7 @@ def verdict(result: dict) -> tuple[str, list[str]]:
     cov = us.get("coverage") or {}
     if us.get("status") == "ok" and cov and cov.get("complete") is False and not (exact_target or exact_other):
         bump(CAUTION)
-        reasons.append(f"USPTO has {cov.get('total')} live marks containing this name. BrandStorm read the "
+        reasons.append(f"USPTO has {cov.get('total')} live marks containing this name. Namesift read the "
                        f"{cov.get('read')} closest and found no exact match, but not every class was fully read.")
     if us.get("status") == "unknown":
         bump(CAUTION)

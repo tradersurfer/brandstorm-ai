@@ -13,7 +13,7 @@
     // Plain form post (FormSubmit's main path; its AJAX endpoint proved slow and unreliable).
     const f = document.createElement('form'); f.method = 'POST'; f.action = 'https://formsubmit.co/' + encodeURIComponent(waitTo); f.style.display = 'none';
     const back = location.origin + '/waitlist?joined=1';
-    Object.entries({ email, plan, source: 'brandstorm.jecigroup.co waitlist', _subject: 'New BrandStorm waitlist signup (' + plan + ')', _template: 'table', _captcha: 'false', _replyto: email, _next: back, _honey: '', _autoresponse: "Thanks for joining the BrandStorm list. We'll email you when new BrandStorm features ship. You can check a name free any time at brandstorm.jecigroup.co." })
+    Object.entries({ email, plan, source: 'brandstorm.jecigroup.co waitlist', _subject: 'New Namesift waitlist signup (' + plan + ')', _template: 'table', _captcha: 'false', _replyto: email, _next: back, _honey: '', _autoresponse: "Thanks for joining the BrandStorm list. We'll email you when new BrandStorm features ship. You can check a name free any time at brandstorm.jecigroup.co." })
       .forEach(([k, v]) => { const i = document.createElement('input'); i.type = 'hidden'; i.name = k; i.value = v; f.appendChild(i); });
     document.body.appendChild(f); f.submit();
   });

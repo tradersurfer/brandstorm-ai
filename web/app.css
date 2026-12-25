@@ -1,5 +1,5 @@
-/* BrandStorm app shell. Applies only inside the BrandStorm phone app (html.bs-app),
-   set by the head script when the app's user agent carries "BrandStormApp/".
+/* Namesift app shell. Applies only inside the Namesift phone app (html.bs-app),
+   set by the head script when the app's user agent carries "NamesiftApp/" or "BrandStormApp/".
    The public website never gets the bs-app class, so none of this touches it. */
 html.bs-app{--app-navy:#050b20;--app-navy2:#0d1636;--app-gold:#ffbf35;--app-top:56px;--app-tabs:64px;height:100%;background:var(--app-navy);scroll-behavior:auto}
 html.bs-app body{height:100dvh;overflow:hidden;display:flex;flex-direction:column;background:var(--paper);-webkit-tap-highlight-color:transparent;overscroll-behavior:none}

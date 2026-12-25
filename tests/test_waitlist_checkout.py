@@ -48,10 +48,10 @@ def test_mobile_edits_icons_menu_footer():
     assert 'rel="apple-touch-icon" href="/web/icons/apple-touch-icon.png"' in html
     assert os.path.exists("favicon.ico") and os.path.exists("apple-touch-icon.png")
     assert 'id="menuBtn"' in html and 'id="siteMenu"' in html and "CHECK A NAME ↗" not in html
-    assert "BRANDSTORM<sup class=\"tm\">™</sup>" in html
+    assert 'src="/assets/namesift-logo-light.png" alt="Namesift"' in html and "BRANDSTORM" not in html
     assert 'class="sitefoot"' in html and 'id="statusPill"' in html
     assert "NO INVENTED SIGNALS" not in html and "UNKNOWN MEANS UNKNOWN" not in html
-    assert "/assets/brandstorm-bolt.svg" in html and "<rect" not in open("assets/brandstorm-bolt.svg").read()
+    assert "/assets/namesift-mark.svg" in html and "<rect" not in open("assets/namesift-mark.svg").read()
 
 
 def _site():

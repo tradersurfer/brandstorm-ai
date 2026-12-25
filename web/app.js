@@ -1,6 +1,6 @@
-/* BrandStorm app shell: top bar, bottom tabs, left drawer, bottom sheet, share,
+/* Namesift app shell: top bar, bottom tabs, left drawer, bottom sheet, share,
    haptics, Android back button and offline saved names. Runs only inside the
-   BrandStorm phone app (html.bs-app). On the public website it does nothing. */
+   Namesift phone app (html.bs-app). On the public website it does nothing. */
 (function () {
   const root = document.documentElement;
   if (!root.classList.contains('bs-app')) return;
@@ -43,7 +43,7 @@
     ['/', 'Check', I.check], ['/library', 'Library', I.library], ['/rejected', 'Ruled out', I.rejected],
     ['/pricing', 'Plans', I.plans], ['/login', 'Account', I.account]
   ];
-  const TITLES = { '/': 'BrandStorm', '/library': 'Your library', '/rejected': 'Ruled out', '/pricing': 'Plans', '/login': 'Account',
+  const TITLES = { '/': 'Namesift', '/library': 'Your library', '/rejected': 'Ruled out', '/pricing': 'Plans', '/login': 'Account',
     '/how-it-works': 'How it works', '/waitlist': 'Product news', '/about': 'About', '/contact': 'Contact', '/terms': 'Terms',
     '/privacy': 'Privacy', '/refunds': 'Refunds', '/plans/starter': 'Starter', '/plans/pro': 'Pro', '/plans/full-report': 'Full report' };
   const DRAWER = [
@@ -59,13 +59,13 @@
   // ---------- build the shell ----------
   const top = el('<div class="app-top" role="banner">' +
     '<button type="button" class="app-ib" id="appMenu" aria-label="Open menu" aria-expanded="false">' + I.menu + '</button>' +
-    '<a class="app-title" href="/"><img src="/web/icons/icon-192.png" alt=""><span>' + (TITLES[path] || document.title.replace(/ — BrandStorm$/, '')) + '</span></a>' +
+    '<a class="app-title" href="/"><img src="/web/icons/icon-192.png" alt=""><span>' + (TITLES[path] || document.title.replace(/ — Namesift$/, '')) + '</span></a>' +
     '<button type="button" class="app-ib app-share" id="appShare" aria-label="Share this check" hidden>' + I.share + '</button></div>');
   const offline = el('<div class="app-offline" role="status">You\'re offline. Your saved names still open.</div>');
   const tabs = el('<nav class="app-tabs" aria-label="App">' + TABS.map(t =>
     '<a href="' + t[0] + '"' + (t[0] === tabPath ? ' aria-current="page"' : '') + '>' + t[2] + '<span>' + t[1] + '</span></a>').join('') + '</nav>');
   const scrim = el('<div class="app-scrim"></div>');
-  const drawer = el('<aside class="app-drawer" aria-label="More" aria-hidden="true"><header><img src="/web/icons/icon-192.png" alt=""><div>BrandStorm<small>NAME WITH CONFIDENCE</small></div></header><nav>' +
+  const drawer = el('<aside class="app-drawer" aria-label="More" aria-hidden="true"><header><img src="/web/icons/icon-192.png" alt=""><div>Namesift<small>NAME WITH CONFIDENCE</small></div></header><nav>' +
     DRAWER.map(d => d ? '<a href="' + d[0] + '"' + (d[0].startsWith('http') ? ' rel="noopener"' : '') + '>' + d[2] + '<span>' + d[1] + '</span></a>' : '<hr>').join('') +
     '</nav><div class="app-ver">Screening information only. Not legal advice.</div></aside>');
   const sheet = el('<div class="app-sheet" role="dialog" aria-label="Check actions" aria-hidden="true"><div class="grab"></div><h3 id="appSheetTitle">This check</h3>' +
@@ -122,12 +122,12 @@
     return { name: t('.rs-name'), verdict: t('.rs-verdict strong'), badge: t('.rs-badge'), summary: t('.rs-sum'), art };
   }
   function shareText(r) {
-    return 'I checked "' + r.name + '" on BrandStorm: ' + (r.verdict || r.badge) + '. ' + (r.summary ? r.summary + ' ' : '') +
+    return 'I checked "' + r.name + '" on Namesift: ' + (r.verdict || r.badge) + '. ' + (r.summary ? r.summary + ' ' : '') +
       'Check your own business name free at ' + SITE;
   }
   async function shareResult() {
     const r = current(); if (!r) return;
-    const text = shareText(r), title = 'BrandStorm: ' + r.name;
+    const text = shareText(r), title = 'Namesift: ' + r.name;
     try {
       if (Share) { await Share.share({ title, text, url: SITE, dialogTitle: 'Share this check' }); return; }
       if (navigator.share) { await navigator.share({ title, text, url: SITE }); return; }

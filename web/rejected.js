@@ -147,7 +147,7 @@
     const list = load().slice(0, cap()).filter(e => filter === 'all' || e.verdict === filter);
     const area = $('bsPrint');
     if (!area || !list.length) return;
-    area.innerHTML = '<header class="bs-print-head"><strong>BrandStorm rejected names</strong><span>' + list.length + ' name' + (list.length > 1 ? 's' : '') +
+    area.innerHTML = '<header class="bs-print-head"><strong>Namesift rejected names</strong><span>' + list.length + ' name' + (list.length > 1 ? 's' : '') +
       ' · made ' + esc(new Date().toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' })) + '</span></header>' +
       '<table class="bs-print-sum"><tr><th>Name</th><th>Verdict</th><th>Checked</th><th>Why</th></tr>' +
       list.map(e => '<tr><td>' + esc(e.name) + '</td><td>' + esc(WORD[e.verdict] || e.verdict) + '</td><td>' + esc(day(e.checked_at)) + '</td><td>' +

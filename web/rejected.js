@@ -105,15 +105,18 @@
   const CLASSWORD = c => {
     const R = window.BrandStormResults;
     const label = R && R.CLASS && R.CLASS[c.code] ? R.CLASS[c.code] + ' (' + Number(c.code) + ')' : 'class ' + Number(c.code);
-    return label + ': ' + (c.exact ? c.exact + ' same name' : '') + (c.exact && c.similar ? ', ' : '') + (c.similar ? c.similar + ' similar' : '');
+    return label + (c.exact ? ' (' + c.exact + ')' : '');
   };
   function item(e) {
     const cl = e.classes || [];
+    const ex = cl.filter(c => c.exact), sim = cl.filter(c => !c.exact);
+    const where = [ex.length ? 'same name in ' + ex.length + ' class' + (ex.length > 1 ? 'es' : '') : '',
+      sim.length ? 'similar names in ' + sim.length + ' more' : ''].filter(Boolean).join(', ');
     return '<li class="v-' + esc(e.verdict) + '"><div class="bs-rej-body"><b>' + esc(e.name) + '</b><span>' +
       esc(WORD[e.verdict] || e.verdict) + ' · checked ' + esc(day(e.checked_at)) + (e.times > 1 ? ' · checked ' + e.times + ' times' : '') +
-      (cl.length ? ' · trademark classes ' + esc(cl.map(c => Number(c.code)).join(', ')) : '') + '</span>' +
+      (where ? ' · trademarks: ' + esc(where) : '') + '</span>' +
       '<ul>' + (e.reasons || []).map(x => '<li>' + esc(x) + '</li>').join('') +
-      (cl.length ? '<li>' + esc(cl.slice(0, 4).map(CLASSWORD).join('; ')) + (cl.length > 4 ? '; and ' + (cl.length - 4) + ' more classes' : '') + '</li>' : '') +
+      (ex.length ? '<li>Same name in: ' + esc(ex.slice(0, 6).map(CLASSWORD).join('; ')) + (ex.length > 6 ? '; and ' + (ex.length - 6) + ' more classes' : '') + '.</li>' : '') +
       (e.partial ? '<li>Not every class was fully read in this check.</li>' : '') + '</ul></div>' +
       '<button type="button" class="bs-del" data-act="rejdel" data-key="' + esc(e.key) + '" aria-label="Take ' + esc(e.name) + ' off the list">✕</button></li>';
   }

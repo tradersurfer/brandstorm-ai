@@ -88,8 +88,16 @@ def verdict(result: dict) -> tuple[str, list[str]]:
             reasons.append(f"Live USPTO mark {m['wordmark']} (serial {m['serial']}) exists in class {where}. "
                            "Check whether its services overlap yours.")
         else:
-            reasons.append(f"Live USPTO mark {m['wordmark']} (serial {m['serial']}) exists in class {where}. "
-                           "Pick your classes to see whether it overlaps.")
+            n = (us.get("match_counts") or {}).get("exact") or len(exact_other)
+            n_cls = len([c for c in (us.get("classes") or []) if c.get("exact")]) or len(
+                {c for x in exact_other for c in (x.get("class_codes") or [])})
+            if n > 1:
+                reasons.append(f"{n} live USPTO marks use this exact name, across {n_cls} class"
+                               f"{'es' if n_cls != 1 else ''} (for example {m['wordmark']}, serial {m['serial']}, "
+                               f"class {where}). Compare what they cover with what you sell.")
+            else:
+                reasons.append(f"Live USPTO mark {m['wordmark']} (serial {m['serial']}) exists in class {where}. "
+                               "Compare what it covers with what you sell.")
     if similar_target:
         bump(CAUTION)
         reasons.append(f"{len(similar_target)} similar live mark(s) in your classes.")
@@ -132,7 +140,7 @@ def verdict(result: dict) -> tuple[str, list[str]]:
     if apple.get("status") == "taken" and apple.get("matches"):
         bump(CAUTION)
         a = apple["matches"][0]
-        by = f" by {a['seller']}" if a.get("seller") else ""
+        by = f" by {a['seller'].rstrip('.')}" if a.get("seller") else ""
         reasons.append(f"An App Store app is already named {a['name']}{by}.")
     handle = compact(result.get("name") or "")
     taken_on = [p for p, hs in ((result.get("social") or {}).get("platforms") or {}).items()

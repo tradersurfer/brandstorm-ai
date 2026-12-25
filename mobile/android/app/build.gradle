@@ -16,7 +16,7 @@ android {
         // CI passes the GitHub run number so each test build installs over the last one.
         def ciBuild = System.getenv("BRANDSTORM_VERSION_CODE") ?: "1"
         versionCode = ciBuild.toInteger()
-        versionName = "0.2." + ciBuild
+        versionName = "0.3." + ciBuild
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {
              // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.

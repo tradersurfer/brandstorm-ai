@@ -2,7 +2,7 @@ name: Android test build
 
 on:
   push:
-    branches: ["brandstorm/android-app"]
+    branches: ["brandstorm/android-app", "namesift/android-app"]
     paths: ["mobile/**", ".github/workflows/android-debug.yml"]
   workflow_dispatch:
 
@@ -46,17 +46,18 @@ jobs:
           path: mobile/BrandStorm-test-*.apk
           retention-days: 30
       - name: Publish test APK to android-test-builds branch
-        if: github.ref == 'refs/heads/brandstorm/android-app'
+        if: github.ref == 'refs/heads/brandstorm/android-app' || github.ref == 'refs/heads/namesift/android-app'
         env:
           RUN: ${{ github.run_number }}
           SHA: ${{ github.sha }}
+          OUT_BRANCH: ${{ github.ref == 'refs/heads/namesift/android-app' && 'namesift-test-builds' || 'android-test-builds' }}
         run: |
           mkdir -p /tmp/out && cp BrandStorm-test-*.apk /tmp/out/BrandStorm-test.apk && cp BrandStorm-release-unsigned.apk /tmp/out/
           cd /tmp/out
           printf 'BrandStorm Android test build %s from %s\n' "$RUN" "$SHA" > README.md
-          git init -q -b android-test-builds
+          git init -q -b "$OUT_BRANCH"
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add BrandStorm-test.apk BrandStorm-release-unsigned.apk README.md
           git commit -q -m "Android test build $RUN"
-          git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" android-test-builds
+          git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" "$OUT_BRANCH"

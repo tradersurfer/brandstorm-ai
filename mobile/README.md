@@ -1,4 +1,4 @@
-# BrandStorm mobile app
+# Namesift mobile app (formerly BrandStorm)
 
 Capacitor shell around the live site, https://brandstorm.jecigroup.co. Every page, check and plan comes from the site, so web updates reach the app with no new build.
 

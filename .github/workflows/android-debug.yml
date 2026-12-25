@@ -7,7 +7,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write  # publishes the test APK to the android-test-builds branch
 
 jobs:
   apk:
@@ -44,3 +44,18 @@ jobs:
           name: BrandStorm-android-test-${{ github.run_number }}
           path: mobile/BrandStorm-test-*.apk
           retention-days: 30
+      - name: Publish test APK to android-test-builds branch
+        if: github.ref == 'refs/heads/brandstorm/android-app'
+        env:
+          RUN: ${{ github.run_number }}
+          SHA: ${{ github.sha }}
+        run: |
+          mkdir -p /tmp/out && cp BrandStorm-test-*.apk /tmp/out/BrandStorm-test.apk
+          cd /tmp/out
+          printf 'BrandStorm Android test build %s from %s\n' "$RUN" "$SHA" > README.md
+          git init -q -b android-test-builds
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add BrandStorm-test.apk README.md
+          git commit -q -m "Android test build $RUN"
+          git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" android-test-builds

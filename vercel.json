@@ -67,6 +67,10 @@
       "destination": "/web/pages/waitlist.html"
     },
     {
+      "source": "/android",
+      "destination": "/web/pages/android.html"
+    },
+    {
       "source": "/about",
       "destination": "/web/pages/about.html"
     },
@@ -85,6 +89,10 @@
     {
       "source": "/contact",
       "destination": "/web/pages/contact.html"
+    },
+    {
+      "source": "/download/BrandStorm.apk",
+      "destination": "/web/downloads/BrandStorm.apk"
     }
   ],
   "headers": [
@@ -98,6 +106,36 @@
         {
           "key": "Referrer-Policy",
           "value": "strict-origin-when-cross-origin"
+        }
+      ]
+    },
+    {
+      "source": "/download/BrandStorm.apk",
+      "headers": [
+        {
+          "key": "Content-Type",
+          "value": "application/vnd.android.package-archive"
+        },
+        {
+          "key": "Content-Disposition",
+          "value": "attachment; filename=\"BrandStorm.apk\""
+        },
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=300, must-revalidate"
+        }
+      ]
+    },
+    {
+      "source": "/web/downloads/(.*)",
+      "headers": [
+        {
+          "key": "Content-Type",
+          "value": "application/vnd.android.package-archive"
+        },
+        {
+          "key": "Content-Disposition",
+          "value": "attachment; filename=\"BrandStorm.apk\""
         }
       ]
     }

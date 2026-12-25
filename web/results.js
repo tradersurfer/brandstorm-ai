@@ -80,7 +80,8 @@
     }
     if (cov.complete) {
       h += '<p>' + (hit.length ? 'No live match in the other ' + rest + ' classes. ' : 'No live match in any of the 45 classes. ') +
-        'We read all ' + esc(cov.total) + ' live mark' + (cov.total === 1 ? '' : 's') + ' that contain this name.</p>';
+        (!cov.total ? 'No live mark contains this name.' : cov.total === 1 ? 'We read the one live mark that contains this name.'
+          : 'We read all ' + esc(cov.total) + ' live marks that contain this name.') + '</p>';
     } else {
       h += '<p>USPTO lists ' + esc(cov.total) + ' live marks that contain this name. We read the ' + esc(cov.read) +
         ' closest ones, so the ' + rest + ' classes without a match above aren\'t fully checked. Search them on USPTO before you count on them.</p>';

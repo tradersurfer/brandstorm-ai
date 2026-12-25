@@ -83,9 +83,11 @@ def verdict(result: dict) -> tuple[str, list[str]]:
     if exact_other:
         bump(CONFLICT if not targets else CAUTION)
         m = exact_other[0]
-        where = ", ".join(m.get("class_codes") or []) or "an unlisted class"
+        codes = [str(int(c)) for c in (m.get("class_codes") or []) if str(c).isdigit()]
+        where = ("classes " + ", ".join(codes[:-1]) + " and " + codes[-1] if len(codes) > 1
+                 else ("class " + codes[0] if codes else "an unlisted class"))
         if targets:
-            reasons.append(f"Live USPTO mark {m['wordmark']} (serial {m['serial']}) exists in class {where}. "
+            reasons.append(f"Live USPTO mark {m['wordmark']} (serial {m['serial']}) exists in {where}. "
                            "Check whether its services overlap yours.")
         else:
             n = (us.get("match_counts") or {}).get("exact") or len(exact_other)
@@ -94,9 +96,9 @@ def verdict(result: dict) -> tuple[str, list[str]]:
             if n > 1:
                 reasons.append(f"{n} live USPTO marks use this exact name, across {n_cls} class"
                                f"{'es' if n_cls != 1 else ''} (for example {m['wordmark']}, serial {m['serial']}, "
-                               f"class {where}). Compare what they cover with what you sell.")
+                               f"{where}). Compare what they cover with what you sell.")
             else:
-                reasons.append(f"Live USPTO mark {m['wordmark']} (serial {m['serial']}) exists in class {where}. "
+                reasons.append(f"Live USPTO mark {m['wordmark']} (serial {m['serial']}) exists in {where}. "
                                "Compare what it covers with what you sell.")
     if similar_target:
         bump(CAUTION)

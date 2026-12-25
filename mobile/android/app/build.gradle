@@ -39,7 +39,9 @@ android {
             signingConfig signingConfigs.debug
         }
         release {
-            // Unsigned here; the release build is signed outside the public repo.
+            // Signed with the same shared debug key so the site download installs over
+            // test builds. Google Play builds need a private upload key instead.
+            signingConfig signingConfigs.debug
             minifyEnabled false
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
         }

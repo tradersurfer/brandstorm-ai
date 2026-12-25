@@ -1,7 +1,7 @@
 <?xml version='1.0' encoding='utf-8'?>
 <resources>
-    <string name="app_name">Namesift</string>
-    <string name="title_activity_main">Namesift</string>
+    <string name="app_name">NameSift</string>
+    <string name="title_activity_main">NameSift</string>
     <string name="package_name">co.jecigroup.brandstorm</string>
     <string name="custom_url_scheme">co.jecigroup.brandstorm</string>
 </resources>

@@ -38,12 +38,12 @@ jobs:
           cd android
           chmod +x gradlew
           ./gradlew --no-daemon assembleDebug assembleRelease
-          cp app/build/outputs/apk/debug/app-debug.apk "../BrandStorm-test-${{ github.run_number }}.apk"
-          cp app/build/outputs/apk/release/app-release-unsigned.apk "../BrandStorm-release-unsigned.apk"
+          cp app/build/outputs/apk/debug/app-debug.apk "../NameSift-test-${{ github.run_number }}.apk"
+          cp app/build/outputs/apk/release/app-release.apk "../NameSift-release.apk"
       - uses: actions/upload-artifact@v4
         with:
-          name: BrandStorm-android-test-${{ github.run_number }}
-          path: mobile/BrandStorm-test-*.apk
+          name: NameSift-android-test-${{ github.run_number }}
+          path: mobile/NameSift-test-*.apk
           retention-days: 30
       - name: Publish test APK to android-test-builds branch
         if: github.ref == 'refs/heads/brandstorm/android-app' || github.ref == 'refs/heads/namesift/android-app'
@@ -52,12 +52,12 @@ jobs:
           SHA: ${{ github.sha }}
           OUT_BRANCH: ${{ github.ref == 'refs/heads/namesift/android-app' && 'namesift-test-builds' || 'android-test-builds' }}
         run: |
-          mkdir -p /tmp/out && cp BrandStorm-test-*.apk /tmp/out/BrandStorm-test.apk && cp BrandStorm-release-unsigned.apk /tmp/out/
+          mkdir -p /tmp/out && cp NameSift-test-*.apk /tmp/out/NameSift-test.apk && cp NameSift-release.apk /tmp/out/
           cd /tmp/out
-          printf 'BrandStorm Android test build %s from %s\n' "$RUN" "$SHA" > README.md
+          printf 'NameSift Android test build %s from %s\n' "$RUN" "$SHA" > README.md
           git init -q -b "$OUT_BRANCH"
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add BrandStorm-test.apk BrandStorm-release-unsigned.apk README.md
+          git add NameSift-test.apk NameSift-release.apk README.md
           git commit -q -m "Android test build $RUN"
           git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" "$OUT_BRANCH"

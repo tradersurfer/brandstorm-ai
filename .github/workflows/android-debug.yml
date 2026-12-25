@@ -37,8 +37,9 @@ jobs:
         run: |
           cd android
           chmod +x gradlew
-          ./gradlew --no-daemon assembleDebug
+          ./gradlew --no-daemon assembleDebug assembleRelease
           cp app/build/outputs/apk/debug/app-debug.apk "../BrandStorm-test-${{ github.run_number }}.apk"
+          cp app/build/outputs/apk/release/app-release-unsigned.apk "../BrandStorm-release-unsigned.apk"
       - uses: actions/upload-artifact@v4
         with:
           name: BrandStorm-android-test-${{ github.run_number }}
@@ -50,12 +51,12 @@ jobs:
           RUN: ${{ github.run_number }}
           SHA: ${{ github.sha }}
         run: |
-          mkdir -p /tmp/out && cp BrandStorm-test-*.apk /tmp/out/BrandStorm-test.apk
+          mkdir -p /tmp/out && cp BrandStorm-test-*.apk /tmp/out/BrandStorm-test.apk && cp BrandStorm-release-unsigned.apk /tmp/out/
           cd /tmp/out
           printf 'BrandStorm Android test build %s from %s\n' "$RUN" "$SHA" > README.md
           git init -q -b android-test-builds
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add BrandStorm-test.apk README.md
+          git add BrandStorm-test.apk BrandStorm-release-unsigned.apk README.md
           git commit -q -m "Android test build $RUN"
           git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" android-test-builds

@@ -39,7 +39,8 @@ android {
             signingConfig signingConfigs.debug
         }
         release {
-            minifyEnabled true
+            // Unsigned here; the release build is signed outside the public repo.
+            minifyEnabled false
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
         }
     }

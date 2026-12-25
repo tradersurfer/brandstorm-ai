@@ -1,9 +1,9 @@
-# How BrandStorm screens a name
+# How NameSift screens a name
 
-This is the step-by-step process BrandStorm follows (and that a person should
+This is the step-by-step process NameSift (formerly BrandStorm) follows (and that a person should
 follow by hand where the app can't check automatically) before a business or
 product name is called usable. It was written while screening a new name for
-BrandStorm itself (Dec 25, 2026) and is shown to users at `/how-we-check`.
+the product itself (Dec 25, 2026) and is shown to users at `/how-we-check`.
 
 Screening is not legal clearance. A trademark attorney confirms before anyone
 files, prints, signs a lease or spends on a brand.
@@ -32,7 +32,7 @@ files, prints, signs a lease or spends on a brand.
 - Judge by how related the goods and services are, not by class number
   alone. Same buyers + similar name = stop. Unrelated goods (roofing,
   interior design) = note it and move on.
-- BrandStorm's automatic check today matches the exact name only. Until it
+- NameSift's automatic check today matches the exact name only. Until it
   flags similar marks, do this step by hand.
 
 ## 4. Unregistered (common-law) use

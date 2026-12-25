@@ -1,11 +1,11 @@
-/* BrandStorm app service worker. Registered only inside the BrandStorm phone app
+/* NameSift app service worker. Registered only inside the NameSift phone app
    (web/app.js), never on the public website. Pages load from the network first and
    fall back to a saved copy, so the Library and Ruled out pages (and the names saved
    on the phone) still open without a connection. API calls are never cached. */
 const VERSION = 'bs-app-v1';
 const PAGES = ['/', '/library', '/rejected', '/pricing', '/login'];
 const ASSETS = ['/web/site.css', '/web/results.css', '/web/app.css', '/web/site.js', '/web/app.js', '/web/results.js',
-  '/web/library.js', '/web/rejected.js', '/web/check.js', '/web/login.js', '/assets/brandstorm-logo.svg',
+  '/web/library.js', '/web/rejected.js', '/web/check.js', '/web/login.js', '/assets/namesift-mark.svg', '/assets/namesift-logo-dark.svg',
   '/web/icons/icon-192.png', '/web/icon.svg', '/favicon.ico'];
 
 self.addEventListener('install', e => {

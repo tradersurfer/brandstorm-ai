@@ -95,8 +95,16 @@
       "destination": "/web/pages/contact.html"
     },
     {
+      "source": "/download/NameSift.apk",
+      "destination": "/web/downloads/NameSift.apk"
+    },
+    {
+      "source": "/download/Namesift.apk",
+      "destination": "/web/downloads/NameSift.apk"
+    },
+    {
       "source": "/download/BrandStorm.apk",
-      "destination": "/web/downloads/BrandStorm.apk"
+      "destination": "/web/downloads/NameSift.apk"
     }
   ],
   "headers": [
@@ -114,7 +122,7 @@
       ]
     },
     {
-      "source": "/download/BrandStorm.apk",
+      "source": "/download/(NameSift|Namesift|BrandStorm).apk",
       "headers": [
         {
           "key": "Content-Type",
@@ -122,7 +130,7 @@
         },
         {
           "key": "Content-Disposition",
-          "value": "attachment; filename=\"BrandStorm.apk\""
+          "value": "attachment; filename=\"NameSift.apk\""
         },
         {
           "key": "Cache-Control",
@@ -139,7 +147,7 @@
         },
         {
           "key": "Content-Disposition",
-          "value": "attachment; filename=\"BrandStorm.apk\""
+          "value": "attachment; filename=\"NameSift.apk\""
         }
       ]
     },

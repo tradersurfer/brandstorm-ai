@@ -8,7 +8,8 @@
     "errorPath": "offline.html"
   },
   "android": {
-    "backgroundColor": "#050b20"
+    "backgroundColor": "#050b20",
+    "allowMixedContent": false
   },
   "ios": {
     "backgroundColor": "#050b20",
@@ -19,5 +20,6 @@
       "style": "DARK",
       "insetsHandling": "native"
     }
-  }
+  },
+  "appendUserAgent": "BrandStormApp/0.2"
 }

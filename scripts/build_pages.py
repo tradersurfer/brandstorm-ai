@@ -38,6 +38,7 @@ MENU = [
     ("/rejected", "Rejected names"),
     ("/login", "Log in"),
     ("/waitlist", "Product news"),
+    ("/android", "Android app"),
     ("/about", "About"),
     ("/contact", "Contact"),
 ]
@@ -63,7 +64,7 @@ def header(path):
 
 FOOTER = """<footer class="sitefoot"><div class="wrap">
 <div class="foot-top"><div class="foot-brand"><a class="brand" href="/"><img src="/assets/brandstorm-logo.svg" alt="" width="38" height="38"><span>BRANDSTORM<sup class="tm">™</sup></span></a><p>BrandStorm helps founders check a business name against live trademark, domain, social and state records before they build on it.</p><span class="statuspill" id="statusPill"><i></i><b id="statusText">Free checks open</b></span></div>
-<nav class="foot-cols" aria-label="Footer"><div><h4>Product</h4><a href="/">Check a name</a><a href="/how-it-works">How it works</a><a href="/library">Your library</a><a href="/rejected">Rejected names</a><a href="/login">Log in</a></div>
+<nav class="foot-cols" aria-label="Footer"><div><h4>Product</h4><a href="/">Check a name</a><a href="/how-it-works">How it works</a><a href="/library">Your library</a><a href="/rejected">Rejected names</a><a href="/android">Android app</a><a href="/login">Log in</a></div>
 <div><h4>Plans</h4><a href="/pricing">Pricing</a><a href="/plans/starter">Starter</a><a href="/plans/pro">Pro</a><a href="/plans/full-report">Full report <em>Coming soon</em></a></div>
 <div><h4>Company</h4><a href="/about">About</a><a href="/contact">Contact</a><a href="/waitlist">Product news</a><a href="https://jecigroup.co" rel="noopener">JECI Group ↗</a></div>
 <div><h4>Policies</h4><a href="/terms">Terms</a><a href="/privacy">Privacy</a><a href="/refunds">Refunds</a></div></nav></div>
@@ -161,6 +162,29 @@ HOME_CARDS = """<section class="wrap section"><div class="eyebrow">Explore Brand
 PAID_NOTE = '<div class="paidnote" id="paidNote" role="status" hidden><div class="wrap"><strong>Payment received. Thank you.</strong> Stripe has emailed your receipt. <a href="/login">Log in</a> with the email you paid with to switch on Library, PDF and projects on this device. <button type="button" id="paidClose" aria-label="Close">×</button></div></div>\n'
 
 LIB_SCRIPTS = ['/web/results.js', '/web/library.js', '/web/rejected.js']
+# Plain phone-with-download icon (original, no third-party artwork).
+ANDROID_ICON = ('<svg class="droid" viewBox="0 0 48 48" width="56" height="56" aria-hidden="true" focusable="false">'
+    '<rect x="12" y="3" width="24" height="42" rx="5" fill="none" stroke="currentColor" stroke-width="3"/>'
+    '<path d="M24 14v14m-6-6 6 6 6-6" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>'
+    '<path d="M20 38h8" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg>')
+
+ANDROID_APK = "/download/BrandStorm.apk"
+ANDROID_VERSION = "0.1.5"
+
+ANDROID_BODY = (
+    '<section class="wrap section planpage"><div class="planbox apkbox">' + ANDROID_ICON +
+    '<strong>BrandStorm for Android</strong><span class="per">Version ' + ANDROID_VERSION + ' · about 3.5 MB · free</span>'
+    '<a class="startcta dark apkbtn" href="' + ANDROID_APK + '" download="BrandStorm.apk">Download the Android app ↓</a>'
+    '<p class="hint">Android 8 or newer. Same checks, plans and log in as this site.</p></div></section>\n'
+    '<section class="wrap section prose"><h2>Install it in 3 steps</h2>'
+    '<ol class="steps"><li>Tap <b>Download the Android app</b> on your phone, then open <b>BrandStorm.apk</b> when it finishes.</li>'
+    '<li>If Android asks, tap <b>Settings</b> and turn on <b>Allow from this source</b> for your browser. You only do this once.</li>'
+    '<li>Tap <b>Install</b>. If Google Play Protect warns about an unknown app, tap <b>More details</b>, then <b>Install anyway</b>.</li></ol>'
+    '<h2>Why the warning?</h2><p>BrandStorm isn\'t in Google Play yet, so Android asks before installing an app from a website. The app opens BrandStorm full screen and keeps your plan, library and log in the same as the site.</p>'
+    '<h2>On iPhone?</h2><p>The iPhone app is on the way. For now, open BrandStorm in Safari, tap Share, then <b>Add to Home Screen</b>.</p>'
+    '<p class="hint small">Android is a trademark of Google LLC.</p></section>\n'
+)
+
 
 PAGES = [
     {
@@ -241,6 +265,12 @@ PAGES = [
         "desc": "Get an email when the BrandStorm Full report and new features ship.",
         "body": page_head("Product news", "Be first to hear what's next.", "Join the list for the Full report and new BrandStorm features. One email when they ship.") + WAITLIST_FORM,
         "scripts": ["/web/waitlist.js"],
+    },
+    {
+        "path": "/android", "file": "pages/android.html",
+        "title": "Android app — BrandStorm",
+        "desc": "Download the free BrandStorm Android app. Check a business name against live trademark, domain, social and state records from your phone.",
+        "body": page_head("Android app", "BrandStorm on your phone.", "Download the free Android app and check names in one tap.") + ANDROID_BODY + START,
     },
     {
         "path": "/about", "file": "pages/about.html",

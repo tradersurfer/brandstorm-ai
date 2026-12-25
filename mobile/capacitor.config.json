@@ -1,0 +1,17 @@
+{
+  "appId": "co.jecigroup.brandstorm",
+  "appName": "BrandStorm",
+  "webDir": "www",
+  "server": {
+    "url": "https://brandstorm.jecigroup.co",
+    "androidScheme": "https",
+    "errorPath": "offline.html"
+  },
+  "android": {
+    "backgroundColor": "#050b20"
+  },
+  "ios": {
+    "backgroundColor": "#050b20",
+    "contentInset": "always"
+  }
+}

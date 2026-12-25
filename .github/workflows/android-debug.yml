@@ -1,0 +1,46 @@
+name: Android test build
+
+on:
+  push:
+    branches: ["brandstorm/android-app"]
+    paths: ["mobile/**", ".github/workflows/android-debug.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: mobile
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: mobile/package-lock.json
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - name: Install
+        run: npm ci
+      - name: Sync Capacitor
+        run: npx cap sync android
+      - name: Build debug APK
+        env:
+          BRANDSTORM_VERSION_CODE: ${{ github.run_number }}
+        run: |
+          cd android
+          chmod +x gradlew
+          ./gradlew --no-daemon assembleDebug
+          cp app/build/outputs/apk/debug/app-debug.apk "../BrandStorm-test-${{ github.run_number }}.apk"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: BrandStorm-android-test-${{ github.run_number }}
+          path: mobile/BrandStorm-test-*.apk
+          retention-days: 30

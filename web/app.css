@@ -1,0 +1,79 @@
+/* BrandStorm app shell. Applies only inside the BrandStorm phone app (html.bs-app),
+   set by the head script when the app's user agent carries "BrandStormApp/".
+   The public website never gets the bs-app class, so none of this touches it. */
+html.bs-app{--app-navy:#050b20;--app-navy2:#0d1636;--app-gold:#ffbf35;--app-top:56px;--app-tabs:64px;height:100%;background:var(--app-navy);scroll-behavior:auto}
+html.bs-app body{height:100dvh;overflow:hidden;display:flex;flex-direction:column;background:var(--paper);-webkit-tap-highlight-color:transparent;overscroll-behavior:none}
+html.bs-app .top,html.bs-app .sitefoot,html.bs-app .start,html.bs-app #siteMenu,html.bs-app .bs-web-only{display:none!important}
+html.bs-app main{flex:1;min-height:0;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;padding-bottom:24px}
+html.bs-app .wrap{width:calc(100% - 32px)}
+
+/* Top bar */
+.app-top{display:none}
+html.bs-app .app-top{display:flex;flex:none;height:var(--app-top);align-items:center;gap:6px;padding:0 6px;background:var(--app-navy);color:#fff;view-transition-name:app-top;user-select:none;-webkit-user-select:none}
+.app-top .app-ib{width:44px;height:44px;display:grid;place-items:center;border:0;background:none;color:#fff;border-radius:22px;padding:0}
+.app-top .app-ib:active{background:rgba(255,255,255,.12)}
+.app-top .app-ib svg{width:22px;height:22px}
+.app-top .app-title{flex:1;display:flex;align-items:center;gap:10px;min-width:0;font-weight:800;font-size:17px;letter-spacing:-.3px;text-decoration:none;color:#fff}
+.app-top .app-title img{width:28px;height:28px;border-radius:50%;background:#050b20}
+.app-top .app-title span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.app-top .app-share[hidden]{display:none}
+
+/* Bottom tabs */
+.app-tabs{display:none}
+html.bs-app .app-tabs{display:grid;grid-template-columns:repeat(5,1fr);flex:none;height:var(--app-tabs);background:var(--app-navy);border-top:1px solid rgba(255,255,255,.08);view-transition-name:app-tabs;user-select:none;-webkit-user-select:none}
+.app-tabs a{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;text-decoration:none;color:rgba(255,255,255,.62);font-size:11px;font-weight:700;letter-spacing:.2px;position:relative}
+.app-tabs a svg{width:23px;height:23px}
+.app-tabs a[aria-current=page]{color:#fff}
+.app-tabs a[aria-current=page]::before{content:"";position:absolute;top:7px;width:56px;height:30px;border-radius:15px;background:rgba(255,191,53,.18)}
+.app-tabs a[aria-current=page] svg{color:var(--app-gold)}
+.app-tabs a svg,.app-tabs a span{position:relative}
+.app-tabs a:active svg{transform:scale(.9)}
+
+/* Left drawer */
+.app-scrim{position:fixed;inset:0;background:rgba(5,11,32,.5);opacity:0;pointer-events:none;transition:opacity .2s;z-index:40}
+.app-scrim.on{opacity:1;pointer-events:auto}
+.app-drawer{position:fixed;top:0;bottom:0;left:0;width:min(300px,82vw);background:var(--paper);z-index:41;transform:translateX(-102%);transition:transform .22s ease;display:flex;flex-direction:column;box-shadow:8px 0 30px rgba(0,0,0,.2)}
+.app-drawer.on{transform:none}
+.app-drawer header{background:var(--app-navy);color:#fff;padding:22px 18px 18px;display:flex;align-items:center;gap:12px;font-weight:850;font-size:18px}
+.app-drawer header img{width:40px;height:40px;border-radius:50%}
+.app-drawer header small{display:block;font-size:10px;letter-spacing:2px;font-weight:700;color:rgba(255,255,255,.6)}
+.app-drawer nav{flex:1;overflow-y:auto;padding:8px 0}
+.app-drawer nav a{display:flex;align-items:center;gap:14px;padding:14px 20px;text-decoration:none;font-size:15px;font-weight:650;color:var(--ink)}
+.app-drawer nav a:active{background:rgba(0,0,0,.06)}
+.app-drawer nav a svg{width:20px;height:20px;color:var(--muted)}
+.app-drawer nav hr{border:0;border-top:1px solid var(--line);margin:8px 20px}
+.app-drawer .app-ver{padding:14px 20px 22px;font-size:11px;color:var(--muted)}
+
+/* Bottom sheet */
+.app-sheet{position:fixed;left:0;right:0;bottom:0;z-index:41;background:#fff;border-radius:20px 20px 0 0;padding:10px 16px 22px;transform:translateY(105%);transition:transform .22s ease;box-shadow:0 -10px 30px rgba(0,0,0,.18)}
+.app-sheet.on{transform:none}
+.app-sheet .grab{width:40px;height:4px;border-radius:2px;background:#d4d4cf;margin:0 auto 12px}
+.app-sheet h3{margin:0 4px 10px;font-size:16px;letter-spacing:-.3px}
+.app-sheet button{display:flex;align-items:center;gap:14px;width:100%;padding:15px 8px;border:0;background:none;font-size:15px;font-weight:650;color:var(--ink);border-radius:12px;text-align:left}
+.app-sheet button:active{background:rgba(0,0,0,.06)}
+.app-sheet button svg{width:22px;height:22px;color:var(--blue)}
+
+/* Toast + offline */
+.app-toast{position:fixed;left:50%;bottom:calc(var(--app-tabs,64px) + 16px);transform:translate(-50%,20px);background:var(--app-navy,#050b20);color:#fff;padding:11px 16px;border-radius:12px;font-size:13px;font-weight:600;opacity:0;transition:.2s;z-index:50;pointer-events:none;max-width:calc(100% - 32px)}
+.app-toast.on{opacity:1;transform:translate(-50%,0)}
+.app-offline{display:none}
+html.bs-app.bs-offline .app-offline{display:block;flex:none;background:var(--red);color:#fff;font-size:12px;font-weight:700;text-align:center;padding:7px 12px}
+
+/* Home in the app: the check form first, then quick tiles */
+html.bs-app .hero{min-height:0;padding:22px 0 8px}
+html.bs-app .hero-mark,html.bs-app .hero .eyebrow,html.bs-app .hero-copy{display:none}
+html.bs-app .hero h1{font-size:40px;line-height:.95;letter-spacing:-.06em;margin:4px 0 18px}
+html.bs-app .hero-foot{display:block}
+html.bs-app .ticker,html.bs-app .stats,html.bs-app .sample{display:none!important}
+html.bs-app .cards{grid-template-columns:1fr 1fr;gap:10px;border-top:0;margin-top:12px}
+html.bs-app .card,html.bs-app .card+.card{padding:16px;border:1px solid var(--line);border-radius:16px;background:#fff;min-height:0;gap:6px}
+html.bs-app .card b{font-size:17px}
+html.bs-app .card span{font-size:12px;line-height:1.45;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+html.bs-app .card i{display:none}
+html.bs-app .pagehead{padding:22px 0 8px}
+html.bs-app .pagehead h1{font-size:34px;line-height:1;letter-spacing:-.05em}
+html.bs-app .section{padding-top:18px;padding-bottom:18px}
+html.bs-app .pnav{margin-top:18px}
+html.bs-app .paidnote{flex:none}
+html.bs-app button,html.bs-app .startcta,html.bs-app .rs-chip{user-select:none;-webkit-user-select:none}
+html.bs-app input,html.bs-app select{font-size:16px}

@@ -1,0 +1,181 @@
+/* BrandStorm app shell: top bar, bottom tabs, left drawer, bottom sheet, share,
+   haptics, Android back button and offline saved names. Runs only inside the
+   BrandStorm phone app (html.bs-app). On the public website it does nothing. */
+(function () {
+  const root = document.documentElement;
+  if (!root.classList.contains('bs-app')) return;
+  const C = window.Capacitor || null;
+  const SITE = 'https://brandstorm.jecigroup.co';
+
+  function plugin(name) {
+    if (!C) return null;
+    try { return (C.Plugins && C.Plugins[name]) || (C.registerPlugin ? C.registerPlugin(name) : null); } catch (_) { return null; }
+  }
+  const Haptics = plugin('Haptics'), Share = plugin('Share'), App = plugin('App');
+
+  function buzz(kind) {
+    try {
+      if (Haptics) {
+        if (kind === 'ok' || kind === 'warn' || kind === 'bad') return Haptics.notification({ type: kind === 'ok' ? 'SUCCESS' : kind === 'warn' ? 'WARNING' : 'ERROR' }).catch(() => {});
+        return Haptics.impact({ style: kind === 'medium' ? 'MEDIUM' : 'LIGHT' }).catch(() => {});
+      }
+      if (navigator.vibrate) navigator.vibrate(kind === 'medium' ? 18 : 8);
+    } catch (_) { /* no haptics on this device */ }
+  }
+
+  const I = {
+    menu: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M4 12h10M4 17h16"/></svg>',
+    share: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M7 8l5-5 5 5M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/></svg>',
+    check: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2 4 14h7l-1 8 9-12h-7z"/></svg>',
+    library: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h12v18l-6-4-6 4z"/></svg>',
+    rejected: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="m6 6 12 12"/></svg>',
+    plans: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7l9-4 9 4-9 4z"/><path d="M3 12l9 4 9-4M3 17l9 4 9-4"/></svg>',
+    account: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg>',
+    info: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.5"/></svg>',
+    news: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h16v14H4z"/><path d="m4 6 8 7 8-7"/></svg>',
+    doc: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 3h7l5 5v13H7z"/><path d="M14 3v5h5"/></svg>',
+    out: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4h6v6M20 4l-9 9M18 14v6H4V6h6"/></svg>',
+    copy: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="8" y="8" width="13" height="13" rx="2"/><path d="M5 16V5a2 2 0 0 1 2-2h9"/></svg>',
+    save: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h12v18l-6-4-6 4z"/></svg>'
+  };
+
+  const TABS = [
+    ['/', 'Check', I.check], ['/library', 'Library', I.library], ['/rejected', 'Ruled out', I.rejected],
+    ['/pricing', 'Plans', I.plans], ['/login', 'Account', I.account]
+  ];
+  const TITLES = { '/': 'BrandStorm', '/library': 'Your library', '/rejected': 'Ruled out', '/pricing': 'Plans', '/login': 'Account',
+    '/how-it-works': 'How it works', '/waitlist': 'Product news', '/about': 'About', '/contact': 'Contact', '/terms': 'Terms',
+    '/privacy': 'Privacy', '/refunds': 'Refunds', '/plans/starter': 'Starter', '/plans/pro': 'Pro', '/plans/full-report': 'Full report' };
+  const DRAWER = [
+    ['/how-it-works', 'How it works', I.info], ['/waitlist', 'Product news', I.news], ['/about', 'About', I.info], ['/contact', 'Contact', I.news],
+    null, ['/terms', 'Terms', I.doc], ['/privacy', 'Privacy', I.doc], ['/refunds', 'Refunds', I.doc],
+    null, ['https://jecigroup.co', 'JECI Group', I.out]
+  ];
+  const path = location.pathname.replace(/\/+$/, '') || '/';
+  const tabPath = path.startsWith('/plans/') ? '/pricing' : path;
+
+  function el(html) { const t = document.createElement('template'); t.innerHTML = html.trim(); return t.content.firstChild; }
+
+  // ---------- build the shell ----------
+  const top = el('<div class="app-top" role="banner">' +
+    '<button type="button" class="app-ib" id="appMenu" aria-label="Open menu" aria-expanded="false">' + I.menu + '</button>' +
+    '<a class="app-title" href="/"><img src="/web/icons/icon-192.png" alt=""><span>' + (TITLES[path] || document.title.replace(/ — BrandStorm$/, '')) + '</span></a>' +
+    '<button type="button" class="app-ib app-share" id="appShare" aria-label="Share this check" hidden>' + I.share + '</button></div>');
+  const offline = el('<div class="app-offline" role="status">You\'re offline. Your saved names still open.</div>');
+  const tabs = el('<nav class="app-tabs" aria-label="App">' + TABS.map(t =>
+    '<a href="' + t[0] + '"' + (t[0] === tabPath ? ' aria-current="page"' : '') + '>' + t[2] + '<span>' + t[1] + '</span></a>').join('') + '</nav>');
+  const scrim = el('<div class="app-scrim"></div>');
+  const drawer = el('<aside class="app-drawer" aria-label="More" aria-hidden="true"><header><img src="/web/icons/icon-192.png" alt=""><div>BrandStorm<small>NAME WITH CONFIDENCE</small></div></header><nav>' +
+    DRAWER.map(d => d ? '<a href="' + d[0] + '"' + (d[0].startsWith('http') ? ' rel="noopener"' : '') + '>' + d[2] + '<span>' + d[1] + '</span></a>' : '<hr>').join('') +
+    '</nav><div class="app-ver">Screening information only. Not legal advice.</div></aside>');
+  const sheet = el('<div class="app-sheet" role="dialog" aria-label="Check actions" aria-hidden="true"><div class="grab"></div><h3 id="appSheetTitle">This check</h3>' +
+    '<button type="button" data-act="share">' + I.share + 'Share the result</button>' +
+    '<button type="button" data-act="save">' + I.save + 'Save to your library</button>' +
+    '<button type="button" data-act="copy">' + I.copy + 'Copy the name</button></div>');
+  const toast = el('<div class="app-toast" role="status"></div>');
+
+  const main = document.querySelector('main');
+  document.body.insertBefore(top, document.body.firstChild);
+  if (main) { main.parentNode.insertBefore(offline, main); main.parentNode.insertBefore(tabs, main.nextSibling); }
+  else document.body.appendChild(tabs);
+  [scrim, drawer, sheet, toast].forEach(n => document.body.appendChild(n));
+
+  let toastT;
+  function say(msg) { toast.textContent = msg; toast.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => toast.classList.remove('on'), 2200); }
+
+  // ---------- drawer + sheet ----------
+  function setDrawer(open) {
+    drawer.classList.toggle('on', open); drawer.setAttribute('aria-hidden', String(!open));
+    scrim.classList.toggle('on', open || sheet.classList.contains('on'));
+    top.querySelector('#appMenu').setAttribute('aria-expanded', String(open));
+    if (open) buzz('light');
+  }
+  function setSheet(open) {
+    sheet.classList.toggle('on', open); sheet.setAttribute('aria-hidden', String(!open));
+    scrim.classList.toggle('on', open || drawer.classList.contains('on'));
+    if (open) buzz('light');
+  }
+  top.querySelector('#appMenu').addEventListener('click', () => setDrawer(!drawer.classList.contains('on')));
+  scrim.addEventListener('click', () => { setDrawer(false); setSheet(false); });
+  let sx = null;
+  drawer.addEventListener('touchstart', e => { sx = e.touches[0].clientX; }, { passive: true });
+  drawer.addEventListener('touchend', e => { if (sx != null && sx - e.changedTouches[0].clientX > 60) setDrawer(false); sx = null; }, { passive: true });
+  let sy = null;
+  sheet.addEventListener('touchstart', e => { sy = e.touches[0].clientY; }, { passive: true });
+  sheet.addEventListener('touchend', e => { if (sy != null && e.changedTouches[0].clientY - sy > 60) setSheet(false); sy = null; }, { passive: true });
+
+  // ---------- tabs: haptic tap, no reload on the current tab, warm the others ----------
+  tabs.addEventListener('click', e => {
+    const a = e.target.closest('a'); if (!a) return;
+    buzz('light');
+    if (a.getAttribute('aria-current') === 'page' && main) { e.preventDefault(); main.scrollTo({ top: 0, behavior: 'smooth' }); }
+  });
+  function warm() {
+    TABS.forEach(t => { if (t[0] !== tabPath) { const l = document.createElement('link'); l.rel = 'prefetch'; l.href = t[0]; document.head.appendChild(l); } });
+  }
+  (window.requestIdleCallback || (f => setTimeout(f, 800)))(warm);
+
+  // ---------- results: share, haptics, actions sheet ----------
+  function current() {
+    const art = document.querySelector('#resultList .rs'); if (!art) return null;
+    const t = s => { const n = art.querySelector(s); return n ? n.textContent.trim() : ''; };
+    return { name: t('.rs-name'), verdict: t('.rs-verdict strong'), badge: t('.rs-badge'), summary: t('.rs-sum'), art };
+  }
+  function shareText(r) {
+    return 'I checked "' + r.name + '" on BrandStorm: ' + (r.verdict || r.badge) + '. ' + (r.summary ? r.summary + ' ' : '') +
+      'Check your own business name free at ' + SITE;
+  }
+  async function shareResult() {
+    const r = current(); if (!r) return;
+    const text = shareText(r), title = 'BrandStorm: ' + r.name;
+    try {
+      if (Share) { await Share.share({ title, text, url: SITE, dialogTitle: 'Share this check' }); return; }
+      if (navigator.share) { await navigator.share({ title, text, url: SITE }); return; }
+    } catch (e) { if (e && /cancel/i.test(String(e.message || e))) return; }
+    copy(text, 'Result copied. Paste it anywhere.');
+  }
+  function copy(text, msg) {
+    const done = () => { say(msg); buzz('light'); };
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(done, () => say('Copy didn\'t work on this phone.'));
+    else say('Copy didn\'t work on this phone.');
+  }
+  sheet.addEventListener('click', e => {
+    const b = e.target.closest('button[data-act]'); if (!b) return;
+    const r = current(); setSheet(false); if (!r) return;
+    if (b.dataset.act === 'share') shareResult();
+    if (b.dataset.act === 'copy') copy(r.name, 'Name copied.');
+    if (b.dataset.act === 'save') {
+      const btn = Array.from(document.querySelectorAll('#rsActions button')).find(x => /save/i.test(x.textContent));
+      if (btn) { btn.click(); buzz('ok'); } else { say('Open Plans to save checks to your library.'); }
+    }
+  });
+  const shareBtn = top.querySelector('#appShare');
+  shareBtn.addEventListener('click', () => { const r = current(); if (!r) return; sheet.querySelector('#appSheetTitle').textContent = r.name; setSheet(true); });
+  const list = document.getElementById('resultList');
+  if (list) {
+    new MutationObserver(() => {
+      const r = current(); shareBtn.hidden = !r; if (!r) return;
+      const v = (r.art.className.match(/v-(\w+)/) || [])[1];
+      buzz(v === 'clear' ? 'ok' : v === 'conflict' ? 'bad' : 'warn');
+      if (main) requestAnimationFrame(() => { const s = document.getElementById('results'); if (s) main.scrollTo({ top: s.offsetTop - 8, behavior: 'smooth' }); });
+    }).observe(list, { childList: true });
+  }
+  document.addEventListener('submit', () => buzz('medium'), true);
+
+  // ---------- Android back button: sheet, then drawer, then page, then leave ----------
+  if (App && App.addListener) {
+    App.addListener('backButton', ev => {
+      if (sheet.classList.contains('on')) return setSheet(false);
+      if (drawer.classList.contains('on')) return setDrawer(false);
+      if (path !== '/' && (ev && ev.canGoBack)) return history.back();
+      if (path !== '/') { location.href = '/'; return; }
+      if (App.minimizeApp) App.minimizeApp().catch(() => App.exitApp && App.exitApp()); else if (App.exitApp) App.exitApp();
+    });
+  }
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') { setSheet(false); setDrawer(false); } });
+
+  // ---------- offline: saved names keep opening ----------
+  function net() { root.classList.toggle('bs-offline', !navigator.onLine); }
+  window.addEventListener('online', net); window.addEventListener('offline', net); net();
+  if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js', { scope: '/' }).catch(() => {});
+})();

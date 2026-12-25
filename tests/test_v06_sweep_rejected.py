@@ -38,12 +38,12 @@ class Sweep(unittest.TestCase):
         self.assertEqual((sw["read"], sw["total"], sw["complete"]), (250, 250, True))
 
     def test_stops_at_page_cap_and_says_partial(self):
-        rows = [src("CALM %d" % i, str(i), ["IC 009"]) for i in range(900)]
+        rows = [src("CALM %d" % i, str(i), ["IC 009"]) for i in range(1500)]
         page, calls = self._pages(rows)
         with mock.patch.object(uspto, "_search_page", page):
             sw = uspto.sweep_marks("calm")
         self.assertEqual(len(calls), uspto.SWEEP_PAGES)
-        self.assertEqual((sw["read"], sw["total"], sw["complete"]), (400, 900, False))
+        self.assertEqual((sw["read"], sw["total"], sw["complete"]), (100 * uspto.SWEEP_PAGES, 1500, False))
 
     def test_paging_ignored_is_partial_not_complete(self):
         rows = [src("CALM %d" % i, str(i), ["IC 009"]) for i in range(300)]

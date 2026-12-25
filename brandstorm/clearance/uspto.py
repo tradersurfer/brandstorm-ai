@@ -402,12 +402,12 @@ def check_key_words(name: str, target_classes: list[str] | None = None, size: in
 # The companion API returns at most `size` hits per request, ranked by
 # relevance. A popular word can have hundreds of live marks, so reading
 # only the first 25 can hide classes. The sweep pages through the results
-# (SWEEP_PAGE per request, up to SWEEP_PAGES requests per spelling) and
+# (SWEEP_PAGE per request, up to SWEEP_PAGES requests per spelling, so up to 1,000 marks) and
 # says how many of the live marks it actually read. A class with no match
 # is reported as "no match" only when every live mark containing the name
 # was read; otherwise it is "not fully checked". Never a fake clear.
 SWEEP_PAGE = 100
-SWEEP_PAGES = 4
+SWEEP_PAGES = 10
 ALL_CLASSES = ["%03d" % n for n in range(1, 46)]
 
 

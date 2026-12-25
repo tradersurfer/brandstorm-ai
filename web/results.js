@@ -67,10 +67,16 @@
     let h = '<p class="rs-sub">All 45 classes</p><ul class="rs-cls" aria-label="Trademark classes">' + rows.map(c =>
       '<li class="k-' + esc(c.state) + '" title="' + esc(cls(c.code) + ': ' + TIP[c.state]) + '"><b>' + Number(c.code) + '</b></li>').join('') + '</ul>' +
       '<p class="rs-key"><span class="k-exact">Same name</span><span class="k-similar">Similar</span><span class="k-none">No match</span><span class="k-unchecked">Not fully checked</span></p>';
-    if (hit.length) {
-      h += '<ul class="rs-marks">' + hit.map(c => '<li><b>' + esc(cls(c.code)) + '</b><span>' +
-        (c.exact ? c.exact + ' with this exact name' : '') + (c.exact && c.similar ? ' · ' : '') +
-        (c.similar ? c.similar + ' similar' : '') + (c.marks && c.marks.length ? ' · ' + esc(c.marks.join(', ')) : '') + '</span></li>').join('') + '</ul>';
+    const ex = hit.filter(c => c.exact).sort((a, b) => b.exact - a.exact);
+    const sim = hit.filter(c => !c.exact).sort((a, b) => b.similar - a.similar);
+    if (ex.length) {
+      h += '<p class="rs-sub">Same name in ' + ex.length + ' class' + (ex.length > 1 ? 'es' : '') + '</p><ul class="rs-marks">' + ex.slice(0, 8).map(c => '<li><b>' + esc(cls(c.code)) + '</b><span>' +
+        c.exact + ' with this exact name' + (c.similar ? ' · ' + c.similar + ' similar' : '') + '</span></li>').join('') + '</ul>' +
+        (ex.length > 8 ? '<p class="rs-more">Also the same name in ' + esc(ex.slice(8).map(c => cls(c.code)).join(', ')) + '.</p>' : '');
+    }
+    if (sim.length) {
+      h += '<p class="rs-sub">Similar names only, in ' + sim.length + ' class' + (sim.length > 1 ? 'es' : '') + '</p><p>' +
+        esc(sim.slice(0, 10).map(c => cls(c.code) + ' · ' + c.similar).join('; ')) + (sim.length > 10 ? '; and ' + (sim.length - 10) + ' more' : '') + '.</p>';
     }
     if (cov.complete) {
       h += '<p>' + (hit.length ? 'No live match in the other ' + rest + ' classes. ' : 'No live match in any of the 45 classes. ') +

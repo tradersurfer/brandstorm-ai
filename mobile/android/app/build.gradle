@@ -14,8 +14,9 @@ android {
         applicationId "co.jecigroup.brandstorm"
         minSdkVersion rootProject.ext.minSdkVersion
         // CI passes the GitHub run number so each test build installs over the last one.
-        versionCode (System.getenv("BRANDSTORM_VERSION_CODE") ?: "1").toInteger()
-        versionName "0.1." + (System.getenv("BRANDSTORM_VERSION_CODE") ?: "1")
+        def ciBuild = System.getenv("BRANDSTORM_VERSION_CODE") ?: "1"
+        versionCode = ciBuild.toInteger()
+        versionName = "0.1." + ciBuild
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {
              // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.

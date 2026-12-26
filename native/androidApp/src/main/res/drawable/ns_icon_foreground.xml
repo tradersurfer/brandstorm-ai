@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- NameSift mark as a vector so the launch screen and icon stay sharp at any size. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android" xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="108dp" android:height="108dp" android:viewportWidth="1024" android:viewportHeight="1024">
+  <group android:translateX="170" android:translateY="170" android:scaleX="0.667969" android:scaleY="0.667969">
+    <path android:pathData="M228 198 H795 Q811 198 811 214 V262 Q811 284 798 298 L630 497 Q604 526 604 562 V636 Q604 652 589 657 L466 699 Q444 706 444 684 V562 Q444 526 418 499 L226 298 Q212 284 212 262 V214 Q212 198 228 198 Z"><aapt:attr name="android:fillColor"><gradient android:type="linear" android:startX="212" android:startY="198" android:endX="812" android:endY="830"><item android:offset="0" android:color="#FF2F7DFF"/><item android:offset="1" android:color="#FF7B5CF6"/></gradient></aapt:attr></path>
+    <path android:fillColor="#FF0B1020" android:pathData="M421 270 H473 L552 371.0 V270 H601 V447 H551 L470 344.0 V447 H421 Z"/>
+    <path android:pathData="M465,757 L500,792 L566,726" android:strokeWidth="42" android:strokeLineCap="square" android:strokeLineJoin="round"><aapt:attr name="android:strokeColor"><gradient android:type="linear" android:startX="212" android:startY="198" android:endX="812" android:endY="830"><item android:offset="0" android:color="#FF2F7DFF"/><item android:offset="1" android:color="#FF7B5CF6"/></gradient></aapt:attr></path>
+  </group>
+</vector>

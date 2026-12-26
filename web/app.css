@@ -79,7 +79,7 @@ html.bs-app button,html.bs-app .startcta,html.bs-app .rs-chip{user-select:none;-
 html.bs-app input,html.bs-app select{font-size:16px}
 
 /* Dec 26 pass */
-.app-top .app-title img{width:34px;height:34px;background:#fff;box-shadow:0 0 0 2px rgba(157,146,255,.55)}
+.app-top .app-title img{width:34px;height:34px;background:transparent;border-radius:0}
 .app-top .app-title sup{font-size:9px;font-weight:600;margin-left:1px;opacity:.85;align-self:flex-start;margin-top:-6px}
 .app-drawer header sup{font-size:9px;font-weight:600;opacity:.85}
 /* Plans in the app: one card per row so every Check out button sits in view */
@@ -91,4 +91,6 @@ html.bs-app .price .buy[hidden]{display:none}
 html.bs-app .billing{margin:0 0 14px}
 html.bs-app .pricing{padding-top:12px}
 html.bs-app .acct{gap:16px}
-.app-top .app-title img{padding:3px;object-fit:contain}
+.app-top .app-title img{padding:0;object-fit:contain}
+html.bs-app .pricing .price-line{display:flex;flex-direction:column}html.bs-app .pricing .price-line>.price:first-child{order:3}
+html.bs-app .pricing .price-line>.price:last-child{order:4}

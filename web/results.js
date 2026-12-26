@@ -269,8 +269,9 @@
     let v = VERDICT[r.verdict] || VERDICT.caution;
     // A first pass can still have a taken handle or address. Say so instead of "nothing is using it".
     if (r.verdict === 'clear') {
-      const inUse = secs.filter(s => s.state === 'taken' || s.state === 'look').map(s => s.title.replace(' (USPTO)', '').toLowerCase());
-      if (inUse.length) v = [v[0], v[1], 'No live trademark uses this exact name, but it is in use in ' + inUse.join(' and ') + '. Look at those below before you decide.'];
+      const WHERE = { 'Website addresses': 'a website address', 'Business registries': 'a state business registry', 'Social handles': 'a social handle', 'App stores and the web': 'an app store' };
+      const inUse = secs.filter(s => s.state === 'taken' || s.state === 'look').map(s => WHERE[s.title] || s.title.toLowerCase());
+      if (inUse.length) v = [v[0], v[1], 'No live trademark uses this exact name, but it already shows up in ' + inUse.join(' and ') + '. Look below before you decide.'];
       else if (secs.some(s => s.state === 'unknown')) v = [v[0], v[1], "Nothing that answered is using this name. Some checks couldn't answer, so this is a first pass, not a green light."];
       else v = [v[0], v[1], 'Nothing we checked is using this name. This is a first pass, not legal clearance.'];
     }

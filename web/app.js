@@ -26,7 +26,7 @@
   const I = {
     menu: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M4 12h10M4 17h16"/></svg>',
     share: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M7 8l5-5 5 5M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/></svg>',
-    check: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2 4 14h7l-1 8 9-12h-7z"/></svg>',
+    check: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="m8 11 2 2 4-4M16.5 16.5 21 21"/></svg>',
     library: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h12v18l-6-4-6 4z"/></svg>',
     rejected: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="m6 6 12 12"/></svg>',
     plans: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7l9-4 9 4-9 4z"/><path d="M3 12l9 4 9-4M3 17l9 4 9-4"/></svg>',
@@ -45,27 +45,27 @@
   ];
   const TITLES = { '/': 'NameSift', '/library': 'Your library', '/rejected': 'Ruled out', '/pricing': 'Plans', '/login': 'Account',
     '/how-it-works': 'How it works', '/waitlist': 'Product news', '/about': 'About', '/contact': 'Contact', '/terms': 'Terms',
-    '/privacy': 'Privacy', '/refunds': 'Refunds', '/plans/starter': 'Starter', '/plans/pro': 'Pro', '/plans/full-report': 'Full report' };
+    '/privacy': 'Privacy', '/refunds': 'Refunds', '/restore': 'Restore purchase', '/plans/starter': 'Starter', '/plans/pro': 'Pro', '/plans/full-report': 'Full report' };
   const DRAWER = [
-    ['/how-it-works', 'How it works', I.info], ['/waitlist', 'Product news', I.news], ['/about', 'About', I.info], ['/contact', 'Contact', I.news],
+    ['/how-it-works', 'How it works', I.info], ['/restore', 'Restore a purchase', I.account], ['/waitlist', 'Product news', I.news], ['/about', 'About', I.info], ['/contact', 'Contact support', I.news],
     null, ['/terms', 'Terms', I.doc], ['/privacy', 'Privacy', I.doc], ['/refunds', 'Refunds', I.doc],
     null, ['https://jecigroup.co', 'JECI Group', I.out]
   ];
   const path = location.pathname.replace(/\/+$/, '') || '/';
-  const tabPath = path.startsWith('/plans/') ? '/pricing' : path;
+  const tabPath = path.startsWith('/plans/') ? '/pricing' : (path === '/restore' ? '/login' : path);
 
   function el(html) { const t = document.createElement('template'); t.innerHTML = html.trim(); return t.content.firstChild; }
 
   // ---------- build the shell ----------
   const top = el('<div class="app-top" role="banner">' +
     '<button type="button" class="app-ib" id="appMenu" aria-label="Open menu" aria-expanded="false">' + I.menu + '</button>' +
-    '<a class="app-title" href="/"><img src="/web/icons/icon-192.png" alt=""><span>' + (TITLES[path] || document.title.replace(/ — NameSift$/, '')) + '</span></a>' +
+    '<a class="app-title" href="/"><img src="/assets/namesift-mark.svg" alt=""><span>' + (path === '/' ? 'NameSift<sup>™</sup>' : (TITLES[path] || document.title.replace(/ — NameSift$/, ''))) + '</span></a>' +
     '<button type="button" class="app-ib app-share" id="appShare" aria-label="Share this check" hidden>' + I.share + '</button></div>');
   const offline = el('<div class="app-offline" role="status">You\'re offline. Your saved names still open.</div>');
   const tabs = el('<nav class="app-tabs" aria-label="App">' + TABS.map(t =>
     '<a href="' + t[0] + '"' + (t[0] === tabPath ? ' aria-current="page"' : '') + '>' + t[2] + '<span>' + t[1] + '</span></a>').join('') + '</nav>');
   const scrim = el('<div class="app-scrim"></div>');
-  const drawer = el('<aside class="app-drawer" aria-label="More" aria-hidden="true"><header><img src="/web/icons/icon-192.png" alt=""><div>NameSift<small>NAME WITH CONFIDENCE</small></div></header><nav>' +
+  const drawer = el('<aside class="app-drawer" aria-label="More" aria-hidden="true"><header><img src="/web/icons/icon-192.png" alt=""><div>NameSift<sup>™</sup><small>NAME WITH CONFIDENCE</small></div></header><nav>' +
     DRAWER.map(d => d ? '<a href="' + d[0] + '"' + (d[0].startsWith('http') ? ' rel="noopener"' : '') + '>' + d[2] + '<span>' + d[1] + '</span></a>' : '<hr>').join('') +
     '</nav><div class="app-ver">Screening information only. Not legal advice.</div></aside>');
   const sheet = el('<div class="app-sheet" role="dialog" aria-label="Check actions" aria-hidden="true"><div class="grab"></div><h3 id="appSheetTitle">This check</h3>' +

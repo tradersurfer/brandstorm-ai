@@ -54,4 +54,5 @@ class handler(BaseHTTPRequestHandler):
                          "waitlist": waitlist_target(),
                          # Paid features lock only once people can actually buy and unlock.
                          "gating": bool(links) and _entitle.configured(),
-                         "login": _entitle.login_on()})
+                         "login": _entitle.login_on(),
+                         "email_unlock": _entitle.email_unlock_on()})

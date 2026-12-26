@@ -51,7 +51,7 @@
         let data; try { data = await res.json(); } catch (_) { throw new Error('The check did not finish. Nothing was guessed. Try again in a moment.'); }
         if (data && data.usage) showUsage(data.usage);
         if (!res.ok) {
-          if (data && data.limit_reached) { error.innerHTML = esc(data.error) + ' <a href="/pricing" style="color:#e6ff3a">See plans</a>'; return; }
+          if (data && data.limit_reached) { error.innerHTML = esc(data.error) + ' <a href="/pricing" style="color:#b3a9ff">See plans</a>'; return; }
           throw new Error(data.error || 'The check did not finish. Nothing was guessed.');
         }
         render(data);

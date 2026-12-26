@@ -3,8 +3,11 @@
 {"action": "start", "email": ...}     emails a sign-in link if that email has a plan
 {"action": "verify", "token": ...}    uses the link once, returns the plan and a device session
 {"action": "session", "session": ...} current plan for a logged-in device
+{"action": "checkout", "session_id": cs_...} log in once, straight back from Stripe checkout
+{"action": "logout", "session": ...}  end this device's session
 
-Off ("coming soon") until RESEND_API_KEY is set. See api/_entitle.py.
+Emailed links ("start") are off until RESEND_API_KEY is set. Checkout returns,
+sessions and log out work as soon as plan records are configured. See api/_entitle.py.
 """
 
 from http.server import BaseHTTPRequestHandler
@@ -28,13 +31,15 @@ class handler(BaseHTTPRequestHandler):
     def do_POST(self):
         if rate_limited(self, limit=6):
             return send_json(self, {"error": "Too many tries. Wait a minute and try again."}, 429)
-        if not E.login_on():
-            return send_json(self, {"error": "Email log in is coming soon.", "coming_soon": True}, 503)
+        if not E.configured():
+            return send_json(self, {"error": "Log in isn't switched on yet."}, 503)
         try:
             data = read_json(self)
         except Exception:
             return send_json(self, {"error": "bad request"}, 400)
         action = data.get("action")
+        if action == "start" and not E.login_on():
+            return send_json(self, {"error": "Email log in links are coming soon.", "coming_soon": True}, 503)
         try:
             store = E.Store(os.environ["BLOB_READ_WRITE_TOKEN"])
             if action == "start":
@@ -56,6 +61,17 @@ class handler(BaseHTTPRequestHandler):
                     return send_json(self, {"error": "This link was already used or has expired. Ask for a new one."}, 400)
                 plan, session = got
                 return send_json(self, {"plan": plan, "features": E.FEATURES[plan], "session": session})
+            if action == "checkout":
+                got = E.finish_checkout(store, data.get("session_id"))
+                if got == "pending":
+                    return send_json(self, {"pending": True, "error": "Your payment is still on its way from Stripe."}, 404)
+                if not got:
+                    return send_json(self, {"error": "This checkout link was already used or is too old. Log in with your email instead."}, 400)
+                plan, session = got
+                return send_json(self, {"plan": plan, "features": E.FEATURES[plan], "session": session})
+            if action == "logout":
+                E.end_session(store, data.get("session"))
+                return send_json(self, {"ok": True})
             if action == "session":
                 plan = E.session_plan(store, data.get("session"))
                 if plan is None:

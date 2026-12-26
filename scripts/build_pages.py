@@ -16,7 +16,7 @@ SITE = "https://brandstorm.jecigroup.co"
 # Support inbox shown on Contact, Terms, Privacy and Refunds. Empty until the
 # owner picks the address; pages then say the inbox is being set up.
 CONTACT_EMAIL = "support@jecigroup.co"
-UPDATED = "December 25, 2026"
+UPDATED = "December 26, 2026"
 
 
 def contact_line():
@@ -30,15 +30,15 @@ def part(name):
         return f.read()
 
 
-# Colorful app badge for "Android app" links (original artwork: green-to-teal tile,
-# white phone, gold bolt). Small version for menu and footer links.
+# App badge for "Android app" links (original artwork: navy-to-blue-violet tile,
+# white phone with a check mark). Small version for menu and footer links.
 def android_badge(size, cls="apkicon"):
     return ('<svg class="%s" viewBox="0 0 48 48" width="%d" height="%d" aria-hidden="true" focusable="false">'
-        '<defs><linearGradient id="apkg%d" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#3ddc84"/><stop offset=".55" stop-color="#16b8a6"/><stop offset="1" stop-color="#3448e8"/></linearGradient></defs>'
+        '<defs><linearGradient id="apkg%d" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#0b1020"/><stop offset=".6" stop-color="#3b2fb8"/><stop offset="1" stop-color="#7b6cff"/></linearGradient></defs>'
         '<rect width="48" height="48" rx="12" fill="url(#apkg%d)"/>'
         '<rect x="15" y="8" width="18" height="32" rx="4" fill="#fff"/>'
         '<rect x="18" y="12" width="12" height="22" rx="1.5" fill="#050b20"/>'
-        '<path d="M25.5 14.5 20 23.5h4l-1.5 7.5 6-9.5h-4z" fill="#ffbf35"/>'
+        '<path d="m20 23.5 3 3 5.5-6" fill="none" stroke="#7b6cff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>'
         '<circle cx="24" cy="37" r="1.4" fill="#050b20"/></svg>') % (cls, size, size, size, size)
 
 ANDROID_ICON = android_badge(64, "droid")
@@ -53,6 +53,7 @@ MENU = [
     ("/library", "Your library"),
     ("/rejected", "Rejected names"),
     ("/login", "Log in"),
+    ("/restore", "Restore a purchase"),
     ("/waitlist", "Product news"),
     ("/android", ANDROID_LINK),
     ("/about", "About"),
@@ -79,7 +80,7 @@ def header(path):
 
 FOOTER = """<footer class="sitefoot"><div class="wrap">
 <div class="foot-top"><div class="foot-brand"><a class="brand" href="/"><img class="ns-logo" src="/assets/namesift-logo-dark.svg" alt="NameSift" width="166" height="40"></a><p>NameSift helps founders check a business name against live trademark, domain, social and state records before they build on it.</p><span class="statuspill" id="statusPill"><i></i><b id="statusText">Free checks open</b></span></div>
-<nav class="foot-cols" aria-label="Footer"><div><h4>Product</h4><a href="/">Check a name</a><a href="/how-it-works">How it works</a><a href="/how-we-check">How we check</a><a href="/library">Your library</a><a href="/rejected">Rejected names</a><a href="/android" class="apklink">ICON_SMALLAndroid app</a><a href="/login">Log in</a></div>
+<nav class="foot-cols" aria-label="Footer"><div><h4>Product</h4><a href="/">Check a name</a><a href="/how-it-works">How it works</a><a href="/how-we-check">How we check</a><a href="/library">Your library</a><a href="/rejected">Rejected names</a><a href="/android" class="apklink">ICON_SMALLAndroid app</a><a href="/login">Log in</a><a href="/restore">Restore a purchase</a></div>
 <div><h4>Plans</h4><a href="/pricing">Pricing</a><a href="/plans/starter">Starter</a><a href="/plans/pro">Pro</a><a href="/plans/full-report">Full report <em>Coming soon</em></a></div>
 <div><h4>Company</h4><a href="/about">About</a><a href="/contact">Contact</a><a href="/waitlist">Product news</a><a href="https://jecigroup.co" rel="noopener">JECI Group ↗</a></div>
 <div><h4>Policies</h4><a href="/terms">Terms</a><a href="/privacy">Privacy</a><a href="/refunds">Refunds</a></div></nav></div>
@@ -87,7 +88,7 @@ FOOTER = """<footer class="sitefoot"><div class="wrap">
 </div></footer>
 """
 
-START = """<section class="start"><div class="wrap"><div class="eyebrow" style="color:#d5d8ff">Before the big idea gets a big budget</div><h2>Give your name a storm to weather.</h2><a class="startcta" href="/">Check a name ↗</a></div></section>
+START = """<section class="start"><div class="wrap"><div class="eyebrow">Before the big idea gets a big budget</div><h2>Know the name is yours to build on.</h2><a class="startcta" href="/">Check a name ↗</a></div></section>
 """
 
 FOOTER = FOOTER.replace("ICON_SMALL", android_badge(18))
@@ -97,20 +98,20 @@ BILLING = '<div class="billing" hidden><button type="button" data-bill="month" a
 PLANS = {
     "starter": {
         "name": "Starter", "month": "$19", "year": "$190",
-        "line": "10 storms/month, 50 name checks. Library and PDF reports.",
+        "line": "50 name checks a month. Save to your Library and download PDF reports.",
         "points": [
-            "10 storms a month and 50 name checks",
+            "50 name checks a month",
             "Every check runs domains, live USPTO marks in every class, social handles and state registry links",
-            "Save checks to your Library on this device",
+            "Save checks to your Library, saved on this device",
             "Download a PDF report of any check to share",
             "Keep up to 200 rejected names with the reasons, plus a PDF of the list",
         ],
     },
     "pro": {
         "name": "Pro", "month": "$49", "year": "$490",
-        "line": "Unlimited storms with fair use. Five brand projects and priority runs.",
+        "line": "Name checks with no monthly cap, with fair use. Five brand projects and priority runs.",
         "points": [
-            "Unlimited storms with fair use",
+            "Name checks with no monthly cap, with fair use",
             "Everything in Starter: Library and PDF reports",
             "Group checks into up to 5 brand projects",
             "PDF report for a whole project",
@@ -132,7 +133,7 @@ def price_card(key, link):
 
 PRICE_LINE = (
     '<div class="price-line">'
-    '<div class="price"><small>Free</small><strong>$0</strong><p>20 name checks a month, no sign-up. Remembers your last 10 rejected names. One verdict from four live data tiers, plus the app-store manual path.</p><span class="wait">Available now</span><a class="more" href="/">Check a name →</a></div>'
+    '<div class="price"><small>Free</small><strong>$0</strong><p>20 name checks a month, no sign-up. Remembers your last 10 ruled-out names on this device. One verdict from four live data tiers, plus the app-store manual path.</p><span class="wait">Available now</span><a class="more" href="/">Check a name →</a></div>'
     + price_card("starter", "/plans/starter") + price_card("pro", "/plans/pro") +
     '<div class="price"><small>Full report</small><strong>$29</strong><span class="per">one time</span><p>One deep report for a single brand. No subscription.</p><span class="wait">Coming soon</span><a class="more" href="/plans/full-report">See Full report →</a></div>'
     '</div>'
@@ -156,7 +157,7 @@ def plan_page(key):
         % (p["month"], p["year"], p["month"]) + BILLING +
         '<ul class="plist">' + "".join("<li>%s</li>" % x for x in p["points"]) + '</ul>'
         '<span class="wait">Coming soon</span><a class="buy" hidden rel="noopener">Check out ↗</a>'
-        '<p class="hint">Payments run through Stripe. After paying, <a href="/login">log in</a> with the email on your Stripe receipt.</p></div>'
+        '<p class="hint">Payments run through Stripe. After you pay, Stripe sends you back here and your plan switches on for that device. Another device? <a href="/restore">Restore a purchase</a>.</p></div>'
         '<p class="pnav"><a href="/pricing">← All plans</a><a href="/plans/%s">Compare %s →</a></p></section>\n'
         % (other, PLANS[other]["name"])
     )
@@ -165,18 +166,48 @@ def plan_page(key):
 WAITLIST_FORM = """<section class="wrap section"><form class="waitlist" id="waitlistForm" novalidate><label for="waitEmail">Get told when new features ship</label><div class="waitline"><input id="waitEmail" type="email" required maxlength="254" autocomplete="email" inputmode="email" placeholder="you@email.com"><select id="waitPlan" aria-label="What you're interested in"><option value="any">Any plan</option><option value="starter">Starter</option><option value="pro">Pro</option><option value="report">Full report</option></select><button type="submit" id="waitBtn">JOIN ↗</button></div><input class="hp" id="waitWebsite" tabindex="-1" autocomplete="off" aria-hidden="true" placeholder="Leave this empty"><p class="hint" id="waitMsg" role="status">We'll email you when the Full report and new features ship. We don't sell or share your address.</p></form></section>
 """
 
-LOGIN_FORM = """<section class="wrap section"><form class="waitlist" id="loginForm" novalidate><label for="loginEmail">Log in with your email</label><div class="waitline"><input id="loginEmail" type="email" required maxlength="254" autocomplete="email" inputmode="email" placeholder="Email you paid with"><button type="submit" id="loginBtn">LOG IN ↗</button></div><p class="hint" id="loginMsg" role="status">Use the email on your Stripe receipt. We email you a link that logs you in. No password needed.</p><p class="hint" id="loginSoon" hidden>Email log in links are coming soon. For now, your payment email switches your plan on.</p></form><p class="pnav"><a href="/pricing">Not a member yet? See plans →</a></p></section>
-"""
+# One email form, shown only while email log in links are switched on (/api/plans "login").
+# Until then a plain note takes its place, so the page never promises an email it can't send.
+EMAIL_FORM = (
+    '<form class="waitlist acctform" id="loginForm" novalidate hidden><label for="loginEmail">%s</label>'
+    '<div class="waitline stack"><input id="loginEmail" type="email" required maxlength="254" autocomplete="email" inputmode="email" placeholder="Email you paid with">'
+    '<button type="submit" id="loginBtn">EMAIL ME A LINK ↗</button></div>'
+    '<p class="hint" id="loginMsg" role="status">Use the email on your Stripe receipt. We email a link that works once and logs this device in. No password.</p></form>'
+    '<p class="hint acctnote" id="loginSoon">%s</p>'
+)
+SOON = ('Log in by email is switching on soon. Until then, a plan switches on when Stripe sends you back here after checkout. '
+        'Paid on another device? <a href="/contact">Contact us</a> from the email you paid with.')
+
+ACCOUNT_BODY = (
+    '<section class="wrap section acct"><div class="acct-status" id="acctStatus" role="status"><b>Checking this device…</b></div>'
+    '<button type="button" class="startcta dark" id="logoutBtn" hidden>Log out of this device</button>'
+    + EMAIL_FORM % ("Log in with your email", SOON) +
+    '<nav class="acct-links" aria-label="Account"><a href="/restore">Restore a purchase<span>Bought on another phone or computer</span></a>'
+    '<a href="/pricing">Plans and prices<span>Starter, Pro and yearly billing</span></a>'
+    '<a href="/contact">Contact support<span>Billing, cancel or a refund</span></a>'
+    '<a href="/privacy">Privacy<span>What we keep and what we don\'t</span></a>'
+    '<a href="/terms">Terms<span>The rules for using NameSift</span></a>'
+    '<a href="/refunds">Refunds<span>Full refund within 7 days</span></a></nav></section>\n'
+)
+
+RESTORE_BODY = (
+    '<section class="wrap section acct"><div class="acct-status" id="acctStatus" role="status"><b>Checking this device…</b></div>'
+    + EMAIL_FORM % ("Restore with your payment email", SOON.replace("Paid on another device? ", "Need it now? ")) +
+    '<div class="prose"><h2>When to restore</h2><p>Your plan switches on by itself on the device you paid from. Restore it on a new phone, a second computer, or after you clear the app or browser data.</p>'
+    '<h2>Your saved checks</h2><p>Saved checks and ruled-out names live on the device that saved them. NameSift\'s servers keep nothing you search, so a restore brings back your plan, not those lists.</p></div>'
+    '<p class="pnav"><a href="/login">← Account</a><a href="/contact">Contact support →</a></p></section>\n'
+)
+
 
 HOME_CARDS = """<section class="wrap section"><div class="eyebrow">Explore NameSift</div><div class="cards">
 <a class="card" href="/how-it-works"><b>How it works</b><span>Four live data tiers and one honest manual path, in one readable investigation.</span><i>Read more →</i></a>
-<a class="card" href="/pricing"><b>Pricing</b><span>Your first 20 checks each month are free. Starter is $19 a month and Pro is $49 a month.</span><i>See plans →</i></a>
-<a class="card" href="/library"><b>Your library</b><span>Save checks, group them into brand projects and download PDF reports.</span><i>Open library →</i></a>
+<a class="card" href="/pricing"><b>Pricing</b><span>Your first 20 checks each month are free. Starter is $19 a month and Pro is $49 a month, or 2 months free yearly.</span><i>See plans →</i></a>
+<a class="card" href="/library"><b>Your library</b><span>Save checks and download PDF reports with Starter or Pro. Pro adds brand projects.</span><i>Open library →</i></a>
 <a class="card" href="/about"><b>About</b><span>Why NameSift won't turn a question mark green.</span><i>About us →</i></a>
 </div></section>
 """
 
-PAID_NOTE = '<div class="paidnote" id="paidNote" role="status" hidden><div class="wrap"><strong>Payment received. Thank you.</strong> Stripe has emailed your receipt. <a href="/login">Log in</a> with the email you paid with to switch on Library, PDF and projects on this device. <button type="button" id="paidClose" aria-label="Close">×</button></div></div>\n'
+PAID_NOTE = '<div class="paidnote" id="paidNote" role="status" hidden><div class="wrap"><strong>Payment received. Thank you.</strong> Stripe has emailed your receipt. Open <a href="/login">Account</a> to see your plan on this device. <button type="button" id="paidClose" aria-label="Close">×</button></div></div>\n'
 
 LIB_SCRIPTS = ['/web/results.js', '/web/library.js', '/web/rejected.js']
 
@@ -208,8 +239,8 @@ HOW_WE_CHECK = (
 PAGES = [
     {
         "path": "/", "file": "index.html",
-        "title": "NameSift — Check before you commit.",
-        "desc": "Check a business or brand name against live USPTO marks, domains, social handles and state registry links in one search. Screening, not legal clearance. Nothing you search is stored.",
+        "title": "NameSift™ — Check before you commit.",
+        "desc": "Check a business or brand name against live USPTO marks, domains, social handles and state registry links in one search. Screening, not legal clearance. Nothing you search is stored on our servers.",
         "top": PAID_NOTE,
         "body": part("hero") + part("results") + part("library") + '<div class="bs-web-only">' + part("ticker") + part("stats") + '</div>' + HOME_CARDS + '<div class="bs-web-only">' + part("sample") + '</div>' + START,
         "scripts": LIB_SCRIPTS + ["/web/check.js"],
@@ -218,8 +249,8 @@ PAGES = [
         "path": "/how-it-works", "file": "pages/how-it-works.html",
         "title": "How it works — NameSift",
         "desc": "How NameSift checks a name: DNS, live USPTO marks in every class, state registry links, social handles and an app-store manual path. Unknown stays unknown.",
-        "body": page_head("How it works", "One name. One honest investigation.", "NameSift runs every name through the same checks and tells you what each source actually found.")
-        + part("method") + '<section class="wrap section prose"><p>Want the full process, step by step? Read <a href="/how-we-check">How we check a name</a>.</p></section>\n' + part("truth") + part("sample") + START,
+        "body": page_head("How it works", "What we check, and how.", "NameSift runs every name through the same checks and tells you what each source actually found.")
+        + part("method") + '<section class="wrap section prose"><p>Want the full process, step by step? Read <a href="/how-we-check">How we check a name</a>.</p></section>\n' + part("sample") + part("truth") + START,
     },
     {
         "path": "/pricing", "file": "pages/pricing.html",
@@ -233,13 +264,13 @@ PAGES = [
     {
         "path": "/plans/starter", "file": "pages/plans-starter.html",
         "title": "Starter plan — NameSift",
-        "desc": "NameSift Starter: $19 a month or $190 a year. 10 storms a month, 50 name checks, Library and PDF reports.",
+        "desc": "NameSift Starter: $19 a month or $190 a year. 50 name checks a month, Library and PDF reports.",
         "body": plan_page("starter"),
     },
     {
         "path": "/plans/pro", "file": "pages/plans-pro.html",
         "title": "Pro plan — NameSift",
-        "desc": "NameSift Pro: $49 a month or $490 a year. Unlimited storms with fair use, five brand projects, priority runs.",
+        "desc": "NameSift Pro: $49 a month or $490 a year. Name checks with no monthly cap, five brand projects, priority runs.",
         "body": plan_page("pro"),
     },
     {
@@ -266,16 +297,23 @@ PAGES = [
         "desc": "Names you checked that came back Reject or Hold, with the reasons and trademark classes behind each. Saved on this device only.",
         "body": '<section class="wrap library" id="rejected"><div class="eyebrow">Rejected names / saved on this device</div>'
         '<h2>Names you ruled out.</h2><p class="lede">Every check that comes back Reject or Hold lands here with the reasons and the trademark classes behind it. '
-        'Check one of these again and NameSift tells you why it failed before you spend a check. It stays in this browser. NameSift\'s servers keep nothing.</p>'
+        'Check one of these again and NameSift tells you why it failed before you spend a check. The list is saved on this device. NameSift\'s servers keep nothing you search.</p>'
         '<div id="bsRejected"></div></section>'
         '<section class="wrap"><p class="pnav"><a href="/library">← Your library</a><a href="/">Check a new name →</a></p></section>\n',
         "scripts": LIB_SCRIPTS,
     },
     {
         "path": "/login", "file": "pages/login.html",
-        "title": "Log in — NameSift",
-        "desc": "Log in to NameSift with the email you paid with. We email you a one-time link. No password.",
-        "body": page_head("Members", "Log in.", "Use the email on your Stripe receipt to switch on Library, PDF reports and projects on this device.") + LOGIN_FORM,
+        "title": "Account — NameSift",
+        "desc": "Your NameSift account on this device: your plan, log in, restore a purchase, support and policies.",
+        "body": page_head("Account", "Your account.", "Your plan on this device, how to log in, and where to get help.") + ACCOUNT_BODY,
+        "scripts": LIB_SCRIPTS + ["/web/login.js"],
+    },
+    {
+        "path": "/restore", "file": "pages/restore.html",
+        "title": "Restore a purchase — NameSift",
+        "desc": "Switch your NameSift plan on for another phone or computer.",
+        "body": page_head("Account / Restore", "Restore a purchase.", "Paid already? Switch your plan on for this phone or computer.") + RESTORE_BODY,
         "scripts": LIB_SCRIPTS + ["/web/login.js"],
     },
     {
@@ -306,7 +344,7 @@ PAGES = [
         + part("truth")
         + '<section class="wrap section prose"><h2>What NameSift is</h2><p>NameSift is a <a href="https://jecigroup.co" rel="noopener">JECI Group</a> product. It checks the exact name you give it against domains, live USPTO marks in every class and social handles, with state registry links for the states you list.</p>'
         '<h2>What it isn\'t</h2><p>NameSift is screening information only. It is not legal advice or trademark clearance. A PRELIMINARY PASS is a screening signal, never a promise that a name is available to register.</p>'
-        '<h2>Your searches</h2><p>Nothing you search is stored. Your Library stays in your own browser. NameSift\'s servers keep nothing.</p></section>\n'
+        '<h2>Your searches</h2><p>Nothing you search is stored on our servers. Checks you save and names you rule out are saved on this device only.</p></section>\n'
         + START,
     },
 ]
@@ -343,14 +381,14 @@ POLICY_PAGES = [
     {
         "path": "/privacy", "file": "pages/privacy.html",
         "title": "Privacy — NameSift",
-        "desc": "What NameSift collects, what it doesn't, and who it shares data with. Nothing you search is stored.",
+        "desc": "What NameSift collects, what it doesn't, and who it shares data with. Nothing you search is stored on our servers.",
         "body": lambda: policy_body("Policies", "Privacy.",
-            "Short version: names you check aren't stored, your Library stays on your device, and we keep only what billing needs.", [
+            "Short version: names you check aren't stored on our servers, your saved checks stay on your device, and we keep only what billing needs.", [
             ("Names you check", ["When you run a check, the name is sent to the public sources that answer it: domain lookups (Google and Cloudflare DNS), the USPTO trademark search, YouTube, LinkedIn and Facebook profile pages, Apple's App Store search and, for states you list, state open-data registries. NameSift does not save the names you check or log them."]),
-            ("Your Library", ["Saved checks, rejected names, brand projects and PDF reports live in your own browser's storage on that device. They never reach our servers. Clearing your browser data deletes them."]),
+            ("Your Library", ["Saved checks, ruled-out names and brand projects are saved on your device, in the NameSift app's or your browser's own storage. They never reach our servers. Clearing the app's or browser's data deletes them. PDF reports are made on your device too."]),
             ("Check counter", ["To count free checks, NameSift sets one small cookie (bs_q) that holds this month's count and your plan. It is signed so it can't be edited, it is only sent to NameSift's own server, and it holds no name you checked."]),
             ("Payments and plans", ["Stripe handles checkout and stores your payment details; we never see your card number. To switch on your plan, our server keeps a scrambled (hashed) copy of the email you paid with, your Stripe customer and subscription IDs, and your plan status, in private storage on Vercel."]),
-            ("Log in emails", ["If you log in by email, we send a one-time link to the address you enter. We keep a scrambled copy of the link and of your device session (30 days), not the link itself."]),
+            ("Logging in", ["After checkout, Stripe sends you back to NameSift with a one-time code that logs that device in. If you log in by email, we send a one-time link to the address you enter. We keep scrambled copies of those codes and of your device session (30 days), never the codes themselves. Typing an email alone never switches a plan on."]),
             ("Product news list", ["If you join the Product news list, your email and plan interest go to our inbox through FormSubmit, a form service. We use it only to tell you about NameSift."]),
             ("Who we share with", ["The services above (Stripe, Vercel, FormSubmit, the email service we use for log in links, and the public sources a check asks). We don't sell your data and there is no advertising tracking on the site."]),
             ("Your choices", ["You can ask us to delete the plan records tied to your email, or ask what we hold, at " + contact_line() + "."]),

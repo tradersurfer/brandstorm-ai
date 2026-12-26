@@ -67,6 +67,10 @@
       "destination": "/web/pages/login.html"
     },
     {
+      "source": "/restore",
+      "destination": "/web/pages/restore.html"
+    },
+    {
       "source": "/waitlist",
       "destination": "/web/pages/waitlist.html"
     },

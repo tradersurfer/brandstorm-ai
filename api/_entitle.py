@@ -215,6 +215,10 @@ def apply_event(store, event: dict, env=os.environ) -> str:
         cus = obj.get("customer") if CUS_RE.match(str(obj.get("customer") or "")) else None
         paid_once = obj.get("mode") == "payment" and obj.get("payment_status") == "paid"
         _link(store, h, cus, report=paid_once)
+        # The buyer's browser comes back with this session id (Payment Link redirect
+        # .../login?checkout={CHECKOUT_SESSION_ID}). Only Stripe and that browser know it,
+        # so it can log that one device in once, with no email step.
+        remember_checkout(store, str(obj.get("id") or ""), h, now=float(event.get("created") or time.time()))
         return "checkout"
 
     return "ignored"
@@ -304,6 +308,12 @@ SESSION_TTL = 30 * 24 * 3600     # a device stays logged in for 30 days
 TOKEN_RE = re.compile(r"^[A-Za-z0-9_-]{30,80}$")
 
 
+def email_unlock_on(env=os.environ) -> bool:
+    """Old unlock: typing a payment email alone switches a plan on. Off unless the owner
+    sets UNLOCK_BY_EMAIL=1, because anyone who knows a payer's email could use it."""
+    return str(env.get("UNLOCK_BY_EMAIL", "")).strip() == "1" and configured(env)
+
+
 def login_on(env=os.environ) -> bool:
     """Email Log in runs once a Resend key is set and plan records are configured."""
     return str(env.get("RESEND_API_KEY", "")).startswith("re_") and configured(env)
@@ -339,6 +349,53 @@ def finish_login(store, token: str, now: float | None = None):
     return plan_for_hash(store, rec["h"]), session
 
 
+# ---------- log in straight back from Stripe checkout ----------
+CHECKOUT_TTL = 3 * 3600          # the return link logs a device in once, within 3 hours of paying
+CS_RE = re.compile(r"^cs_(live|test)_[A-Za-z0-9]{10,200}$")
+
+
+def remember_checkout(store, session_id: str, h: str, now: float | None = None) -> bool:
+    now = time.time() if now is None else now
+    if not CS_RE.match(session_id or "") or not re.fullmatch(r"[0-9a-f]{64}", h or ""):
+        return False
+    path = _tok_path("checkout", session_id)
+    if store.get(path):
+        return False  # Stripe re-sent the event: keep the first record (and its used flag)
+    store.put(path, {"h": h, "exp": int(now + CHECKOUT_TTL), "used": False})
+    return True
+
+
+def finish_checkout(store, session_id: str, now: float | None = None):
+    """Log this device in from a Stripe checkout return. Returns (plan, session), 'pending'
+    while the webhook hasn't landed yet, or None when the id is bad, used or too old."""
+    now = time.time() if now is None else now
+    if not CS_RE.match(str(session_id or "")):
+        return None
+    path = _tok_path("checkout", session_id)
+    rec = store.get(path)
+    if not rec:
+        return "pending"
+    if rec.get("used") or now > int(rec.get("exp") or 0):
+        return None
+    store.put(path, {**rec, "used": True, "used_at": int(now)})
+    session = secrets.token_urlsafe(32)
+    store.put(_tok_path("session", session), {"h": rec["h"], "exp": int(now + SESSION_TTL)})
+    return plan_for_hash(store, rec["h"]), session
+
+
+def end_session(store, session: str, now: float | None = None) -> bool:
+    """Log a device out: its session stops working at once."""
+    now = time.time() if now is None else now
+    if not TOKEN_RE.match(str(session or "")):
+        return False
+    path = _tok_path("session", session)
+    rec = store.get(path)
+    if not rec:
+        return False
+    store.put(path, {**rec, "exp": 0, "ended": int(now)})
+    return True
+
+
 def session_plan(store, session: str, now: float | None = None) -> str | None:
     """Current plan for a logged-in device. None when the session is unknown or expired."""
     now = time.time() if now is None else now
@@ -356,7 +413,7 @@ def login_email(email: str, link: str) -> dict:
             "\n\nIt works once and expires in 15 minutes. If you didn't ask for it, ignore this email.")
     html = ('<div style="font-family:Arial,sans-serif;font-size:16px;line-height:1.5;color:#111">'
             '<p>Tap the button to log in to NameSift on the device you asked from.</p>'
-            '<p><a href="' + link + '" style="display:inline-block;background:#111;color:#e6ff3a;'
+            '<p><a href="' + link + '" style="display:inline-block;background:#111;color:#ffffff;'
             'padding:12px 20px;text-decoration:none;font-weight:bold">Log in to NameSift</a></p>'
             '<p style="color:#555;font-size:14px">It works once and expires in 15 minutes. '
             'If you didn\'t ask for it, ignore this email.</p></div>')

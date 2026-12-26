@@ -1,4 +1,4 @@
-/* Shared on every BrandStorm page: menu, plan links from /api/plans, status pill, checkout buttons. */
+/* Shared on every NameSift page: menu, plan links from /api/plans, status pill, checkout buttons. */
 (function () {
   const $ = id => document.getElementById(id);
   window.BS = window.BS || {};
@@ -20,7 +20,7 @@
       el.querySelectorAll('[data-' + bill + ']').forEach(n => { n.textContent = n.dataset[bill]; });
       const a = el.querySelector('.buy'), w = el.querySelector('.wait');
       if (!a) return;
-      if (links[key]) { a.href = links[key]; a.hidden = false; if (w) w.textContent = 'Checkout open'; }
+      if (links[key]) { a.href = links[key]; a.hidden = false; if (w) w.textContent = 'Available now'; }
       else { a.hidden = true; a.removeAttribute('href'); if (w) w.textContent = 'Coming soon'; }
     });
   }
@@ -36,7 +36,7 @@
     if (!Object.keys(links).length) return;
     document.querySelectorAll('.billing').forEach(t => { t.hidden = !(links.starter_year || links.pro_year); });
     const st = $('statusText'), sp = $('statusPill');
-    if (st) st.textContent = 'Live · checkout open';
+    if (st) st.textContent = 'Live · plans available';
     if (sp) sp.classList.add('on');
     if (d.test_mode && $('testNote')) $('testNote').hidden = false;
     paint();

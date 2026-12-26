@@ -9,8 +9,8 @@
  * and a Full Report unlocks PDF. Gating switches on only when /api/plans
  * says checkout and unlock are both live (setGating). Until then every
  * feature stays open. People log in with a one-time link emailed to the
- * address they paid with (/api/login); until email Log in is switched on,
- * the payment email alone unlocks (/api/unlock). The plan is remembered
+ * address they paid with (/api/login), or straight back from Stripe checkout.
+ * The payment email alone no longer unlocks anything. The plan is remembered
  * on this device and checked again once a day.
  */
 (function () {
@@ -37,7 +37,7 @@
   }
   const PLAN_NAME = { pro: 'Pro', starter: 'Starter', report: 'Full Report' };
   function lockNote() {
-    return '<p class="bs-lock">Library, PDF reports and brand projects come with Starter or Pro. ' +
+    return '<p class="bs-lock">Saving to your Library and PDF reports come with Starter or Pro. Brand projects are Pro only. ' +
       '<a href="/login">Paid already? Log in</a> · <a href="/pricing">See plans</a></p>';
   }
   function unlock(email) {
@@ -55,7 +55,8 @@
   }
   function savePlan(state) {
     try {
-      if (!state || state.plan === 'none') localStorage.removeItem(PLAN_KEY); else localStorage.setItem(PLAN_KEY, JSON.stringify(state));
+      // A logged-in device keeps its session even before its plan shows, so it can ask again.
+      if (!state || (state.plan === 'none' && !state.session)) localStorage.removeItem(PLAN_KEY); else localStorage.setItem(PLAN_KEY, JSON.stringify(state));
     } catch (_) { /* private mode */ }
     refresh();
     return state;
@@ -70,6 +71,31 @@
       if (!ok) throw new Error(d.error || 'Could not log in right now.');
       return savePlan({ plan: d.plan, features: d.features || [], session: d.session, checked: Date.now() });
     });
+  }
+  // Straight back from Stripe checkout: the session id in the return link logs this
+  // device in once. Stripe's confirmation can land a few seconds after the browser does.
+  function checkoutLogin(sessionId, tries) {
+    tries = tries == null ? 8 : tries;
+    return login('checkout', { session_id: sessionId }).then(({ ok, status, d }) => {
+      if (ok) return savePlan({ plan: d.plan, features: d.features || [], session: d.session, checked: Date.now() });
+      if (status === 404 && d.pending && tries > 1) return new Promise(r => setTimeout(r, 2500)).then(() => checkoutLogin(sessionId, tries - 1));
+      throw new Error(d.error || 'Could not log in right now.');
+    });
+  }
+  // A new subscription can show a moment after the log in. Ask again a few times.
+  function waitForPlan(tries) {
+    const p = planState();
+    if (!p || !p.session || (p.plan && p.plan !== 'none') || tries <= 0) return Promise.resolve(p);
+    return new Promise(r => setTimeout(r, 2500)).then(() => login('session', { session: p.session })).then(({ ok, d }) => {
+      if (ok && d.plan !== 'none') return savePlan(Object.assign({}, p, { plan: d.plan, features: d.features || [], checked: Date.now() }));
+      return waitForPlan(tries - 1);
+    });
+  }
+  function logout() {
+    const p = planState();
+    savePlan(null);
+    if (p && p.session) return login('logout', { session: p.session }).catch(() => {});
+    return Promise.resolve();
   }
   function recheck() {
     const p = planState();
@@ -153,7 +179,7 @@
       lib.items = lib.items.slice(0, MAX_ITEMS);
     }
     if (project !== undefined) item.project = project;
-    if (!save(lib)) { toast("This browser wouldn't save it. Private mode can block saving."); return; }
+    if (!save(lib)) { toast("This device wouldn't save it. Private browsing can block saving."); return; }
     const p = lib.projects.find(x => x.id === item.project);
     actions(current);
     toast('Saved to your Library' + (p ? ' in ' + p.name : '') + '. It stays on this device only.');
@@ -215,7 +241,11 @@
     if (sec && !sec.hasAttribute('data-always')) sec.hidden = !count && !current && !lib.projects.length;
     const nav = $('navLibrary');
     if (nav) nav.textContent = 'LIBRARY' + (count ? ' (' + count + ')' : '');
-    if (!canUse('library')) { box.innerHTML = lockNote(); return; }
+    if (!canUse('library')) {
+      // The result card already shows the plan note, so the home page shows it once, not twice.
+      if (sec && !sec.hasAttribute('data-always')) { sec.hidden = true; return; }
+      box.innerHTML = lockNote(); return;
+    }
     const canProj = canUse('projects'), canPdf = canUse('pdf');
     if (filter !== 'all' && filter !== 'none' && !lib.projects.some(p => p.id === filter)) filter = 'all';
     const items = lib.items.filter(i => filter === 'all' || (filter === 'none' ? !i.project : i.project === filter));
@@ -228,7 +258,9 @@
     if (proj) h += '<div class="bs-projbar">' + (items.length && canPdf ? '<button type="button" data-act="projpdf">PDF report for this project</button>' : '') + '<button type="button" data-act="projrename">Rename</button><button type="button" data-act="projdel">Delete project</button></div>';
     if (!items.length) {
       h += '<p class="bs-empty">' + (count ? 'Nothing in this project yet. Open a saved check and pick this project.' :
-        'Nothing saved yet. Run a check, then tap Save to Library. Saved checks stay on this phone or computer, not on our servers.') + '</p>';
+        'Nothing saved yet. Run a check, then tap Save to Library. Saved checks stay on this device, not on our servers.') + '</p>' +
+        (count ? '' : '<p class="bs-cap">Here\'s what a saved check looks like:</p><ul class="bs-items bs-sample" aria-label="Sample saved check"><li class="v-caution"><span class="bs-open"><b>Northfield Roasters</b>' +
+          '<span>Hold · sample, not a real check' + (canProj ? ' · Coffee shop rename' : '') + '</span></span></li></ul>');
     } else {
       h += '<ul class="bs-items">' + items.map(i => {
         const p = lib.projects.find(x => x.id === i.project);
@@ -292,5 +324,5 @@
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
 
-  window.BrandStormLibrary = { actions, renderLibrary, printReport, load, MAX_PROJECTS, setGating, unlock, login, finishLogin, planState, canUse, PLAN_NAME };
+  window.BrandStormLibrary = { actions, renderLibrary, printReport, load, MAX_PROJECTS, setGating, unlock, login, finishLogin, checkoutLogin, waitForPlan, logout, planState, canUse, PLAN_NAME };
 })();

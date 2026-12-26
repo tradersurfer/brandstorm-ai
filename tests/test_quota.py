@@ -4,6 +4,8 @@ from api import _entitle as E
 from api import _quota as Q
 
 KEY = "k" * 64
+# The old "payment email alone" unlock, now off unless the owner opts back in.
+LEGACY = {"UNLOCK_BY_EMAIL": "1", "BLOB_READ_WRITE_TOKEN": "vercel_blob_rw_x_y", "STRIPE_WEBHOOK_SECRET": "whsec_x"}
 JAN = time.mktime((2027, 1, 15, 12, 0, 0, 0, 0, 0))
 FEB = time.mktime((2027, 2, 1, 12, 0, 0, 0, 0, 0))
 
@@ -44,18 +46,24 @@ def test_edited_or_foreign_cookie_starts_from_zero_not_from_its_claim():
 def test_pro_has_no_cap_and_plan_is_cached_for_a_day():
     calls = []
     lookup = lambda acc, env: calls.append(1) or "pro"
-    a, c = run(60, account={"email": "pro@b.co"}, lookup=lookup)
+    a, c = run(60, account={"email": "pro@b.co"}, env=LEGACY, lookup=lookup)
     assert a.plan == "pro" and not a.blocked and a.info()["left"] is None
     assert len(calls) == 1  # looked up once, then read from the signed cookie
-    Q.Allowance(KEY, c, {"email": "pro@b.co"}, {}, now=JAN + 2 * 86400, plan_lookup=lookup)
+    Q.Allowance(KEY, c, {"email": "pro@b.co"}, LEGACY, now=JAN + 2 * 86400, plan_lookup=lookup)
     assert len(calls) == 2  # rechecked after a day
 
 
 def test_starter_stops_at_50_and_switching_email_rechecks():
-    a, c = run(Q.STARTER_LIMIT + 1, account={"email": "st@b.co"}, lookup=lambda acc, env: "starter")
+    a, c = run(Q.STARTER_LIMIT + 1, account={"email": "st@b.co"}, env=LEGACY, lookup=lambda acc, env: "starter")
     assert a.blocked and a.limit == 50 and "Starter" in Q.blocked_message(a)
-    b = Q.Allowance(KEY, c, {"email": "other@b.co"}, {}, now=JAN, plan_lookup=lambda acc, env: "none")
+    b = Q.Allowance(KEY, c, {"email": "other@b.co"}, LEGACY, now=JAN, plan_lookup=lambda acc, env: "none")
     assert b.plan == "none" and b.blocked  # 51 > 20 on the free plan
+
+
+def test_email_alone_is_ignored_by_default():
+    env = {"BLOB_READ_WRITE_TOKEN": "vercel_blob_rw_x_y", "STRIPE_WEBHOOK_SECRET": "whsec_x"}
+    a = Q.Allowance(KEY, "", {"email": "pro@b.co"}, env, now=JAN, plan_lookup=lambda acc, e: "pro")
+    assert a.plan == "none" and a.limit == Q.FREE_LIMIT
 
 
 def test_email_alone_is_ignored_once_login_is_on():
@@ -72,7 +80,7 @@ def test_cookie_is_scoped_and_private():
 
 def test_lookup_plan_uses_real_store_records(monkeypatch):
     s = E.MemoryStore()
-    env = {"STRIPE_PRODUCT_PRO": "prod_Pro1", "BLOB_READ_WRITE_TOKEN": "vercel_blob_rw_store_x"}
+    env = {"STRIPE_PRODUCT_PRO": "prod_Pro1", **LEGACY, "BLOB_READ_WRITE_TOKEN": "vercel_blob_rw_store_x"}
     E.apply_event(s, {"type": "customer.created", "data": {"object": {"id": "cus_ABC123", "email": "p@b.co"}}}, env)
     E.apply_event(s, {"type": "customer.subscription.created", "created": 1, "data": {"object": {
         "id": "sub_1", "customer": "cus_ABC123", "status": "trialing",
@@ -83,6 +91,9 @@ def test_lookup_plan_uses_real_store_records(monkeypatch):
     _, session = E.finish_login(s, token)
     assert Q.lookup_plan({"session": session}, env) == "pro"
     assert Q.lookup_plan({"email": "nobody@b.co"}, env) == "none"
+    del env["UNLOCK_BY_EMAIL"]
+    assert Q.lookup_plan({"email": "p@b.co"}, env) == "none"     # email alone no longer counts
+    assert Q.lookup_plan({"session": session}, env) == "pro"
 
 
 def test_no_secret_means_no_limit():

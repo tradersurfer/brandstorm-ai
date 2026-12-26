@@ -29,15 +29,17 @@ class handler(BaseHTTPRequestHandler):
         pass
 
     def do_POST(self):
-        if rate_limited(self, limit=6):
-            return send_json(self, {"error": "Too many tries. Wait a minute and try again."}, 429)
-        if not E.configured():
-            return send_json(self, {"error": "Log in isn't switched on yet."}, 503)
         try:
             data = read_json(self)
         except Exception:
             return send_json(self, {"error": "bad request"}, 400)
         action = data.get("action")
+        # Emailing links stays tight. A checkout return polls a few times while Stripe's
+        # webhook lands, and a page checks its session, so those get more room.
+        if rate_limited(self, limit=6 if action == "start" else 40):
+            return send_json(self, {"error": "Too many tries. Wait a minute and try again."}, 429)
+        if not E.configured():
+            return send_json(self, {"error": "Log in isn't switched on yet."}, 503)
         if action == "start" and not E.login_on():
             return send_json(self, {"error": "Email log in links are coming soon.", "coming_soon": True}, 503)
         try:

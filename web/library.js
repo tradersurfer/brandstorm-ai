@@ -75,10 +75,10 @@
   // Straight back from Stripe checkout: the session id in the return link logs this
   // device in once. Stripe's confirmation can land a few seconds after the browser does.
   function checkoutLogin(sessionId, tries) {
-    tries = tries == null ? 8 : tries;
+    tries = tries == null ? 10 : tries;
     return login('checkout', { session_id: sessionId }).then(({ ok, status, d }) => {
       if (ok) return savePlan({ plan: d.plan, features: d.features || [], session: d.session, checked: Date.now() });
-      if (status === 404 && d.pending && tries > 1) return new Promise(r => setTimeout(r, 2500)).then(() => checkoutLogin(sessionId, tries - 1));
+      if ((status === 404 && d.pending || status === 429) && tries > 1) return new Promise(r => setTimeout(r, 3000)).then(() => checkoutLogin(sessionId, tries - 1));
       throw new Error(d.error || 'Could not log in right now.');
     });
   }

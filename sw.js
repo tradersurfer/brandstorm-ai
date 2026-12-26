@@ -2,11 +2,11 @@
    (web/app.js), never on the public website. Pages load from the network first and
    fall back to a saved copy, so the Library and Ruled out pages (and the names saved
    on the phone) still open without a connection. API calls are never cached. */
-const VERSION = 'bs-app-v1';
-const PAGES = ['/', '/library', '/rejected', '/pricing', '/login'];
+const VERSION = 'bs-app-v2';
+const PAGES = ['/', '/library', '/rejected', '/pricing', '/login', '/restore'];
 const ASSETS = ['/web/site.css', '/web/results.css', '/web/app.css', '/web/site.js', '/web/app.js', '/web/results.js',
   '/web/library.js', '/web/rejected.js', '/web/check.js', '/web/login.js', '/assets/namesift-mark.svg', '/assets/namesift-logo-dark.svg',
-  '/web/icons/icon-192.png', '/web/icon.svg', '/favicon.ico'];
+  '/web/icons/icon-192.png', '/web/icon.svg', '/favicon.ico', '/assets/fonts/outfit-latin-600-normal.woff2', '/assets/fonts/outfit-latin-700-normal.woff2', '/assets/fonts/outfit-latin-800-normal.woff2'];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(VERSION).then(c => Promise.allSettled(PAGES.concat(ASSETS).map(u => c.add(new Request(u, { cache: 'reload' }))))).then(() => self.skipWaiting()));

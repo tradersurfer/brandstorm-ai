@@ -83,7 +83,7 @@ def _account_id(account: dict, env) -> str:
     if session and E.TOKEN_RE.match(str(session)):
         return "s:" + hashlib.sha256(str(session).encode()).hexdigest()[:16]
     email = str(account.get("email") or "").strip()
-    if email and not E.login_on(env) and E.valid_email(email):
+    if email and E.email_unlock_on(env) and E.valid_email(email):
         return "e:" + E.email_hash(email)[:16]
     return ""
 
@@ -99,7 +99,7 @@ def lookup_plan(account: dict, env=os.environ) -> str:
         if session and E.TOKEN_RE.match(str(session)):
             return E.session_plan(store, str(session)) or "none"
         email = str(account.get("email") or "").strip()
-        if email and not E.login_on(env) and E.valid_email(email):
+        if email and E.email_unlock_on(env) and E.valid_email(email):
             return E.plan_for(store, email)
     except Exception as exc:
         print("quota plan error:", type(exc).__name__)

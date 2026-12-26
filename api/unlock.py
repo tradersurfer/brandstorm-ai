@@ -24,9 +24,10 @@ class handler(BaseHTTPRequestHandler):
             return send_json(self, {"error": "Too many tries. Wait a minute and try again."}, 429)
         if not E.configured():
             return send_json(self, {"error": "Plan unlock isn't switched on yet."}, 503)
-        if E.login_on():
-            # With email Log in on, typing an email alone no longer switches a plan on.
-            return send_json(self, {"error": "Log in with the link we email you instead.", "login": True}, 403)
+        if not E.email_unlock_on():
+            # Typing an email alone no longer switches a plan on: anyone who knows a payer's
+            # email could. Plans switch on from the Stripe checkout return or an emailed link.
+            return send_json(self, {"error": "Log in with the link we email you, or straight from checkout.", "login": True}, 403)
         try:
             email = str(read_json(self).get("email", "")).strip()
         except Exception:

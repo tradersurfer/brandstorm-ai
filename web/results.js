@@ -1,4 +1,4 @@
-/* BrandStorm results sheet (v0.5): plain English, phone first.
+/* NameSift results sheet (v0.5): plain English, phone first.
  * Turns one /api/check result into: a verdict in words, a five-check
  * scorecard, "what this means", "what to do next", and one fold-out
  * section per check. Rules kept from the trust contract: unknown stays
@@ -64,9 +64,8 @@
     const hit = rows.filter(c => c.state === 'exact' || c.state === 'similar');
     const rest = rows.length - hit.length;
     const TIP = { exact: 'same name', similar: 'similar name', none: 'no live match', unchecked: 'not fully checked' };
-    let h = '<p class="rs-sub">All 45 classes</p><ul class="rs-cls" aria-label="Trademark classes">' + rows.map(c =>
-      '<li class="k-' + esc(c.state) + '" title="' + esc(cls(c.code) + ': ' + TIP[c.state]) + '"><b>' + Number(c.code) + '</b></li>').join('') + '</ul>' +
-      '<p class="rs-key"><span class="k-exact">Same name</span><span class="k-similar">Similar</span><span class="k-none">No match</span><span class="k-unchecked">Not fully checked</span></p>';
+    let h = '<details class="rs-clsall"><summary>All 45 kinds of products and services</summary><ul class="rs-clslist" aria-label="Trademark classes">' + rows.map(c =>
+      '<li class="k-' + esc(c.state) + '"><b>' + esc(CLASS[c.code] || 'Class ' + Number(c.code)) + '</b><span>' + TIP[c.state] + ' · class ' + Number(c.code) + '</span></li>').join('') + '</ul></details>';
     const ex = hit.filter(c => c.exact).sort((a, b) => b.exact - a.exact);
     const sim = hit.filter(c => !c.exact).sort((a, b) => b.similar - a.similar);
     if (ex.length) {
@@ -198,7 +197,7 @@
     out.state = exact.length ? 'look' : (similar.length ? 'look' : (manual.length ? 'unknown' : 'open'));
     out.summary = exact.length ? 'A business with this name is registered in ' + exact.map(([k]) => k).join(', ') + '.'
       : similar.length ? 'Similar business names are on file in ' + similar.map(([k]) => k).join(', ') + '.'
-      : (manual.length ? (live.length ? 'No match in ' + live.map(([k]) => k).join(', ') + '. ' : '') + manual.map(([k]) => k).join(', ') + ' need a one-minute search on the state site.'
+      : (manual.length ? (live.length ? 'No match in ' + live.map(([k]) => k).join(', ') + '. ' : '') + manual.map(([k]) => k).join(', ') + (manual.length > 1 ? ' need' : ' needs') + ' a one-minute search on the state site.'
         : 'No business with this exact name in ' + live.map(([k]) => k).join(', ') + '.');
     out.html = '<ul class="rs-states">' + ents.map(([code, x]) => {
       const url = x.manual_url || x.url;
@@ -267,7 +266,15 @@
 
   function sheet(r) {
     const secs = [trademark(r), domains(r), registries(r), social(r), storesAndWeb(r)];
-    const v = VERDICT[r.verdict] || VERDICT.caution;
+    let v = VERDICT[r.verdict] || VERDICT.caution;
+    // A first pass can still have a taken handle or address. Say so instead of "nothing is using it".
+    if (r.verdict === 'clear') {
+      const WHERE = { 'Website addresses': 'a website address', 'Business registries': 'a state business registry', 'Social handles': 'a social handle', 'App stores and the web': 'an app store' };
+      const inUse = secs.filter(s => s.state === 'taken' || s.state === 'look').map(s => WHERE[s.title] || s.title.toLowerCase());
+      if (inUse.length) v = [v[0], v[1], 'No live trademark uses this exact name, but it already shows up in ' + inUse.join(' and ') + '. Look below before you decide.'];
+      else if (secs.some(s => s.state === 'unknown')) v = [v[0], v[1], "Nothing that answered is using this name. Some checks couldn't answer, so this is a first pass, not a green light."];
+      else v = [v[0], v[1], 'Nothing we checked is using this name. This is a first pass, not legal clearance.'];
+    }
     const when = r.checked_at ? new Date(r.checked_at).toLocaleString([], { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) : '';
     const notes = secs.flatMap(s => s.notes);
     const unknown = secs.filter(s => s.state === 'unknown').map(s => s.title.toLowerCase());

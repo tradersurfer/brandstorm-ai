@@ -1,7 +1,7 @@
 /* NameSift app shell. Applies only inside the NameSift phone app (html.bs-app),
    set by the head script when the app's user agent carries "NameSiftApp/" or "BrandStormApp/".
    The public website never gets the bs-app class, so none of this touches it. */
-html.bs-app{--app-navy:#050b20;--app-navy2:#0d1636;--app-gold:#ffbf35;--app-top:56px;--app-tabs:64px;height:100%;background:var(--app-navy);scroll-behavior:auto}
+html.bs-app{--app-navy:#050b20;--app-navy2:#0d1636;--app-gold:#9d92ff;--app-top:56px;--app-tabs:64px;height:100%;background:var(--app-navy);scroll-behavior:auto}
 html.bs-app body{height:100dvh;overflow:hidden;display:flex;flex-direction:column;background:var(--paper);-webkit-tap-highlight-color:transparent;overscroll-behavior:none}
 html.bs-app .top,html.bs-app .sitefoot,html.bs-app .start,html.bs-app #siteMenu,html.bs-app .bs-web-only{display:none!important}
 html.bs-app main{flex:1;min-height:0;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;padding-bottom:24px}
@@ -24,7 +24,7 @@ html.bs-app .app-tabs{display:grid;grid-template-columns:repeat(5,1fr);flex:none
 .app-tabs a{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;text-decoration:none;color:rgba(255,255,255,.62);font-size:11px;font-weight:700;letter-spacing:.2px;position:relative}
 .app-tabs a svg{width:23px;height:23px}
 .app-tabs a[aria-current=page]{color:#fff}
-.app-tabs a[aria-current=page]::before{content:"";position:absolute;top:7px;width:56px;height:30px;border-radius:15px;background:rgba(255,191,53,.18)}
+.app-tabs a[aria-current=page]::before{content:"";position:absolute;top:7px;width:56px;height:30px;border-radius:15px;background:rgba(139,125,255,.22)}
 .app-tabs a[aria-current=page] svg{color:var(--app-gold)}
 .app-tabs a svg,.app-tabs a span{position:relative}
 .app-tabs a:active svg{transform:scale(.9)}
@@ -77,3 +77,20 @@ html.bs-app .pnav{margin-top:18px}
 html.bs-app .paidnote{flex:none}
 html.bs-app button,html.bs-app .startcta,html.bs-app .rs-chip{user-select:none;-webkit-user-select:none}
 html.bs-app input,html.bs-app select{font-size:16px}
+
+/* Dec 26 pass */
+.app-top .app-title img{width:34px;height:34px;background:transparent;border-radius:0}
+.app-top .app-title sup{font-size:9px;font-weight:600;margin-left:1px;opacity:.85;align-self:flex-start;margin-top:-6px}
+.app-drawer header sup{font-size:9px;font-weight:600;opacity:.85}
+/* Plans in the app: one card per row so every Check out button sits in view */
+html.bs-app .price-line{grid-template-columns:1fr}
+html.bs-app .price,html.bs-app .price+.price{padding:18px 0;border-right:0;border-bottom:1px solid #b9bbb5}
+html.bs-app .price strong{font-size:34px;margin:10px 0 2px}
+html.bs-app .price .buy{display:block;width:100%;text-align:center}
+html.bs-app .price .buy[hidden]{display:none}
+html.bs-app .billing{margin:0 0 14px}
+html.bs-app .pricing{padding-top:12px}
+html.bs-app .acct{gap:16px}
+.app-top .app-title img{padding:0;object-fit:contain}
+html.bs-app .pricing .price-line{display:flex;flex-direction:column}html.bs-app .pricing .price-line>.price:first-child{order:3}
+html.bs-app .pricing .price-line>.price:last-child{order:4}

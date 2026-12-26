@@ -82,3 +82,4 @@ h1,h2,h3,.rs-name,.stat strong,.price strong,.planbox strong,.vhead strong,.trut
 @media(max-width:760px){.brand img.ns-logo{height:38px}}
 .investigation .steps{padding-left:0;list-style:none}.truthcta{margin-top:8px}
 .acct [hidden],#loginForm[hidden],#loginSoon[hidden]{display:none!important}
+.section.acct{padding-top:16px;border-top:0}

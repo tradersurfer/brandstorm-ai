@@ -2,6 +2,7 @@
 import io, json, time
 
 from api import _entitle as E
+from api._common import rate_limited as _common_rate_limited
 
 ENV = {"STRIPE_PRODUCT_STARTER": "prod_Starter1", "STRIPE_PRODUCT_PRO": "prod_Pro1"}
 LIVE = {"BLOB_READ_WRITE_TOKEN": "vercel_blob_rw_x_y", "STRIPE_WEBHOOK_SECRET": "whsec_x"}
@@ -66,13 +67,13 @@ def test_email_alone_unlock_is_off_by_default():
     assert E.email_unlock_on({**LIVE, "UNLOCK_BY_EMAIL": "1"})
 
 
-def _call(mod, body, monkeypatch, store, env):
+def _call(mod, body, monkeypatch, store, env, real_limit=False):
     import importlib
     for k, v in env.items():
         monkeypatch.setenv(k, v)
     monkeypatch.setattr(E, "Store", lambda token: store)
     m = importlib.import_module(mod)
-    m.rate_limited = lambda *a, **k: False
+    m.rate_limited = _common_rate_limited if real_limit else (lambda *a, **k: False)
     raw = json.dumps(body).encode()
     h = m.handler.__new__(m.handler)
     h.headers = {"Content-Length": str(len(raw))}
@@ -99,3 +100,15 @@ def test_login_endpoint_checkout_works_without_an_email_key(monkeypatch):
     assert code == 200 and d["plan"] == "starter" and d["session"]
     code, d = _call("api.login", {"action": "start", "email": "pay@x.com"}, monkeypatch, s, {**LIVE, **ENV})
     assert code == 503 and d.get("coming_soon")
+
+
+def test_checkout_polling_is_not_cut_off_by_the_email_rate_limit(monkeypatch):
+    from api import _common
+    _common._hits.clear()
+    s = E.MemoryStore()
+    codes = [_call("api.login", {"action": "checkout", "session_id": CS}, monkeypatch, s, {**LIVE, **ENV}, real_limit=True)[0] for _ in range(12)]
+    assert codes.count(404) == 12            # still waiting on Stripe, never "too many tries"
+    _common._hits.clear()
+    starts = [_call("api.login", {"action": "start", "email": "a@b.co"}, monkeypatch, s, {**LIVE, **ENV, "RESEND_API_KEY": "re_x"}, real_limit=True)[0] for _ in range(8)]
+    assert 429 in starts                     # emailing links stays tight
+    _common._hits.clear()

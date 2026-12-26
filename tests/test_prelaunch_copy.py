@@ -17,8 +17,8 @@ def test_no_storm_or_browser_only_wording():
 
 
 def test_trademark_symbol_on_the_name():
-    home = open("web/index.html").read()
-    assert "<title>NameSift™" in home and 'class="tm"' in home
+    # The logo lockup carries its own small TM; the title and app bar add it in text.
+    assert "<title>NameSift™" in open("web/index.html").read()
     assert "NameSift<sup>™</sup>" in open("web/app.js").read()
 
 

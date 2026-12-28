@@ -265,8 +265,8 @@ PAGES = [
     {
         "path": "/pricing", "file": "pages/pricing.html",
         "title": "Pricing — NameSift",
-        "desc": "NameSift pricing: first check free, Starter $19 a month, Pro $49 a month, Full report coming soon.",
-        "body": page_head("Pricing", "Start free. Go deeper when you need to.", "20 checks a month are free. Starter and Pro check out through Stripe. The Full report is coming soon.")
+        "desc": "NameSift pricing: first check free, Starter $19 a month, Pro $49 a month, Full report $29 one time.",
+        "body": page_head("Pricing", "Start free. Go deeper when you need to.", "20 checks a month are free. Starter, Pro and the $29 Full report check out through Stripe.")
         + '<section class="section pricing"><div class="wrap">' + BILLING + PRICE_LINE
         + '<p class="pnav"><a href="/login">Paid already? Log in →</a><a href="/waitlist">Get product news →</a></p>'
         + '<p class="testnote" id="testNote" hidden>Test mode: checkout uses Stripe\'s test cards and never charges a real card.</p></div></section>\n',
@@ -286,7 +286,7 @@ PAGES = [
     {
         "path": "/plans/full-report", "file": "pages/plans-full-report.html",
         "title": "Full report — NameSift",
-        "desc": "The NameSift Full report: one deep report for a single brand, $29 one time. Coming soon.",
+        "desc": "The NameSift Full report: one deep report for a single brand, $29 one time.",
         "body": page_head("Plans / Full report", "Full report.", "One deep report for a single brand. $29 one time, no subscription.")
         + '<section class="wrap section planpage"><div class="planbox" data-plan="report"><strong>$29</strong><span class="per">one time</span>'
         '<span class="wait">Coming soon</span><a class="buy startcta dark" hidden rel="noopener">Buy the Full report ↗</a>'

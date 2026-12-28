@@ -116,3 +116,25 @@ def test_report_form_really_hides_when_logged_out():
     root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
     css = open(os.path.join(root, "web/site.css")).read()
     assert ".fr-form[hidden]" in css  # .fr-form sets display:grid, which beats the hidden attribute
+
+
+def test_free_code_checkout_adds_a_credit():
+    s = E.MemoryStore()
+    E.apply_event(s, {"type": "checkout.session.completed", "created": 5, "data": {"object": {
+        "id": CS, "mode": "payment", "payment_status": "no_payment_required",
+        "customer_details": {"email": "pay@x.com"}}}}, ENV)
+    assert E.report_status(s, H)["credits_left"] == 1
+    s2 = E.MemoryStore()
+    E.apply_event(s2, {"type": "checkout.session.completed", "created": 5, "data": {"object": {
+        "id": CS, "mode": "payment", "payment_status": "unpaid", "customer_details": {"email": "pay@x.com"}}}}, ENV)
+    assert E.report_status(s2, H)["bought"] == 0
+
+
+def test_report_buy_buttons_wired_but_hidden_until_link_set():
+    import os
+    root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    for f in ("web/pages/pricing.html", "web/pages/plans-full-report.html"):
+        page = open(os.path.join(root, f)).read()
+        assert 'data-plan="report"' in page and '<a class="buy' in page and "buy.stripe.com" not in page
+    js = open(os.path.join(root, "web/site.js")).read()
+    assert "data-soon" in js and "data-sale" in js

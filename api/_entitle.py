@@ -213,7 +213,8 @@ def apply_event(store, event: dict, env=os.environ) -> str:
             return "skipped"
         h = email_hash(email)
         cus = obj.get("customer") if CUS_RE.match(str(obj.get("customer") or "")) else None
-        paid_once = obj.get("mode") == "payment" and obj.get("payment_status") == "paid"
+        # A one-time checkout is paid, or needs no payment when a 100%-off code covers it.
+        paid_once = obj.get("mode") == "payment" and obj.get("payment_status") in ("paid", "no_payment_required")
         _link(store, h, cus, report=paid_once)
         if paid_once:
             add_report_credit(store, h, str(obj.get("id") or ""), now=float(event.get("created") or time.time()))

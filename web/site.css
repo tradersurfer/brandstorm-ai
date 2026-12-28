@@ -112,3 +112,4 @@ h1,h2,h3,.rs-name,.stat strong,.price strong,.planbox strong,.vhead strong,.trut
 @media print{#bsPrint .fr-sec summary{list-style:none}#bsPrint .fr-report{margin:0}}
 .fr-form[hidden],.fr-gate[hidden]{display:none}
 .fr-gate .hint{font-size:16px;color:var(--ink)}
+[data-soon][hidden],[data-sale][hidden]{display:none!important}

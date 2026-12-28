@@ -101,6 +101,7 @@ PLANS = {
         "points": [
             "50 name checks a month",
             "Every check runs domains, live USPTO marks in every class, social handles and state registry links",
+            "Plus registered companies worldwide and US SEC filers with the same name",
             "Save checks to your Library, saved on this device",
             "Download a PDF report of any check to share",
             "Keep up to 200 rejected names with the reasons, plus a PDF of the list",
@@ -112,6 +113,7 @@ PLANS = {
         "points": [
             "Name checks with no monthly cap, with fair use",
             "Everything in Starter: Library and PDF reports",
+            "Deeper checks on 200 names a month: sound-alike and plural spellings through USPTO, GitHub, npm, PyPI, WordPress, VS Code and Wikipedia",
             "Group checks into up to 5 brand projects",
             "PDF report for a whole project",
             "Priority runs",

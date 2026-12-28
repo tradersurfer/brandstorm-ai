@@ -23,6 +23,7 @@ import urllib.parse
 from concurrent.futures import ThreadPoolExecutor
 
 from ..check import DISCLAIMER, check_name, tsdr_link
+from ..clearance import apps as _apps
 from ..clearance import uspto as _uspto
 from ..generator import compact as _compact
 from ..keys import llm_key_present, search_key_present
@@ -173,6 +174,11 @@ def run_full_report(name: str, classes: list[str] | None = None, states: list[st
         base = f_base.result()
         found_variants = [f.result() for f in f_vars]
         found_sources = [f.result() for f in f_src] + [f_web.result()]
+    if ((base.get("apps") or {}).get("apple") or {}).get("status") == "unknown":
+        # Apple's search sometimes refuses one request in a burst; one retry is cheap.
+        retry = _apps.check_apps(name)
+        if (retry.get("apple") or {}).get("status") != "unknown":
+            base["apps"] = retry
     found_sources += sources.manual_sources(name)
     report = {"name": name, "compact": c, "version": VERSION, "base": base,
               "variants": found_variants, "sources": found_sources}

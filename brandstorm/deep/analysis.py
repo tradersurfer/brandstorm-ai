@@ -58,6 +58,11 @@ def strength(name: str, uspto: dict | None = None) -> dict:
         points.append("Very short names sit near many other marks and abbreviations.")
     if len(compact) >= 18:
         points.append("Long names get shortened by customers, so check the short form too.")
+    exact_n = ((uspto or {}).get("match_counts") or {}).get("exact") or 0
+    if exact_n >= 10:
+        points.append(f"{exact_n} live USPTO marks already use this exact name, a crowded field.")
+        if level == "strong":
+            level = "medium"
     for kw in (uspto or {}).get("key_words") or []:
         if kw.get("count", 0) >= 10:
             points.append(f"{kw['word'].upper()} on its own already has {kw['count']}"
@@ -100,7 +105,8 @@ def _collapse(rs: list[dict]) -> list[dict]:
     for g, r in best.items():
         r = dict(r)
         if count[g] > 1:
-            r["why"] += f" {count[g] - 1} more live record{'s' if count[g] > 2 else ''} use this name too."
+            n = count[g] - 1
+            r["why"] += f" {n} more live record{'s use' if n > 1 else ' uses'} this name too."
             r["more"] = count[g] - 1
         out.append(r)
     return out

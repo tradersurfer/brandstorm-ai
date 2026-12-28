@@ -209,3 +209,30 @@ def test_many_marks_with_one_name_collapse_to_one_risk():
                                          "exact_marks": ms}], "sources": []}
     rs = analysis.risks(r)
     assert len(rs) == 1 and rs[0]["points"] == 80 and rs[0]["more"] == 4 and "4 more" in rs[0]["why"]
+
+
+# ---------- Starter and Pro deep layers ----------
+from brandstorm.deep import layers
+
+
+def test_layer_for_plans():
+    assert layers.layer_for("none", 0) is None and layers.layer_for("report", 0) is None
+    assert layers.layer_for("starter", 49) == "starter"
+    assert layers.layer_for("pro", 199) == "pro" and layers.layer_for("pro", 200) == "starter"
+
+
+def test_pro_layer_has_more_than_starter_and_caches(monkeypatch):
+    monkeypatch.delenv("BRANDSTORM_SEARCH_KEY", raising=False)
+    layers._cache.clear()
+    calls = []
+    with mock.patch.object(sources, "http_get", lambda *a, **k: calls.append(1) or (404, b"", "")), \
+         mock.patch.object(sources, "post_json", lambda *a, **k: (404, b"", "")), \
+         mock.patch.object(report._uspto, "search_marks", lambda *a, **k: ([], "ok")):
+        st = layers.run_layer("Brightloom", "starter", {})
+        pro = layers.run_layer("Brightloom", "pro", {})
+        n = len(calls)
+        again = layers.run_layer("Bright loom", "pro", {})
+    assert {s["key"] for s in st["sources"]} == {"gleif", "sec", "web"}
+    assert len(pro["sources"]) > len(st["sources"]) and pro["variants"] and not st["variants"]
+    assert again["cached"] and len(calls) == n
+    assert st["budget"]["web_searches"]["cap"] == 2 and pro["budget"]["web_searches"]["cap"] == 5

@@ -211,18 +211,18 @@ PAID_NOTE = '<div class="paidnote" id="paidNote" role="status" hidden><div class
 LIB_SCRIPTS = ['/web/results.js', '/web/library.js', '/web/rejected.js']
 
 ANDROID_APK = "/download/NameSift.apk"
-ANDROID_VERSION = "0.3.10"
+ANDROID_VERSION = "1.0 (build 1)"
 
 ANDROID_BODY = (
     '<section class="wrap section planpage"><div class="planbox apkbox">' + ANDROID_ICON +
-    '<strong>NameSift for Android</strong><span class="per">Version ' + ANDROID_VERSION + ' · about 3.5 MB · free</span>'
+    '<strong>NameSift for Android</strong><span class="per">Version ' + ANDROID_VERSION + ' · about 13 MB · free</span>'
     '<a class="startcta dark apkbtn" href="' + ANDROID_APK + '" download="NameSift.apk">Download the Android app ↓</a>'
-    '<p class="hint">Android 8 or newer. Same checks, plans and log in as this site.</p></div></section>\n'
+    '<p class="hint">Android 8 or newer. Built for Android, with the same checks and plans as this site.</p></div></section>\n'
     '<section class="wrap section prose"><h2>Install it in 3 steps</h2>'
     '<ol class="steps"><li>Tap <b>Download the Android app</b> on your phone, then open <b>NameSift.apk</b> when it finishes.</li>'
     '<li>If Android asks, tap <b>Settings</b> and turn on <b>Allow from this source</b> for your browser. You only do this once.</li>'
     '<li>Tap <b>Install</b>. If Google Play Protect warns about an unknown app, tap <b>More details</b>, then <b>Install anyway</b>.</li></ol>'
-    '<h2>Why the warning?</h2><p>NameSift isn\'t in Google Play yet, so Android asks before installing an app from a website. The app opens NameSift full screen and keeps your plan, library and log in the same as the site.</p>'
+    '<h2>Why the warning?</h2><p>NameSift isn\'t in Google Play yet, so Android asks before installing an app from a website.</p><h2>What\'s in the app</h2><p>The same name checks as this site, made for your phone: Check, Library, Ruled out, Plans and Account. Your saved checks and ruled out names stay on your phone. To switch a paid plan on, log in on the Account tab with the email you paid with.</p><h2>Have the older NameSift app?</h2><p>This version installs next to it. Once you\'re happy with the new one, you can remove the old one.</p>'
     '<h2>On iPhone?</h2><p>The iPhone app is on the way. For now, open NameSift in Safari, tap Share, then <b>Add to Home Screen</b>.</p>'
     '<p class="hint small">Android is a trademark of Google LLC.</p></section>\n'
 )

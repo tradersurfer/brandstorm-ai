@@ -47,7 +47,7 @@
       const states = $('statesInput').value.toUpperCase().split(/[\s,;]+/).filter(Boolean).slice(0, 8);
       btn.disabled = true; btn.textContent = 'CHECKING…'; error.textContent = '';
       try {
-        const res = await fetch('/api/check', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name, states, social: true, account: account() }) });
+        const res = await fetch('/api/check', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name, states, social: true, account: account(), preview_layer: (location.search.match(/[?&]layer=(starter|pro)\b/) || [])[1] }) });
         let data; try { data = await res.json(); } catch (_) { throw new Error('The check did not finish. Nothing was guessed. Try again in a moment.'); }
         if (data && data.usage) showUsage(data.usage);
         if (!res.ok) {

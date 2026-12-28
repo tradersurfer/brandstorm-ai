@@ -20,6 +20,8 @@ own Hermes install / shell, never in this repo):
   BOTH must be set; one without the other counts as absent.
 - ``BRANDSTORM_USPTO_KEY`` — Tier 2 official TSDR verification
   (tsdrapi.uspto.gov, ``USPTO-API-KEY`` header).
+- ``BRANDSTORM_SEARCH_KEY`` — Full Report web search (Brave Search API,
+  ``X-Subscription-Token`` header). Without it the web is listed as not checked.
 - ``BRANDSTORM_LLM_KEY`` — future LLM name generation (no client
   exists yet; the combinatorial generator stays the default).
 

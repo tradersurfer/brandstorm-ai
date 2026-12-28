@@ -215,6 +215,8 @@ def apply_event(store, event: dict, env=os.environ) -> str:
         cus = obj.get("customer") if CUS_RE.match(str(obj.get("customer") or "")) else None
         paid_once = obj.get("mode") == "payment" and obj.get("payment_status") == "paid"
         _link(store, h, cus, report=paid_once)
+        if paid_once:
+            add_report_credit(store, h, str(obj.get("id") or ""), now=float(event.get("created") or time.time()))
         # The buyer's browser comes back with this session id (Payment Link redirect
         # .../login?checkout={CHECKOUT_SESSION_ID}). Only Stripe and that browser know it,
         # so it can log that one device in once, with no email step.
@@ -381,6 +383,93 @@ def finish_checkout(store, session_id: str, now: float | None = None):
     session = secrets.token_urlsafe(32)
     store.put(_tok_path("session", session), {"h": rec["h"], "exp": int(now + SESSION_TTL)})
     return plan_for_hash(store, rec["h"]), session
+
+
+# ---------- Full Report credits ----------
+# One paid Full Report checkout = one report credit. Credits live in their own
+# record, written only by checkout events and by running a report, so a
+# customer event landing in the same second can't wipe them (see Dec 24 note).
+#   reports/<email hash>.json {"credits": [{"id", "ts", "used_at", "name", "reruns"}]}
+# "name" is a hash of the screened name (never the name itself), used only to
+# allow the one free re-run of the same name within RERUN_DAYS.
+RERUN_DAYS = 7
+RERUNS = 1
+
+
+def _name_hash(name: str) -> str:
+    return hashlib.sha256(re.sub(r"[^a-z0-9]", "", str(name or "").lower()).encode()).hexdigest()[:24]
+
+
+def report_credits(store, h: str) -> list:
+    if not re.fullmatch(r"[0-9a-f]{64}", h or ""):
+        return []
+    return list((store.get(f"reports/{h}.json") or {}).get("credits") or [])
+
+
+def add_report_credit(store, h: str, session_id: str, now: float | None = None) -> bool:
+    """Record one Full Report credit for a paid checkout. Re-sent events add nothing."""
+    now = time.time() if now is None else now
+    if not re.fullmatch(r"[0-9a-f]{64}", h or "") or not CS_RE.match(session_id or ""):
+        return False
+    cid = hashlib.sha256(session_id.encode()).hexdigest()[:24]
+    credits = report_credits(store, h)
+    if any(c.get("id") == cid for c in credits):
+        return False
+    credits.append({"id": cid, "ts": int(now), "used_at": None, "name": None, "reruns": 0})
+    store.put(f"reports/{h}.json", {"credits": credits[-50:]})
+    return True
+
+
+def pick_report_credit(store, h: str, name: str, now: float | None = None):
+    """(credit id, "rerun"|"new") for running this name now, or None when nothing is left.
+    A free re-run of the same name within RERUN_DAYS comes before a fresh credit."""
+    now = time.time() if now is None else now
+    nh = _name_hash(name)
+    credits = report_credits(store, h)
+    for c in credits:
+        if c.get("name") == nh and c.get("used_at") and now - c["used_at"] < RERUN_DAYS * 86400 \
+                and int(c.get("reruns") or 0) < RERUNS:
+            return c["id"], "rerun"
+    for c in credits:
+        if not c.get("used_at"):
+            return c["id"], "new"
+    return None
+
+
+def spend_report_credit(store, h: str, cid: str, kind: str, name: str, now: float | None = None) -> bool:
+    """Mark a credit used after a report finished. Called only on success."""
+    now = time.time() if now is None else now
+    credits = report_credits(store, h)
+    for c in credits:
+        if c.get("id") != cid:
+            continue
+        if kind == "rerun":
+            c["reruns"] = int(c.get("reruns") or 0) + 1
+        else:
+            c.update(used_at=int(now), name=_name_hash(name))
+        store.put(f"reports/{h}.json", {"credits": credits})
+        return True
+    return False
+
+
+def report_status(store, h: str, now: float | None = None) -> dict:
+    now = time.time() if now is None else now
+    credits = report_credits(store, h)
+    left = sum(1 for c in credits if not c.get("used_at"))
+    reruns = sum(1 for c in credits if c.get("used_at") and now - c["used_at"] < RERUN_DAYS * 86400
+                 and int(c.get("reruns") or 0) < RERUNS)
+    return {"credits_left": left, "reruns_left": reruns, "bought": len(credits)}
+
+
+def session_hash(store, session: str, now: float | None = None) -> str | None:
+    """Email hash behind a logged-in device, or None."""
+    now = time.time() if now is None else now
+    if not TOKEN_RE.match(str(session or "")):
+        return None
+    rec = store.get(_tok_path("session", session))
+    if not rec or now > int(rec.get("exp") or 0):
+        return None
+    return rec.get("h")
 
 
 def end_session(store, session: str, now: float | None = None) -> bool:

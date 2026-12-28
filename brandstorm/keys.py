@@ -37,6 +37,7 @@ GODADDY_KEY_ENV = "BRANDSTORM_GODADDY_KEY"
 GODADDY_SECRET_ENV = "BRANDSTORM_GODADDY_SECRET"
 USPTO_KEY_ENV = "BRANDSTORM_USPTO_KEY"
 LLM_KEY_ENV = "BRANDSTORM_LLM_KEY"
+SEARCH_KEY_ENV = "BRANDSTORM_SEARCH_KEY"  # Brave Search API (Full Report web layer)
 
 
 def _present(name: str) -> bool:
@@ -52,6 +53,11 @@ def godaddy_present() -> bool:
 def uspto_key_present() -> bool:
     """True only when a USPTO (TSDR) key is set."""
     return _present(USPTO_KEY_ENV)
+
+
+def search_key_present() -> bool:
+    """True only when a web search (Brave Search API) key is set."""
+    return _present(SEARCH_KEY_ENV)
 
 
 def llm_key_present() -> bool:

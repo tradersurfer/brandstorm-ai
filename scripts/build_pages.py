@@ -101,6 +101,7 @@ PLANS = {
         "points": [
             "50 name checks a month",
             "Every check runs domains, live USPTO marks in every class, social handles and state registry links",
+            "Plus registered companies worldwide and US SEC filers with the same name",
             "Save checks to your Library, saved on this device",
             "Download a PDF report of any check to share",
             "Keep up to 200 rejected names with the reasons, plus a PDF of the list",
@@ -112,6 +113,7 @@ PLANS = {
         "points": [
             "Name checks with no monthly cap, with fair use",
             "Everything in Starter: Library and PDF reports",
+            "Deeper checks on 200 names a month: sound-alike and plural spellings through USPTO, GitHub, npm, PyPI, WordPress, VS Code and Wikipedia",
             "Group checks into up to 5 brand projects",
             "PDF report for a whole project",
             "Priority runs",
@@ -228,6 +230,22 @@ ANDROID_BODY = (
 )
 
 
+REPORT_BODY = (
+    '<section class="wrap section fr" id="frApp">'
+    '<div class="fr-gate" id="frGate"><p class="hint" id="frGateText">Checking your Full report…</p>'
+    '<p class="pnav" id="frGateLinks" hidden><a href="/login">Log in →</a><a href="/plans/full-report">About the Full report →</a></p></div>'
+    '<form class="fr-form" id="frForm" hidden autocomplete="off">'
+    '<label for="frName">Name to screen</label><input id="frName" maxlength="80" required placeholder="e.g. Brightloom">'
+    '<label for="frClasses">Trademark classes you\'ll sell in <small>(optional, e.g. 9, 42)</small></label><input id="frClasses" inputmode="numeric" placeholder="9, 42">'
+    '<label for="frStates">States you\'ll register in <small>(optional, e.g. DC, NC)</small></label><input id="frStates" placeholder="DC, NC">'
+    '<p class="hint" id="frCredit"></p>'
+    '<button type="submit" class="startcta dark" id="frRun">Run my Full report</button>'
+    '<p class="hint small">It takes up to two minutes. Keep this page open. Your report is used only when it finishes.</p>'
+    '<p class="err" id="frError" role="alert" hidden></p></form>'
+    '<div id="frOut"></div></section>\n'
+)
+
+
 PAGES = [
     {
         "path": "/", "file": "index.html",
@@ -273,7 +291,22 @@ PAGES = [
         + '<section class="wrap section planpage"><div class="planbox"><strong>$29</strong><span class="per">one time</span>'
         '<span class="wait">Coming soon</span><p class="hint">The Full report isn\'t on sale yet. Join the list and we\'ll email you when it opens.</p>'
         '<a class="startcta dark" href="/waitlist">Get told when it opens ↗</a></div>'
-        '<p class="pnav"><a href="/pricing">← All plans</a></p></section>\n',
+        '<div class="prose"><h2>What the Full report screens</h2><ul>'
+        '<li>Everything in a Pro check: domains, live USPTO marks in every class, state registries, handles and the App Store.</li>'
+        '<li>Spellings people confuse: spacing, plurals, sound-alikes and the main word on its own, each through USPTO.</li>'
+        '<li>Who already uses the name: registered companies, SEC filers, Wikipedia, GitHub, npm, PyPI, crates.io, WordPress plugins and VS Code extensions.</li>'
+        '<li>Name strength and look-alike risk, a green, yellow or red call and the three riskiest conflicts, each with its source.</li>'
+        '<li>A methods log of every search, including the ones that found nothing or couldn\'t run, plus a PDF copy.</li></ul>'
+        '<p>One name per report. One free re-run of the same name within 7 days. Screening, not legal advice: have a trademark attorney clear a name before you file.</p></div>'
+        '<p class="pnav"><a href="/pricing">← All plans</a><a href="/report">Bought one? Run it →</a></p></section>\n',
+    },
+    {
+        "path": "/report", "file": "pages/report.html",
+        "title": "Your Full report — NameSift",
+        "desc": "Run your NameSift Full report: a deep screen of one name across trademarks, spellings, companies, code registries, app stores and the web.",
+        "body": page_head("Full report", "Your Full report.", "A deep screen of one name. Every search is listed, including the ones that found nothing or couldn't run.")
+        + REPORT_BODY,
+        "scripts": LIB_SCRIPTS + ["/web/report.js"],
     },
     {
         "path": "/library", "file": "pages/library.html",

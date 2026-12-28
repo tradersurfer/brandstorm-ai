@@ -23,6 +23,10 @@
     "api/login.py": {
       "maxDuration": 20,
       "includeFiles": "{api/_common.py,api/_entitle.py}"
+    },
+    "api/report.py": {
+      "maxDuration": 120,
+      "includeFiles": "{brandstorm/**,api/_common.py,api/_entitle.py,api/_quota.py}"
     }
   },
   "rewrites": [
@@ -49,6 +53,10 @@
     {
       "source": "/plans/full-report",
       "destination": "/web/pages/plans-full-report.html"
+    },
+    {
+      "source": "/report",
+      "destination": "/web/pages/report.html"
     },
     {
       "source": "/library",

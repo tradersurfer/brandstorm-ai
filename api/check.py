@@ -5,6 +5,7 @@ Body: {"name": "myCEO", "classes": ["041","035"], "states": ["DC","NC"],
 """
 
 from http.server import BaseHTTPRequestHandler
+import os
 
 try:
     from api._common import as_list, rate_limited, read_json, send_json
@@ -36,16 +37,31 @@ class handler(BaseHTTPRequestHandler):
             return send_json(self, {"error": Q.blocked_message(allowance), "limit_reached": True,
                                     "usage": allowance.info()}, 402, {"Set-Cookie": allowance.cookie()})
         from brandstorm.check import check_name
-        try:
-            result = check_name(
-                name,
-                classes=[c.zfill(3) for c in as_list(body.get("classes"), 6) if c.isdigit()],
-                states=[s.upper() for s in as_list(body.get("states"), 8)],
-                geographic_scope=(str(body.get("region") or "").strip() or None),
-                social=bool(body.get("social", True)),
-            )
-        except Exception as e:  # report, never fake a clear
-            return send_json(self, {"error": f"check failed: {type(e).__name__}: {e}"}, 500)
+        from brandstorm.deep import layers
+        classes = [c.zfill(3) for c in as_list(body.get("classes"), 6) if c.isdigit()]
+        layer = layers.layer_for(allowance.plan, allowance.used) if allowance else None
+        if (str(os.environ.get("REPORT_PREVIEW_OPEN", "")).strip() == "1" and os.environ.get("VERCEL_ENV") != "production"
+                and body.get("preview_layer") in ("starter", "pro")):
+            layer = body["preview_layer"]  # test switch on previews only, ignored on production
+        from concurrent.futures import ThreadPoolExecutor
+        with ThreadPoolExecutor(max_workers=2) as pool:
+            # Paid plans' deeper checks run beside the standard check, so they add little time.
+            f_deep = pool.submit(layers.run_layer, name, layer, {}, classes) if layer else None
+            try:
+                result = check_name(
+                    name,
+                    classes=classes,
+                    states=[s.upper() for s in as_list(body.get("states"), 8)],
+                    geographic_scope=(str(body.get("region") or "").strip() or None),
+                    social=bool(body.get("social", True)),
+                )
+            except Exception as e:  # report, never fake a clear
+                return send_json(self, {"error": f"check failed: {type(e).__name__}: {e}"}, 500)
+            if f_deep is not None:
+                try:
+                    result["deep"] = f_deep.result()
+                except Exception as e:  # the standard check still stands
+                    result["deep"] = {"layer": layer, "error": f"{type(e).__name__}: {e}"}
         headers = {}
         if allowance:
             allowance.count()

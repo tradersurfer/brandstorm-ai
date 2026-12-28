@@ -20,7 +20,8 @@
     if (status) {
       status.className = 'acct-status' + (on ? ' on' : '');
       status.innerHTML = '<b>' + (on ? name(p.plan) + ' is on for this device.' : (p && p.session ? "You're logged in. No active plan shows for that payment yet." : 'No plan on this device.')) + '</b>' +
-        '<span>' + (note || (on ? 'Library and PDF reports are ready' + (p.plan === 'pro' ? ', plus brand projects.' : '.') : 'Free checks still work. Paid plans switch on after checkout.')) + '</span>';
+        '<span>' + (note || (on ? (p.plan === 'report' ? 'Your Full report is ready to run.' : 'Library and PDF reports are ready' + (p.plan === 'pro' ? ', plus brand projects.' : '.')) : 'Free checks still work. Paid plans switch on after checkout.')) + '</span>' +
+        (p && p.session ? '<a class="more" href="/report">Run a Full report you bought →</a>' : '');
     }
     if (out) out.hidden = !(p && (p.session || p.email));
   }

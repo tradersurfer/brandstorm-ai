@@ -264,12 +264,43 @@
     return out;
   }
 
+  // Starter and Pro: companies, code registries, spellings and the web (r.deep from /api/check).
+  function deeper(r) {
+    const d = r.deep || {};
+    const label = d.layer === 'pro' ? 'Pro' : 'Starter';
+    const out = { title: 'Companies, code and spellings', notes: [], next: [] };
+    if (d.error) { out.state = 'unknown'; out.summary = "The deeper " + label + " checks didn't finish this time."; out.html = ''; return out; }
+    const srcs = (d.sources || []), vars = (d.variants || []);
+    const hits = srcs.filter(x => x.status === 'ok' && x.exact);
+    const varHits = vars.filter(v => v.status === 'ok' && (v.exact_marks || []).length);
+    const unknown = srcs.filter(x => x.status === 'unknown').concat(vars.filter(v => v.status !== 'ok'));
+    out.state = hits.length || varHits.length ? 'look' : (unknown.length ? 'unknown' : 'open');
+    out.summary = hits.length || varHits.length
+      ? 'Already in use: ' + hits.map(x => x.label).concat(varHits.map(v => 'USPTO as ' + v.variant)).join(', ') + '.'
+      : (unknown.length ? 'Nothing found in the checks that answered.' : 'Nothing found in ' + label + "'s deeper checks.");
+    const a = (u, t) => u && /^https:\/\//.test(u) ? '<a href="' + esc(u) + '" target="_blank" rel="noopener nofollow">' + esc(t) + ' ↗</a>' : esc(t);
+    let html = '<ul class="rs-states">' + srcs.map(x => {
+      const ex = (x.hits || []).filter(h => h.exact).slice(0, 2);
+      const said = x.status === 'ok' ? (ex.length ? ex.map(h => a(h.url, h.title)).join(', ') : 'No exact match')
+        : (x.status === 'manual' ? 'Not checked' : (x.status === 'skipped' ? 'Skipped (limit)' : "Didn't answer"));
+      return '<li><b>' + esc(x.label) + '</b><span>' + said + '</span>' + (x.search_url ? a(x.search_url, 'Search') : '') + '</li>';
+    }).join('') + '</ul>';
+    if (vars.length) html += '<p class="rs-sub">Spellings checked in USPTO</p><ul class="rs-marks">' + vars.map(v => '<li><b>' + esc(v.variant) + '</b><span>' + esc(v.why) + ': ' +
+      (v.status !== 'ok' ? "didn't answer" : ((v.exact_marks || []).length ? (v.exact_marks.length + ' live mark' + (v.exact_marks.length > 1 ? 's' : '')) : 'none')) + '</span></li>').join('') + '</ul>';
+    html += '<p class="rs-why">Included with ' + label + '. A company, app or package can use a name without a trademark and still cause confusion.</p>';
+    out.html = html;
+    hits.slice(0, 2).forEach(x => out.notes.push(x.label + ' already lists this exact name.'));
+    varHits.slice(0, 1).forEach(v => out.notes.push('The spelling ' + v.variant + ' (' + v.why.toLowerCase() + ') is a live trademark.'));
+    return out;
+  }
+
   function sheet(r) {
     const secs = [trademark(r), domains(r), registries(r), social(r), storesAndWeb(r)];
+    if (r.deep) secs.push(deeper(r));
     let v = VERDICT[r.verdict] || VERDICT.caution;
     // A first pass can still have a taken handle or address. Say so instead of "nothing is using it".
     if (r.verdict === 'clear') {
-      const WHERE = { 'Website addresses': 'a website address', 'Business registries': 'a state business registry', 'Social handles': 'a social handle', 'App stores and the web': 'an app store' };
+      const WHERE = { 'Companies, code and spellings': 'a company, code registry or close spelling', 'Website addresses': 'a website address', 'Business registries': 'a state business registry', 'Social handles': 'a social handle', 'App stores and the web': 'an app store' };
       const inUse = secs.filter(s => s.state === 'taken' || s.state === 'look').map(s => WHERE[s.title] || s.title.toLowerCase());
       if (inUse.length) v = [v[0], v[1], 'No live trademark uses this exact name, but it already shows up in ' + inUse.join(' and ') + '. Look below before you decide.'];
       else if (secs.some(s => s.state === 'unknown')) v = [v[0], v[1], "Nothing that answered is using this name. Some checks couldn't answer, so this is a first pass, not a green light."];

@@ -109,3 +109,10 @@ def test_report_page_built_routed_and_not_for_sale():
     assert "/web/report.js" in page and "frForm" in page
     plan = open(os.path.join(root, "web/pages/plans-full-report.html")).read()
     assert "Coming soon" in plan and "buy.stripe.com" not in plan
+
+
+def test_report_form_really_hides_when_logged_out():
+    import os
+    root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    css = open(os.path.join(root, "web/site.css")).read()
+    assert ".fr-form[hidden]" in css  # .fr-form sets display:grid, which beats the hidden attribute

@@ -81,8 +81,29 @@ def similar(a: str, b: str) -> float:
     return round(r, 2)
 
 
-def _risk(points: int, title: str, why: str, source: str, url: str | None) -> dict:
-    return {"points": points, "title": title, "why": why, "source": source, "url": url}
+def _risk(points: int, title: str, why: str, source: str, url: str | None, group: str | None = None) -> dict:
+    return {"points": points, "title": title, "why": why, "source": source, "url": url,
+            "group": group or title}
+
+
+def _collapse(rs: list[dict]) -> list[dict]:
+    """One line per conflicting name: many live HERMES marks become one risk
+    (the highest scored) that says how many more share the name."""
+    best: dict[str, dict] = {}
+    count: dict[str, int] = {}
+    for r in rs:
+        g = r["group"]
+        count[g] = count.get(g, 0) + 1
+        if g not in best or r["points"] > best[g]["points"]:
+            best[g] = r
+    out = []
+    for g, r in best.items():
+        r = dict(r)
+        if count[g] > 1:
+            r["why"] += f" {count[g] - 1} more live record{'s' if count[g] > 2 else ''} use this name too."
+            r["more"] = count[g] - 1
+        out.append(r)
+    return out
 
 
 def risks(report: dict) -> list[dict]:
@@ -102,21 +123,21 @@ def risks(report: dict) -> list[dict]:
             pts = 55 if m.get("in_target") else 25
             why = f"Live mark spelled or sounding alike ({m.get('kind')}), class {cls}."
         out.append(_risk(pts, f"USPTO: {m.get('wordmark')} (serial {m.get('serial')})", why,
-                         "USPTO", m.get("tsdr_url")))
+                         "USPTO", m.get("tsdr_url"), "uspto:" + norm(m.get("wordmark") or "")))
     for v in report.get("variants") or []:
         for m in v.get("exact_marks") or []:
             cls = ", ".join(str(int(c)) for c in (m.get("class_codes") or []) if str(c).isdigit()) or "?"
             pts = 80 if m.get("in_target") else 45
             out.append(_risk(pts, f"USPTO: {m.get('wordmark')} (serial {m.get('serial')})",
                              f"{v['why']}: live mark {m.get('wordmark')} in class {cls}.", "USPTO variants",
-                             m.get("tsdr_url")))
+                             m.get("tsdr_url"), "uspto:" + norm(m.get("wordmark") or "")))
     for kw in us.get("key_words") or []:
         in_t = [m for m in kw.get("marks") or [] if m.get("in_target")]
         if in_t:
             m = in_t[0]
             out.append(_risk(40, f"USPTO: {m.get('wordmark')} (serial {m.get('serial')})",
                              f"Your main word {kw['word'].upper()} is a live mark in your class.",
-                             "USPTO main word", m.get("tsdr_url")))
+                             "USPTO main word", m.get("tsdr_url"), "uspto:" + norm(m.get("wordmark") or "")))
     for code, entry in ((base.get("state") or {}).get("states") or {}).items():
         if entry.get("check") == "live" and entry.get("exact"):
             ev = (entry.get("evidence") or [{}])[0]
@@ -149,6 +170,7 @@ def risks(report: dict) -> list[dict]:
         c = base.get("compact") or norm(base.get("name") or "")
         out.append(_risk(20, f"{c}.com is in use", "The .com has a live site or DNS records.",
                          "Domains", None))
+    out = _collapse(out)
     out.sort(key=lambda r: -r["points"])
     return out
 

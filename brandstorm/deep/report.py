@@ -136,7 +136,7 @@ def _methods(report: dict) -> list[dict]:
             continue
         answered = [st for st in handles.values() if st != "unknown"]
         add("Social handles", platform, ", ".join(f"@{h}" for h in handles),
-            "ok" if answered else "unknown",
+            "ok" if answered else "manual",
             note="; ".join(f"@{h} {st}" for h, st in handles.items()) if answered
             else "This site gives no public signal without a sign-in.")
     apps = base.get("apps") or {}

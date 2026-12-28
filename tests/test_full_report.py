@@ -200,3 +200,12 @@ def test_budget_caps():
     assert b.take_web() and b.take_web() and not b.take_web()
     assert b.take_ai(0.07) and not b.take_ai(0.07)
     assert b.info()["estimated_cost_usd"] == round(2 * report.WEB_SEARCH_USD + 0.07, 4)
+
+
+def test_many_marks_with_one_name_collapse_to_one_risk():
+    ms = [{"wordmark": "HERMES", "serial": str(i), "alive": True, "in_target": i == 0, "class_codes": ["009"]}
+          for i in range(5)]
+    r = {"base": _base(), "variants": [{"variant": "hermes", "why": "Main word on its own", "status": "ok",
+                                         "exact_marks": ms}], "sources": []}
+    rs = analysis.risks(r)
+    assert len(rs) == 1 and rs[0]["points"] == 80 and rs[0]["more"] == 4 and "4 more" in rs[0]["why"]

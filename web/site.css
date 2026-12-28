@@ -110,3 +110,5 @@ h1,h2,h3,.rs-name,.stat strong,.price strong,.planbox strong,.vhead strong,.trut
 .fr-st.fr-unknown{color:#9a3412}
 .fr-legal{border:1px solid var(--line);border-radius:12px;padding:14px;background:var(--acid-soft)}
 @media print{#bsPrint .fr-sec summary{list-style:none}#bsPrint .fr-report{margin:0}}
+.fr-form[hidden],.fr-gate[hidden]{display:none}
+.fr-gate .hint{font-size:16px;color:var(--ink)}

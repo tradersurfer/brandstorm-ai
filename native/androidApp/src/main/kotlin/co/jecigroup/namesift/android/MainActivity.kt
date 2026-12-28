@@ -1,0 +1,53 @@
+package co.jecigroup.namesift.android
+
+import android.content.Intent
+import android.os.Bundle
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
+import androidx.activity.viewModels
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.navigation.compose.rememberNavController
+import co.jecigroup.namesift.android.ui.AppRoot
+import co.jecigroup.namesift.android.ui.NameSiftTheme
+
+class MainActivity : ComponentActivity() {
+    private val vm: AppViewModel by viewModels()
+    private var openAccount by mutableStateOf(false)
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        enableEdgeToEdge()
+        handle(intent)
+        setContent {
+            NameSiftTheme {
+                val nav = rememberNavController()
+                LaunchedEffect(openAccount) {
+                    if (openAccount) {
+                        nav.navigate("account") { launchSingleTop = true }
+                        openAccount = false
+                    }
+                }
+                AppRoot(vm, nav)
+            }
+        }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        handle(intent)
+    }
+
+    /** An emailed log in link or the Stripe checkout return opened the app. */
+    private fun handle(intent: Intent?) {
+        val data = intent?.data ?: return
+        if (intent.action != Intent.ACTION_VIEW || data.host != "brandstorm.jecigroup.co" || data.path != "/login") return
+        if (data.getQueryParameter("token") != null || data.getQueryParameter("checkout") != null) {
+            vm.finishLogin(data.toString())
+            openAccount = true
+        }
+    }
+}

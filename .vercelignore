@@ -10,3 +10,4 @@ frontend/
 docs/
 *.md
 web/partials/
+native/

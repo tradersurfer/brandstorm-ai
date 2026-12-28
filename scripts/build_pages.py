@@ -80,7 +80,7 @@ def header(path):
 FOOTER = """<footer class="sitefoot"><div class="wrap">
 <div class="foot-top"><div class="foot-brand"><a class="brand" href="/"><img class="ns-logo" src="/assets/namesift-logo-dark.svg" alt="NameSift" width="166" height="40"></a><p>NameSift helps founders check a business name against live trademark, domain, social and state records before they build on it.</p><span class="statuspill" id="statusPill"><i></i><b id="statusText">Free checks open</b></span></div>
 <nav class="foot-cols" aria-label="Footer"><div><h4>Product</h4><a href="/">Check a name</a><a href="/how-it-works">How it works</a><a href="/library">Your library</a><a href="/rejected">Rejected names</a><a href="/android" class="apklink">ICON_SMALLAndroid app</a><a href="/login">Log in</a><a href="/restore">Restore a purchase</a></div>
-<div><h4>Plans</h4><a href="/pricing">Pricing</a><a href="/plans/starter">Starter</a><a href="/plans/pro">Pro</a><a href="/plans/full-report">Full report <em>Coming soon</em></a></div>
+<div><h4>Plans</h4><a href="/pricing">Pricing</a><a href="/plans/starter">Starter</a><a href="/plans/pro">Pro</a><a href="/plans/full-report">Full report <em data-soon="report">Coming soon</em></a></div>
 <div><h4>Company</h4><a href="/about">About</a><a href="/contact">Contact</a><a href="/waitlist">Product news</a><a href="https://jecigroup.co" rel="noopener">JECI Group ↗</a></div>
 <div><h4>Policies</h4><a href="/terms">Terms</a><a href="/privacy">Privacy</a><a href="/refunds">Refunds</a></div></nav></div>
 <div class="foot-bar"><span>© 2026 JECI Group, LLC. NameSift™ is a JECI Group product.</span><span>Screening information only. Not legal advice or trademark clearance.</span></div>
@@ -136,7 +136,7 @@ PRICE_LINE = (
     '<div class="price-line">'
     '<div class="price"><small>Free</small><strong>$0</strong><p>20 name checks a month, no sign-up. Remembers your last 10 ruled-out names on this device. One verdict from four live data tiers, plus the app-store manual path.</p><span class="wait">Available now</span><a class="more" href="/">Check a name →</a></div>'
     + price_card("starter", "/plans/starter") + price_card("pro", "/plans/pro") +
-    '<div class="price"><small>Full report</small><strong>$29</strong><span class="per">one time</span><p>One deep report for a single brand. No subscription.</p><span class="wait">Coming soon</span><a class="more" href="/plans/full-report">See Full report →</a></div>'
+    '<div class="price" data-plan="report"><small>Full report</small><strong>$29</strong><span class="per">one time</span><p>One deep report for a single brand. No subscription.</p><span class="wait">Coming soon</span><a class="buy" hidden rel="noopener">Check out ↗</a><a class="more" href="/plans/full-report">See Full report →</a></div>'
     '</div>'
 )
 
@@ -288,9 +288,11 @@ PAGES = [
         "title": "Full report — NameSift",
         "desc": "The NameSift Full report: one deep report for a single brand, $29 one time. Coming soon.",
         "body": page_head("Plans / Full report", "Full report.", "One deep report for a single brand. $29 one time, no subscription.")
-        + '<section class="wrap section planpage"><div class="planbox"><strong>$29</strong><span class="per">one time</span>'
-        '<span class="wait">Coming soon</span><p class="hint">The Full report isn\'t on sale yet. Join the list and we\'ll email you when it opens.</p>'
-        '<a class="startcta dark" href="/waitlist">Get told when it opens ↗</a></div>'
+        + '<section class="wrap section planpage"><div class="planbox" data-plan="report"><strong>$29</strong><span class="per">one time</span>'
+        '<span class="wait">Coming soon</span><a class="buy startcta dark" hidden rel="noopener">Buy the Full report ↗</a>'
+        '<p class="hint" data-sale="report" hidden>One-time payment through Stripe. After checkout you come back logged in and can run your report right away.</p>'
+        '<p class="hint" data-soon="report">The Full report isn\'t on sale yet. Join the list and we\'ll email you when it opens.</p>'
+        '<a class="startcta dark" href="/waitlist" data-soon="report">Get told when it opens ↗</a></div>'
         '<div class="prose"><h2>What the Full report screens</h2><ul>'
         '<li>Everything in a Pro check: domains, live USPTO marks in every class, state registries, handles and the App Store.</li>'
         '<li>Spellings people confuse: spacing, plurals, sound-alikes and the main word on its own, each through USPTO.</li>'

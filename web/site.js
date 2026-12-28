@@ -23,6 +23,9 @@
       if (links[key]) { a.href = links[key]; a.hidden = false; if (w) w.textContent = 'Available now'; }
       else { a.hidden = true; a.removeAttribute('href'); if (w) w.textContent = 'Coming soon'; }
     });
+    // Copy that only fits before (data-soon) or after (data-sale) a plan goes on sale.
+    document.querySelectorAll('[data-soon]').forEach(n => { n.hidden = !!links[n.dataset.soon]; });
+    document.querySelectorAll('[data-sale]').forEach(n => { n.hidden = !links[n.dataset.sale]; });
   }
   document.querySelectorAll('.billing button').forEach(b => b.addEventListener('click', () => {
     bill = b.dataset.bill;

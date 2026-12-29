@@ -108,7 +108,7 @@
     const pick = ind.classes.map(c => rows.find(x => x[0] === c)).filter(Boolean);
     const hits = pick.filter(x => x[2] || x[3]).length;
     return '<p>' + (hits ? (hits === pick.length ? 'Matches in every class this business uses.' : 'Matches in ' + hits + ' of the ' + pick.length + ' classes this business uses.') :
-      (pick.some(x => x[1] === 'unchecked') ? 'No match read so far, but not every class was fully checked.' : 'No live match in the class' + (pick.length > 1 ? 'es' : '') + ' this business uses.')) + '</p><ul>' +
+      (pick.some(x => x[1] === 'unchecked') ? 'No match read so far, but not every class was fully checked.' : 'No live mark has this full name in the class' + (pick.length > 1 ? 'es' : '') + ' this business uses.')) + '</p><ul>' +
       pick.map(x => '<li class="k-' + esc(x[1]) + '"><b>' + esc(cls(x[0])) + '</b><span>' + (x[2] || x[3] ? [x[2] ? x[2] + ' with this exact name' : '', x[3] ? x[3] + ' similar' : ''].filter(Boolean).join(', ')
         : (x[1] === 'unchecked' ? 'not fully checked' : 'no live match')) + '</span></li>').join('') + '</ul>';
   }

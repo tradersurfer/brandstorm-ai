@@ -91,7 +91,7 @@ class FullAppTest {
         val v = IndustryView.of(r, content.industry("restaurant")!!)
         assertEquals("Matches in 1 of the 2 classes this business uses.", v.headline)
         assertEquals("1 similar", v.rows.first { "(30)" in it.title }.detail)
-        assertEquals("No live match in the class this business uses.", IndustryView.of(r, content.industry("store")!!).headline)
+        assertEquals("No live mark has this full name in the class this business uses.", IndustryView.of(r, content.industry("store")!!).headline)
     }
 
     @Test

@@ -26,7 +26,7 @@ data class IndustryView(val headline: String, val rows: List<Row>) {
                 hits > 0 && hits == pick.size -> "Matches in every class this business uses."
                 hits > 0 -> "Matches in $hits of the ${pick.size} classes this business uses."
                 pick.any { it.str("state") == "unchecked" } -> "No match read so far, but not every class was fully checked."
-                else -> "No live match in the class${if (many) "es" else ""} this business uses."
+                else -> "No live mark has this full name in the class${if (many) "es" else ""} this business uses."
             }
             return IndustryView(headline, pick.map { c ->
                 val parts = listOfNotNull(ex(c).takeIf { it > 0 }?.let { "$it with this exact name" }, sim(c).takeIf { it > 0 }?.let { "$it similar" })

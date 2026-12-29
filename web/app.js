@@ -52,7 +52,7 @@
     ['/pricing', 'Plans', I.plans], ['/login', 'Account', I.account]
   ];
   const TITLES = { '/': 'NameSift', '/library': 'Your library', '/rejected': 'Ruled out', '/pricing': 'Plans', '/login': 'Account',
-    '/how-it-works': 'How it works', '/waitlist': 'Product news', '/about': 'About', '/contact': 'Contact', '/terms': 'Terms',
+    '/how-it-works': 'How it works', '/how-we-check': 'How we check', '/waitlist': 'Product news', '/about': 'About', '/contact': 'Contact', '/terms': 'Terms',
     '/privacy': 'Privacy', '/refunds': 'Refunds', '/restore': 'Restore purchase', '/plans/starter': 'Starter', '/plans/pro': 'Pro', '/plans/full-report': 'Full report',
     '/search': 'Search', '/settings': 'Settings', '/industries': 'Industries', '/states': 'States', '/guides': 'Guides', '/sample-report': 'Sample report', '/help': 'Help', '/report': 'Full report', '/android': 'Android app' };
   const DRAWER = [

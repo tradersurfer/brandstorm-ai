@@ -19,6 +19,7 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -28,6 +29,7 @@ import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -40,10 +42,13 @@ import co.jecigroup.namesift.account.Feature
 import co.jecigroup.namesift.android.AppViewModel
 import co.jecigroup.namesift.results.Block
 import co.jecigroup.namesift.results.CheckState
+import co.jecigroup.namesift.results.IndustryView
 import co.jecigroup.namesift.results.ResultSheet
+import co.jecigroup.namesift.results.Results
 import co.jecigroup.namesift.results.Section
 import co.jecigroup.namesift.results.Verdict
 import kotlinx.coroutines.launch
+import kotlinx.serialization.json.JsonObject
 
 private fun verdictColor(v: Verdict) = when (v) {
     Verdict.CLEAR -> Ns.Open
@@ -70,21 +75,48 @@ fun reportText(s: ResultSheet): String = buildString {
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-fun ResultsScreen(vm: AppViewModel, onCheckAnother: () -> Unit, onPlans: () -> Unit) {
-    val s = vm.sheet ?: run {
+fun ResultsScreen(vm: AppViewModel, onSaved: () -> Unit, onCheckAnother: () -> Unit, onPlans: () -> Unit) {
+    val s = vm.sheet
+    val r = vm.result
+    if (s == null || r == null) {
         Box(Modifier.fillMaxSize().padding(24.dp)) { Muted("Run a check to see results here.") }
         return
     }
+    ReportView(vm, s, r, isSample = false) { Actions(vm, s, onSaved, onCheckAnother, onPlans) }
+}
+
+/** A full report on a made-up name, drawn by the same code as a real one. */
+@Composable
+fun SampleScreen(vm: AppViewModel, onCheck: () -> Unit) {
+    val r = vm.sample ?: return
+    val s = remember(r) { Results.sheet(r) }
+    ReportView(vm, s, r, isSample = true) { PrimaryButton("CHECK A NAME", onClick = onCheck) }
+}
+
+private enum class Show(val label: String, val keeps: (CheckState) -> Boolean) {
+    ALL("All", { true }),
+    LOOK("Needs a look", { it == CheckState.TAKEN || it == CheckState.LOOK }),
+    OPEN("Looks open", { it == CheckState.OPEN }),
+    UNKNOWN("Not fully checked", { it == CheckState.UNKNOWN }),
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun ReportView(vm: AppViewModel, s: ResultSheet, r: JsonObject, isSample: Boolean, actions: @Composable () -> Unit) {
     val context = LocalContext.current
     val list = rememberLazyListState()
     val scope = rememberCoroutineScope()
     val open = remember(s) { mutableStateMapOf<Int, Boolean>().apply { s.sections.forEachIndexed { i, sec -> put(i, sec.state == CheckState.TAKEN || sec.state == CheckState.LOOK) } } }
-    val sectionStart = 3 // header, meaning, next come first
+    // Header, meaning, next and the filter row come first.
+    val sectionStart = 4
+    var show by remember(s) { mutableStateOf(Show.ALL) }
+    val field = remember(r) { vm.content.industryFor(IndustryView.targetClasses(r)) }
 
     LazyColumn(state = list, modifier = Modifier.fillMaxSize(), contentPadding = androidx.compose.foundation.layout.PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         item {
             Card(accent = verdictColor(s.verdict)) {
-                Muted("Checked ${shortTime(s.checkedAt)}" + (s.durationSeconds?.let { " · ${it}s" } ?: ""))
+                if (isSample) Text("Sample. This name is made up, and so are the matches.", style = MaterialTheme.typography.bodyMedium, color = Ns.VioletSoft)
+                else Muted("Checked ${shortTime(s.checkedAt)}" + (s.durationSeconds?.let { " · ${it}s" } ?: ""))
                 Text(s.name, style = MaterialTheme.typography.headlineMedium)
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     Text(
@@ -97,12 +129,13 @@ fun ResultsScreen(vm: AppViewModel, onCheckAnother: () -> Unit, onPlans: () -> U
                     Text(s.verdict.headline, style = MaterialTheme.typography.titleLarge)
                 }
                 Text(s.explain, style = MaterialTheme.typography.bodyLarge)
+                field?.let { Muted("For: ${it.name}") }
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     s.sections.forEachIndexed { i, sec ->
                         Row(
                             Modifier
                                 .background(Ns.of(sec.state).copy(alpha = 0.12f), RoundedCornerShape(10.dp))
-                                .clickable { open[i] = true; scope.launch { list.animateScrollToItem(sectionStart + i) } }
+                                .clickable { show = Show.ALL; open[i] = true; scope.launch { list.animateScrollToItem(sectionStart + i) } }
                                 .padding(horizontal = 10.dp, vertical = 8.dp),
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(6.dp),
@@ -110,7 +143,7 @@ fun ResultsScreen(vm: AppViewModel, onCheckAnother: () -> Unit, onPlans: () -> U
                             StateDot(sec.state, 20)
                             Column {
                                 Text(sec.shortTitle, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold)
-                                Text(sec.state.word, style = MaterialTheme.typography.bodyMedium, color = Ns.of(sec.state))
+                                Text(sec.stateWord, style = MaterialTheme.typography.bodyMedium, color = Ns.of(sec.state))
                             }
                         }
                     }
@@ -129,23 +162,33 @@ fun ResultsScreen(vm: AppViewModel, onCheckAnother: () -> Unit, onPlans: () -> U
                 s.next.forEachIndexed { i, n -> Text("${i + 1}. $n", style = MaterialTheme.typography.bodyMedium) }
             }
         }
-        itemsIndexed(s.sections) { i, sec ->
-            SectionCard(sec, open[i] == true, onToggle = { open[i] = !(open[i] ?: false) }, onLink = { openUrl(context, it) })
+        item {
+            ChipRow {
+                Show.entries.forEach { f ->
+                    val n = s.sections.count { f.keeps(it.state) }
+                    if (f == Show.ALL || n > 0) FilterChip(show == f, { show = f }, { Text(if (f == Show.ALL) f.label else "${f.label} ($n)") })
+                }
+            }
         }
-        item { Actions(vm, s, onCheckAnother, onPlans) }
+        itemsIndexed(s.sections) { i, sec ->
+            if (show.keeps(sec.state)) SectionCard(sec, open[i] == true, onToggle = { open[i] = !(open[i] ?: false) }, onLink = { openUrl(context, it) }) {
+                if (sec.title.startsWith("Trademarks") && IndustryView.available(r)) IndustryPart(vm, r, field?.id ?: "")
+            }
+        }
+        item { actions() }
         item { Muted(s.disclaimer, Modifier.padding(vertical = 8.dp)) }
     }
 }
 
 @Composable
-private fun Actions(vm: AppViewModel, s: ResultSheet, onCheckAnother: () -> Unit, onPlans: () -> Unit) {
+private fun Actions(vm: AppViewModel, s: ResultSheet, onSaved: () -> Unit, onCheckAnother: () -> Unit, onPlans: () -> Unit) {
     val context = LocalContext.current
     val canLib = vm.canUse(Feature.LIBRARY)
     val canProj = vm.canUse(Feature.PROJECTS)
     val saved = vm.isSaved(vm.result)
     var menu by remember { mutableStateOf(false) }
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        if (canLib) PrimaryButton(if (saved) "SAVED ✓" else "SAVE TO LIBRARY", onClick = { vm.saveCurrent() }, enabled = !saved)
+        if (canLib) PrimaryButton(if (saved) "SAVED ✓" else "SAVE TO LIBRARY", onClick = { vm.saveCurrent(); onSaved() }, enabled = !saved)
         if (canLib && canProj && vm.projects.isNotEmpty()) {
             Box {
                 val current = vm.projects.firstOrNull { it.id == vm.projectOfCurrent() }?.name ?: "No project"
@@ -170,7 +213,7 @@ private fun Actions(vm: AppViewModel, s: ResultSheet, onCheckAnother: () -> Unit
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun SectionCard(sec: Section, open: Boolean, onToggle: () -> Unit, onLink: (String) -> Unit) {
+private fun SectionCard(sec: Section, open: Boolean, onToggle: () -> Unit, onLink: (String) -> Unit, top: @Composable () -> Unit = {}) {
     Card(Modifier.animateContentSize(), accent = if (sec.state == CheckState.TAKEN || sec.state == CheckState.LOOK) Ns.of(sec.state) else null) {
         Row(Modifier.fillMaxWidth().clickable(onClick = onToggle), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             StateDot(sec.state)
@@ -180,7 +223,29 @@ private fun SectionCard(sec: Section, open: Boolean, onToggle: () -> Unit, onLin
             }
             Text(if (open) "−" else "+", style = MaterialTheme.typography.titleLarge, color = Ns.Muted)
         }
-        if (open) sec.blocks.forEach { BlockView(it, onLink) }
+        if (open) {
+            top()
+            sec.blocks.forEach { BlockView(it, onLink) }
+        }
+    }
+}
+
+/** Reads the 45-class table for one kind of business at a time. Costs no check. */
+@Composable
+private fun IndustryPart(vm: AppViewModel, r: JsonObject, start: String) {
+    var id by rememberSaveable(r) { mutableStateOf(start) }
+    Picker("Read it for one industry", id, listOf("" to "All 45 classes") + vm.content.industries.map { it.id to it.name }) { id = it }
+    val industry = vm.content.industry(id) ?: return
+    val view = remember(r, id) { IndustryView.of(r, industry) }
+    Text(view.headline, style = MaterialTheme.typography.titleMedium)
+    view.rows.forEach { row ->
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            row.state?.let { StateDot(it, 20) }
+            Column {
+                Text(row.title, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold)
+                Muted(row.detail)
+            }
+        }
     }
 }
 

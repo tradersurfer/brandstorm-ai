@@ -55,6 +55,50 @@ jobs:
           git commit -q -m "Native Android test build $RUN"
           git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" native-test-builds
 
+  walk:
+    # Opens the test app on an emulated phone, taps through every screen and keeps the pictures.
+    needs: apk
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: NameSift-native-${{ github.run_number }}
+          path: built
+      - name: Start an Android 14 phone
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+          SDK="$ANDROID_HOME"
+          # avdmanager and the emulator must agree on where the phone lives.
+          export ANDROID_AVD_HOME="$HOME/.android/avd" && mkdir -p "$ANDROID_AVD_HOME"
+          "$SDK/cmdline-tools/latest/bin/sdkmanager" --install platform-tools emulator "system-images;android-34;default;x86_64" < /dev/null | tail -3
+          echo no | "$SDK/cmdline-tools/latest/bin/avdmanager" create avd -n phone -k "system-images;android-34;default;x86_64" -d pixel_6
+          echo "$SDK/platform-tools" >> "$GITHUB_PATH"
+          nohup "$SDK/emulator/emulator" -avd phone -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect > emulator.log 2>&1 &
+          timeout 120 "$SDK/platform-tools/adb" wait-for-device || { cat emulator.log; exit 1; }
+          timeout 300 bash -c "until [ \"\$($SDK/platform-tools/adb shell getprop sys.boot_completed | tr -d '\r')\" = 1 ]; do sleep 2; done" || { tail -50 emulator.log; exit 1; }
+          for s in window_animation_scale transition_animation_scale animator_duration_scale; do "$SDK/platform-tools/adb" shell settings put global $s 0; done
+      - name: Walk the app
+        run: |
+          adb install "$(find built -name 'NameSift-native-test-*.apk' | head -1)"
+          python3 native/ci/walk.py walk
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: NameSift-walk-${{ github.run_number }}
+          path: walk
+          retention-days: 14
+      - name: Publish the pictures to native-test-walk branch
+        if: always()
+        run: |
+          cd walk && git init -q -b native-test-walk
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add . && git commit -q -m "Native app walk ${{ github.run_number }}"
+          git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" native-test-walk
+
   ios-shared:
     # Proves the shared logic compiles for iPhone, so SwiftUI can sit on it next.
     runs-on: macos-latest

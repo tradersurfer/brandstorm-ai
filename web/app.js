@@ -15,6 +15,7 @@
 
   function buzz(kind) {
     try {
+      if (window.BS && BS.prefs && !BS.prefs.get().haptics) return;
       if (Haptics) {
         if (kind === 'ok' || kind === 'warn' || kind === 'bad') return Haptics.notification({ type: kind === 'ok' ? 'SUCCESS' : kind === 'warn' ? 'WARNING' : 'ERROR' }).catch(() => {});
         return Haptics.impact({ style: kind === 'medium' ? 'MEDIUM' : 'LIGHT' }).catch(() => {});
@@ -36,6 +37,13 @@
     doc: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 3h7l5 5v13H7z"/><path d="M14 3v5h5"/></svg>',
     out: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4h6v6M20 4l-9 9M18 14v6H4V6h6"/></svg>',
     copy: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="8" y="8" width="13" height="13" rx="2"/><path d="M5 16V5a2 2 0 0 1 2-2h9"/></svg>',
+    search: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m16.5 16.5 4.5 4.5"/></svg>',
+    gear: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M10.4 3h3.2l.5 2.5 1.7 1 2.4-.9 1.6 2.8-1.9 1.600v2l1.9 1.6-1.6 2.8-2.4-.9-1.7 1-.5 2.500h-3.200l-.5-2.5-1.7-1-2.4.9-1.6-2.8 1.9-1.600v-2L4.2 8.400l1.6-2.8 2.4.9 1.7-1z"/></svg>',
+    tag: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12V4h8l10 10-8 8z"/><path d="M7.5 8.5v.01"/></svg>',
+    pin: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s7-6.2 7-11a7 7 0 0 0-14 0c0 4.8 7 11 7 11z"/><circle cx="12" cy="10" r="2.5"/></svg>',
+    book: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 6c-2-1.5-5-2-9-2v14c4 0 7 .5 9 2 2-1.5 5-2 9-2V4c-4 0-7 .5-9 2zM12 6v14"/></svg>',
+    deep: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l2.6 5.7 6.2.7-4.6 4.2 1.3 6.1L12 16.6 6.5 19.7l1.3-6.1L3.2 9.4l6.2-.7z"/></svg>',
+    help: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.7.3-1 .8-1 1.7M12 16.5v.01"/></svg>',
     save: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h12v18l-6-4-6 4z"/></svg>'
   };
 
@@ -44,12 +52,15 @@
     ['/pricing', 'Plans', I.plans], ['/login', 'Account', I.account]
   ];
   const TITLES = { '/': 'NameSift', '/library': 'Your library', '/rejected': 'Ruled out', '/pricing': 'Plans', '/login': 'Account',
-    '/how-it-works': 'How it works', '/waitlist': 'Product news', '/about': 'About', '/contact': 'Contact', '/terms': 'Terms',
-    '/privacy': 'Privacy', '/refunds': 'Refunds', '/restore': 'Restore purchase', '/plans/starter': 'Starter', '/plans/pro': 'Pro', '/plans/full-report': 'Full report' };
+    '/how-it-works': 'How it works', '/how-we-check': 'How we check', '/waitlist': 'Product news', '/about': 'About', '/contact': 'Contact', '/terms': 'Terms',
+    '/privacy': 'Privacy', '/refunds': 'Refunds', '/restore': 'Restore purchase', '/plans/starter': 'Starter', '/plans/pro': 'Pro', '/plans/full-report': 'Full report',
+    '/search': 'Search', '/settings': 'Settings', '/industries': 'Industries', '/states': 'States', '/guides': 'Guides', '/sample-report': 'Sample report', '/help': 'Help', '/report': 'Full report', '/android': 'Android app' };
   const DRAWER = [
-    ['/how-it-works', 'How it works', I.info], ['/restore', 'Restore a purchase', I.account], ['/waitlist', 'Product news', I.news], ['/about', 'About', I.info], ['/contact', 'Contact support', I.news],
-    null, ['/terms', 'Terms', I.doc], ['/privacy', 'Privacy', I.doc], ['/refunds', 'Refunds', I.doc],
-    null, ['https://jecigroup.co', 'JECI Group', I.out]
+    // Tools for the name you're working on, then you. Policies and About live in Settings.
+    ['/industries', 'Industries', I.tag, 'What each trademark class covers'], ['/states', 'State registries', I.pin, 'Official search for every state'],
+    ['/guides', 'Naming guides', I.book, 'Pick well, read your result'], ['/sample-report', 'Sample report', I.doc, 'See a full one first'],
+    ['/plans/full-report', 'Full report', I.deep, 'One deep screen, $29 once'],
+    null, ['/settings', 'Settings', I.gear, 'Your industry, states and data'], ['/help', 'Help', I.help, 'Quick answers and support']
   ];
   const path = location.pathname.replace(/\/+$/, '') || '/';
   const tabPath = path.startsWith('/plans/') ? '/pricing' : (path === '/restore' ? '/login' : path);
@@ -59,14 +70,16 @@
   // ---------- build the shell ----------
   const top = el('<div class="app-top" role="banner">' +
     '<button type="button" class="app-ib" id="appMenu" aria-label="Open menu" aria-expanded="false">' + I.menu + '</button>' +
-    '<a class="app-title" href="/"><img src="/assets/namesift-mark.svg" alt=""><span>' + (path === '/' ? 'NameSift<sup>™</sup>' : (TITLES[path] || document.title.replace(/ — NameSift$/, ''))) + '</span></a>' +
+    '<a class="app-title" href="/"><img src="/assets/namesift-mark.svg" alt=""><span>' + (path === '/' ? 'NameSift<sup>™</sup>' : (TITLES[path] || (path.startsWith('/guides/') ? 'Guide' : document.title.replace(/ — NameSift$/, '')))) + '</span></a>' +
+    '<a class="app-ib" href="/search" aria-label="Search"' + (path === '/search' ? ' aria-current="page"' : '') + '>' + I.search + '</a>' +
+    '<a class="app-ib app-gear" href="/settings" aria-label="Settings"' + (path === '/settings' ? ' aria-current="page"' : '') + '>' + I.gear + '</a>' +
     '<button type="button" class="app-ib app-share" id="appShare" aria-label="Share this check" hidden>' + I.share + '</button></div>');
   const offline = el('<div class="app-offline" role="status">You\'re offline. Your saved names still open.</div>');
   const tabs = el('<nav class="app-tabs" aria-label="App">' + TABS.map(t =>
     '<a href="' + t[0] + '"' + (t[0] === tabPath ? ' aria-current="page"' : '') + '>' + t[2] + '<span>' + t[1] + '</span></a>').join('') + '</nav>');
   const scrim = el('<div class="app-scrim"></div>');
-  const drawer = el('<aside class="app-drawer" aria-label="More" aria-hidden="true"><header><img src="/web/icons/icon-192.png" alt=""><div>NameSift<sup>™</sup><small>NAME WITH CONFIDENCE</small></div></header><nav>' +
-    DRAWER.map(d => d ? '<a href="' + d[0] + '"' + (d[0].startsWith('http') ? ' rel="noopener"' : '') + '>' + d[2] + '<span>' + d[1] + '</span></a>' : '<hr>').join('') +
+  const drawer = el('<aside class="app-drawer" aria-label="More" aria-hidden="true"><header><img src="/web/icons/icon-192.png" alt=""><div>NameSift<sup>™</sup><small>NAME WITH CONFIDENCE</small></div></header><a class="app-plan" href="/login"><b id="appPlan">Free plan</b><span id="appUse">20 checks a month</span></a><nav>' +
+    DRAWER.map(d => d ? '<a href="' + d[0] + '"' + (d[0].startsWith('http') ? ' rel="noopener"' : '') + '>' + d[2] + '<span>' + d[1] + (d[3] ? '<small>' + d[3] + '</small>' : '') + '</span></a>' : '<hr>').join('') +
     '</nav><div class="app-ver">Screening information only. Not legal advice.</div></aside>');
   const sheet = el('<div class="app-sheet" role="dialog" aria-label="Check actions" aria-hidden="true"><div class="grab"></div><h3 id="appSheetTitle">This check</h3>' +
     '<button type="button" data-act="share">' + I.share + 'Share the result</button>' +
@@ -88,7 +101,14 @@
     drawer.classList.toggle('on', open); drawer.setAttribute('aria-hidden', String(!open));
     scrim.classList.toggle('on', open || sheet.classList.contains('on'));
     top.querySelector('#appMenu').setAttribute('aria-expanded', String(open));
-    if (open) buzz('light');
+    if (open) { buzz('light'); planLine(); }
+  }
+  // The plan and this month's checks, from what this device already knows.
+  function planLine() {
+    const L = window.BrandStormLibrary, p = L ? L.planState() : (() => { try { return JSON.parse(localStorage.getItem('brandstorm.plan.v1') || 'null'); } catch (_) { return null; } })();
+    const plan = p && p.plan && p.plan !== 'none' && p.plan !== 'report' ? p.plan : '';
+    drawer.querySelector('#appPlan').textContent = plan === 'pro' ? 'Pro plan' : plan === 'starter' ? 'Starter plan' : 'Free plan';
+    drawer.querySelector('#appUse').textContent = plan === 'pro' ? 'No monthly cap' : ((window.BS && BS.usage && BS.usage.line()) || (plan === 'starter' ? '50' : '20') + ' checks a month');
   }
   function setSheet(open) {
     sheet.classList.toggle('on', open); sheet.setAttribute('aria-hidden', String(!open));
@@ -154,7 +174,7 @@
   const list = document.getElementById('resultList');
   if (list) {
     new MutationObserver(() => {
-      const r = current(); shareBtn.hidden = !r; if (!r) return;
+      const r = current(); shareBtn.hidden = !r; top.classList.toggle('has-share', !!r); if (!r) return;
       const v = (r.art.className.match(/v-(\w+)/) || [])[1];
       buzz(v === 'clear' ? 'ok' : v === 'conflict' ? 'bad' : 'warn');
       if (main) requestAnimationFrame(() => { const s = document.getElementById('results'); if (s) main.scrollTo({ top: s.offsetTop - 8, behavior: 'smooth' }); });

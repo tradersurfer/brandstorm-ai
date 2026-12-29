@@ -4,9 +4,12 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Typography
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.sp
 import co.jecigroup.namesift.results.CheckState
 
@@ -41,6 +44,9 @@ private val colors = darkColorScheme(
     onPrimaryContainer = Ns.Text,
     secondary = Ns.VioletSoft,
     onSecondary = Ns.Navy,
+    // Picked chips.
+    secondaryContainer = Ns.BlueViolet,
+    onSecondaryContainer = Ns.Text,
     background = Ns.Navy,
     onBackground = Ns.Text,
     surface = Ns.Navy2,
@@ -63,6 +69,10 @@ private val type = Typography(
 )
 
 @Composable
-fun NameSiftTheme(content: @Composable () -> Unit) {
-    MaterialTheme(colorScheme = colors, typography = type, content = content)
+fun NameSiftTheme(largeText: Boolean = false, content: @Composable () -> Unit) {
+    val d = LocalDensity.current
+    // Large text adds to the size picked in the phone's own settings.
+    CompositionLocalProvider(LocalDensity provides Density(d.density, d.fontScale * if (largeText) 1.15f else 1f)) {
+        MaterialTheme(colorScheme = colors, typography = type, content = content)
+    }
 }

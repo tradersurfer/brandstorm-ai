@@ -52,13 +52,14 @@ class NameSiftApi(
         }
     }
 
-    suspend fun check(name: String, states: List<String>, session: String?): CheckOutcome = guard(
+    suspend fun check(name: String, states: List<String>, session: String?, classes: List<String> = emptyList(), social: Boolean = true): CheckOutcome = guard(
         { CheckOutcome.Failed(it) },
     ) {
         val body = CheckRequest(
             name = name.trim(),
             states = cleanStates(states),
-            social = true,
+            classes = classes.take(6),
+            social = social,
             account = session?.let { AccountRef(it) },
         )
         val res = client.post("api/check") {

@@ -153,3 +153,9 @@
 .bs-rej-none button,.bs-rej-back{min-height:44px;padding:0 14px;border:1px solid #14161a;background:#fff;font-weight:800;font-size:13px}
 #rejReportTop{max-width:760px;margin:0 auto}
 .rs-name:focus{outline:none}
+/* Report filters (Dec 29) */
+.rs-field{margin:10px 0 0;font-size:14px;font-weight:700;color:#b3a9ff}
+.rs-filter{margin:26px 0 0!important}.rs-filter+.rs-secs{margin-top:14px}
+.rs-ind{background:#fff;border:1px solid var(--line);padding:14px;margin:0 0 14px}.rs-ind label span{display:block;font-size:12px;font-weight:800;color:#4a4f53;margin-bottom:5px}
+.rs-indout p{margin:12px 0 6px!important;font-weight:700;color:var(--ink)}.rs-indout p:empty{display:none}.rs-indout ul{list-style:none;margin:0;padding:0}.rs-indout li{display:flex;justify-content:space-between;gap:12px;padding:8px 0;border-top:1px solid #e3e3de;font-size:14px}.rs-indout li span{text-align:right;color:var(--muted)}.rs-indout .k-exact span{color:#c22d25;font-weight:800}.rs-indout .k-similar span{color:#8a5a00;font-weight:800}
+@media print{.rs-filter,.rs-ind{display:none!important}}

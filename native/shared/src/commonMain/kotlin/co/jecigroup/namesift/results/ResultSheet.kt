@@ -61,7 +61,13 @@ data class Section(
     val blocks: List<Block>,
     val notes: List<String>,
     val next: List<String>,
+    /** Replaces "Couldn't check" when part of it was checked, or it was turned off. */
+    val chip: String? = null,
+    /** What to list under "couldn't check automatically". Null means the whole section; empty means leave it out. */
+    val uncheckedPart: String? = null,
 ) {
+    val stateWord: String get() = chip ?: state.word
+
     /** The chip label: "Trademarks", without "(USPTO)". */
     val shortTitle: String get() = title.replace(" (USPTO)", "")
 }
@@ -84,7 +90,7 @@ object Results {
         val secs = listOf(trademark(r), domains(r), registries(r), social(r), storesAndWeb(r))
         val verdict = Verdict.of(r.str("verdict"))
         val meaning = secs.flatMap { it.notes }.toMutableList()
-        val unknown = secs.filter { it.state == CheckState.UNKNOWN }.map { it.title.lowercase() }
+        val unknown = secs.filter { it.state == CheckState.UNKNOWN }.map { it.uncheckedPart ?: it.title.lowercase() }.filter { it.isNotEmpty() }
         if (meaning.isEmpty()) meaning += "No live trademark, website or social account turned up for this name in the checks that answered."
         if (unknown.isNotEmpty()) meaning += "Couldn't check automatically: ${unknown.joinToString(", ")}."
         val next = secs.flatMap { it.next }.toMutableList()
@@ -372,7 +378,12 @@ object Results {
         val next = if (manual.isNotEmpty())
             listOf("Search ${manual.joinToString(" and ") { it.first }} on the state site${if (manual.size > 1) "s" else ""} (buttons below). It takes about a minute each.")
         else emptyList()
-        return Section(title, state, summary, blocks, notes, next)
+        val partly = state == CheckState.UNKNOWN && liveOnes.isNotEmpty()
+        return Section(
+            title, state, summary, blocks, notes, next,
+            chip = if (partly) "Partly checked" else null,
+            uncheckedPart = if (partly) "business registries in ${codes(manual)}" else null,
+        )
     }
 
     // ---------------- Social handles ----------------
@@ -381,6 +392,11 @@ object Results {
         val pl = r.obj("social").obj("platforms")
         val h = handle(r)
         val title = "Social handles"
+        if (r.obj("social").str("status") == "skipped") return Section(
+            title, CheckState.UNKNOWN, "Not checked. Social handles are turned off in Settings.",
+            listOf(Block.Text("Turn them back on in Settings, then check the name again.")), emptyList(), emptyList(),
+            chip = "Turned off", uncheckedPart = "",
+        )
         val names = pl.keys.toList()
         if (names.isEmpty()) return Section(title, CheckState.UNKNOWN, "Not checked.", emptyList(), emptyList(), emptyList())
         fun main(p: String) = (pl[p] as? JsonObject)?.str(h) ?: "unknown"
@@ -442,7 +458,11 @@ object Results {
                 Link("Apple App Store", "https://www.google.com/search?q=site%3Aapps.apple.com+%22$q%22"),
             ),
         )
-        return Section("App stores and the web", state, summary, blocks, notes, emptyList())
+        val partly = apple.str("status") == "open"
+        return Section(
+            "App stores and the web", state, summary, blocks, notes, emptyList(),
+            chip = if (partly) "Partly checked" else null, uncheckedPart = if (partly) "Google Play and the web" else null,
+        )
     }
 
     internal fun urlEncode(s: String): String = buildString {

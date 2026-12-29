@@ -121,6 +121,9 @@
 
   // ---------- the /rejected page ----------
   let filter = 'all';
+  let find_ = '', industry = '', sort = 'new';   // find box, industry and order
+  const industries = () => (window.NameSiftData || {}).industries || [];
+  const inIndustry = (e, id) => { const i = industries().find(x => x.id === id); return !i || (e.classes || []).some(c => i.classes.includes(c.code)); };
   let openKey = null;   // the row without a saved report that is showing its options
   let shownKey = null;  // the row whose report is on the page
   const CLASSWORD = c => {
@@ -155,11 +158,17 @@
       (open ? noReport(e) : '') + '</div>' +
       '<button type="button" class="bs-del" data-act="rejdel" data-key="' + esc(e.key) + '" aria-label="Take ' + esc(e.name) + ' off the list">✕</button></li>';
   }
+  function shown(all) {
+    const q = find_.trim().toLowerCase();
+    return all.filter(e => (filter === 'all' || e.verdict === filter) && (!q || e.name.toLowerCase().includes(q)) && (!industry || inIndustry(e, industry)))
+      .sort((a, b) => sort === 'az' ? a.name.localeCompare(b.name) : sort === 'most' ? (b.times || 1) - (a.times || 1) : (Date.parse(b.checked_at) || 0) - (Date.parse(a.checked_at) || 0));
+  }
   function render() {
     const box = $('bsRejected');
     if (!box) return;
     const all = load().slice(0, cap());
-    const list = all.filter(e => filter === 'all' || e.verdict === filter);
+    const list = shown(all);
+    const typing = document.activeElement && document.activeElement.id === 'rejFind' ? document.activeElement.selectionStart : null;
     const saved = savedChecks();
     const paid = can('library'), pdf = can('pdf');
     const n = v => all.filter(e => e.verdict === v).length;
@@ -168,19 +177,23 @@
         (f === 'all' ? 'All (' + all.length + ')' : WORD[f] + ' (' + n(f) + ')') + '</button>').join('') + '</div>' +
       '<p class="bs-cap">' + all.length + ' of ' + cap() + ' names kept · saved on this device only</p>';
     if (!paid) h += '<p class="bs-lock">Free keeps your last ' + FREE_MAX + ' rejected names. Starter and Pro keep up to ' + PAID_MAX + ' and add a PDF of the list. <a href="/login">Paid already? Log in</a> · <a href="/pricing">See plans</a></p>';
+    // Only industries that a kept name really hit, so no choice comes up empty by itself.
+    const hitBy = industries().filter(i => all.some(e => inIndustry(e, i.id)));
+    if (all.length > 1 && L() && L().toolbar) h += L().toolbar('rejFind', find_, 'rej', [['', 'Any industry']].concat(hitBy.map(i => [i.id, i.name])), industry, [['new', 'Newest first'], ['az', 'A to Z'], ['most', 'Checked most']], sort);
     if (!list.length) {
-      h += '<p class="bs-empty">' + (all.length ? 'No names with this verdict.' :
+      h += '<p class="bs-empty">' + (all.length ? 'No name fits those filters. <button type="button" class="minibtn" data-act="rejreset">Clear filters</button>' :
         'No rejected names yet. When a check comes back Reject or Hold, the name and the reasons land here, so you don\'t spend a check on it twice.') + '</p>';
     } else {
       h += '<div class="bs-rej-tools">' + (pdf ? '<button type="button" data-act="rejpdf">PDF of this list</button>' : '') +
         '<button type="button" data-act="rejclear">Clear the list</button></div><ul class="bs-rej">' + list.map(e => item(e, saved)).join('') + '</ul>';
     }
     box.innerHTML = h;
+    if (typing != null && $('rejFind')) { $('rejFind').focus(); $('rejFind').setSelectionRange(typing, typing); }
   }
 
   function printList() {
     if (!can('pdf')) return;
-    const list = load().slice(0, cap()).filter(e => filter === 'all' || e.verdict === filter);
+    const list = shown(load().slice(0, cap()));
     const area = $('bsPrint');
     if (!area || !list.length) return;
     area.innerHTML = '<header class="bs-print-head"><strong>NameSift rejected names</strong><span>' + list.length + ' name' + (list.length > 1 ? 's' : '') +
@@ -252,16 +265,23 @@
     else if (act === 'rejopen') openRow(b.dataset.key);
     else if (act === 'rejagain') checkAgain(b.dataset.key);
     else if (act === 'rejdel') remove(b.dataset.key);
+    else if (act === 'rejreset') { filter = 'all'; find_ = ''; industry = ''; render(); }
     else if (act === 'rejpdf') printList();
     else if (act === 'rejclear' && window.confirm('Clear every rejected name on this device?')) { save([]); render(); }
   }
 
   function init() {
     const box = $('bsRejected');
-    if (box && !box.dataset.bound) { box.addEventListener('click', onClick); box.dataset.bound = '1'; }
+    if (box && !box.dataset.bound) {
+      box.addEventListener('click', onClick); box.dataset.bound = '1';
+      box.addEventListener('input', e => { if (e.target.id === 'rejFind') { find_ = e.target.value; render(); } });
+      box.addEventListener('change', e => { const k = e.target.dataset.rej; if (k === 'filter') industry = e.target.value; else if (k === 'sort') sort = e.target.value; else return; render(); });
+      const pre = window.BS && BS.pass ? BS.pass.take('rejfind') : null;
+      if (pre) find_ = pre;
+    }
     render();
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
 
-  window.BrandStormRejected = { record, find, remove, load, seenNote, changeNote, render, norm, savedFor, takeRecheck, FREE_MAX, PAID_MAX };
+  window.BrandStormRejected = { wipe: () => { save([]); render(); }, record, find, remove, load, seenNote, changeNote, render, norm, savedFor, takeRecheck, FREE_MAX, PAID_MAX };
 })();

@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
@@ -26,9 +27,15 @@ import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.unit.dp
 import co.jecigroup.namesift.Copy
 import co.jecigroup.namesift.android.AppViewModel
+import co.jecigroup.namesift.content.Search
+import co.jecigroup.namesift.library.RuledOut
+
+private class Recent(val name: String, val word: String, val at: String?, val open: () -> Unit)
+
+private val FIRST_READS = setOf("pick-a-strong-name", "read-your-result", "before-you-launch")
 
 @Composable
-fun CheckScreen(vm: AppViewModel, onResult: () -> Unit, onPlans: () -> Unit, onRuledOut: () -> Unit) {
+fun CheckScreen(vm: AppViewModel, onResult: () -> Unit, onPlans: () -> Unit, onRuledOut: () -> Unit, onLibrary: () -> Unit, onOpen: (String) -> Unit) {
     val focus = LocalFocusManager.current
     val run = { force: Boolean -> focus.clearFocus(); vm.check(force, onResult) }
     Column(
@@ -44,20 +51,15 @@ fun CheckScreen(vm: AppViewModel, onResult: () -> Unit, onPlans: () -> Unit, onR
             label = { Text("Business or brand name") },
             singleLine = true,
             modifier = Modifier.fillMaxWidth(),
-            keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words, imeAction = ImeAction.Next),
-        )
-        // States sit above the button, so the button is the last step (walkthrough fix).
-        OutlinedTextField(
-            value = vm.states,
-            onValueChange = { vm.states = it.uppercase().take(40) },
-            label = { Text("States to search (optional)") },
-            placeholder = { Text("DC, NC, VA") },
-            supportingText = { Text("Two-letter codes, up to 8.") },
-            singleLine = true,
-            modifier = Modifier.fillMaxWidth(),
-            keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Characters, imeAction = ImeAction.Search),
+            keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words, imeAction = ImeAction.Search),
             keyboardActions = KeyboardActions(onSearch = { run(false) }),
         )
+        Picker("What do you sell? (optional)", vm.industry, listOf("" to "Not set: all kinds count the same") + vm.content.industries.map { it.id to it.name }) { vm.industry = it }
+        // States sit above the button, so the button is the last step (walkthrough fix).
+        Column {
+            Muted("Your states (optional, up to 8)")
+            StatesPicker(vm.content.states, vm.states) { vm.states = it }
+        }
 
         vm.seen?.let { prior ->
             Card(accent = Ns.Look) {
@@ -73,7 +75,7 @@ fun CheckScreen(vm: AppViewModel, onResult: () -> Unit, onPlans: () -> Unit, onR
         PrimaryButton(if (vm.checking) "CHECKING…" else "CHECK IT", onClick = { run(false) }, enabled = !vm.checking && vm.name.isNotBlank())
         if (vm.checking) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                CircularProgressIndicator(Modifier.height(20.dp), strokeWidth = 2.dp)
+                CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp)
                 Muted("Asking USPTO, the registries and the social sites. Most checks take a few seconds.")
             }
         }
@@ -83,12 +85,24 @@ fun CheckScreen(vm: AppViewModel, onResult: () -> Unit, onPlans: () -> Unit, onR
                 if (vm.limitReached) TextButton(onClick = onPlans) { Text("See plans") }
             }
         }
-        vm.usage?.let { u ->
-            if (u.limit != null) {
-                val kind = if (u.plan == "starter") "Starter" else "free"
-                Muted("${minOf(u.used, u.limit!!)} of ${u.limit} $kind checks used this month.")
-            }
+        vm.usageLine()?.let { Muted("$it.") }
+
+        // The last three names, saved or ruled out, newest first.
+        val saved = vm.library.map { c -> Recent(c.name, Search.word(c.verdict), c.checkedAt) { vm.show(c.result); onResult() } }
+        val have = vm.library.map { RuledOut.norm(it.name) }.toSet()
+        val out = vm.ruledOut.filter { it.key !in have }.map { e -> Recent(e.name, e.word, e.checkedAt) { if (vm.openRuledOut(e)) onResult() else { vm.openWith(e.name); onRuledOut() } } }
+        val recent = (saved + out).sortedByDescending { it.at ?: "" }.take(3)
+        if (recent.isNotEmpty()) {
+            SectionTitle("Pick up where you left off")
+            recent.forEach { r -> LinkRow(r.name, r.word + " · checked " + shortDay(r.at), onClick = r.open) }
         }
+
+        SectionTitle("Do your homework")
+        LinkRow("Industries", "What each of the 45 trademark classes covers, and which ones fit your business.") { onOpen("industries") }
+        LinkRow("State registries", "Every state's official business search, and which ones we check for you.") { onOpen("states") }
+        LinkRow("Sample report", "A full report on a made-up name, so you know what you'll get.") { onOpen("sample") }
+        LinkRow("Your library", "Save checks with Starter or Pro. Pro adds brand projects.") { onLibrary() }
+        vm.content.guides.filter { it.slug in FIRST_READS }.forEach { g -> LinkRow(g.title, g.summary, tag = "Guide") { onOpen("guide/${g.slug}") } }
 
         Spacer(Modifier.height(8.dp))
         Card {

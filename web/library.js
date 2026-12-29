@@ -129,6 +129,7 @@
 
   let current = null;   // the result on screen
   let filter = 'all';   // library filter: 'all' | project id | 'none'
+  let find = '', verdict = '', sort = 'new';   // find box, result filter and order
 
   // ---------- result sheet actions ----------
   function actions(result) {
@@ -224,7 +225,7 @@
           esc(new Date(r.checked_at).toLocaleDateString()) + '</td></tr>').join('') + '</table>' : '') +
       results.map(r => R.sheet(r)).join('<div class="bs-break"></div>');
     area.querySelectorAll('details').forEach(d => { d.open = true; });
-    area.querySelectorAll('.rs-actions').forEach(a => a.remove());
+    area.querySelectorAll('.rs-actions,.rs-filter,.rs-ind').forEach(a => a.remove());
     document.body.classList.add('bs-printing');
     const done = () => { document.body.classList.remove('bs-printing'); area.innerHTML = ''; window.removeEventListener('afterprint', done); };
     window.addEventListener('afterprint', done);
@@ -248,7 +249,11 @@
     }
     const canProj = canUse('projects'), canPdf = canUse('pdf');
     if (filter !== 'all' && filter !== 'none' && !lib.projects.some(p => p.id === filter)) filter = 'all';
-    const items = lib.items.filter(i => filter === 'all' || (filter === 'none' ? !i.project : i.project === filter));
+    const inProject = lib.items.filter(i => filter === 'all' || (filter === 'none' ? !i.project : i.project === filter));
+    const q = find.trim().toLowerCase();
+    const items = inProject.filter(i => (!verdict || i.verdict === verdict) && (!q || i.name.toLowerCase().includes(q)))
+      .sort((a, b) => sort === 'az' ? a.name.localeCompare(b.name) : (sort === 'old' ? 1 : -1) * ((Date.parse(a.checked_at) || 0) - (Date.parse(b.checked_at) || 0)));
+    const typing = document.activeElement && document.activeElement.id === 'bsFind' ? document.activeElement.selectionStart : null;
     const proj = lib.projects.find(p => p.id === filter);
     let h = '<div class="bs-tabs" role="tablist">' +
       tab('all', 'All (' + count + ')') +
@@ -256,7 +261,10 @@
       (canProj && lib.projects.length < MAX_PROJECTS ? '<button type="button" class="bs-tab add" data-act="newproj">+ Project</button>' : '') +
       '</div><p class="bs-cap">' + (canProj ? lib.projects.length + ' of ' + MAX_PROJECTS + ' brand projects · ' : '') + 'saved on this device only</p>';
     if (proj) h += '<div class="bs-projbar">' + (items.length && canPdf ? '<button type="button" data-act="projpdf">PDF report for this project</button>' : '') + '<button type="button" data-act="projrename">Rename</button><button type="button" data-act="projdel">Delete project</button></div>';
-    if (!items.length) {
+    if (count) h += toolbar('bsFind', find, 'lib', [['', 'Any result'], ['clear', 'Preliminary pass'], ['caution', 'Hold'], ['conflict', 'Reject']], verdict, [['new', 'Newest first'], ['old', 'Oldest first'], ['az', 'A to Z']], sort);
+    if (!items.length && inProject.length) {
+      h += '<p class="bs-empty">No saved name fits those filters. <button type="button" class="minibtn" data-act="clearfilters">Clear filters</button></p>';
+    } else if (!items.length) {
       h += '<p class="bs-empty">' + (count ? 'Nothing in this project yet. Open a saved check and pick this project.' :
         'Nothing saved yet. Run a check, then tap Save to Library. Saved checks stay on this device, not on our servers.') + '</p>' +
         (count ? '' : '<p class="bs-cap">Here\'s what a saved check looks like:</p><ul class="bs-items bs-sample" aria-label="Sample saved check"><li class="v-caution"><span class="bs-open"><b>Northfield Roasters</b>' +
@@ -270,6 +278,14 @@
       }).join('') + '</ul>';
     }
     box.innerHTML = h;
+    if (typing != null && $('bsFind')) { $('bsFind').focus(); $('bsFind').setSelectionRange(typing, typing); }
+  }
+  // Find box, filter and order for a list. Shared with the Ruled out page.
+  function toolbar(id, value, key, filters, on, sorts, order) {
+    const pick = (name, label, opts, cur) => '<label class="fld"><span>' + label + '</span><select data-' + key + '="' + name + '">' +
+      opts.map(o => '<option value="' + esc(o[0]) + '"' + (o[0] === cur ? ' selected' : '') + '>' + esc(o[1]) + '</option>').join('') + '</select></label>';
+    return '<div class="bs-toolbar"><label class="fld wide"><span>Find a name</span><input type="search" id="' + id + '" autocomplete="off" value="' + esc(value) + '"></label>' +
+      pick('filter', key === 'rej' ? 'Industry' : 'Result', filters, on) + pick('sort', 'Order', sorts, order) + '</div>';
   }
   function tab(id, label) {
     return '<button type="button" class="bs-tab' + (filter === id ? ' on' : '') + '" data-act="filter" data-id="' + esc(id) + '">' + esc(label) + '</button>';
@@ -280,7 +296,8 @@
     if (!b) return;
     const lib = load();
     const act = b.dataset.act, id = b.dataset.id;
-    if (act === 'filter') { filter = id; renderLibrary(); }
+    if (act === 'clearfilters') { find = ''; verdict = ''; renderLibrary(); }
+    else if (act === 'filter') { filter = id; renderLibrary(); }
     else if (act === 'newproj') {
       askName($('bsLibrary'), 'Project name, e.g. Coffee shop rename', '', v => {
         const pid = v && addProject(v);
@@ -319,10 +336,15 @@
   let bound = false;
   function init() {
     const box = $('bsLibrary');
-    if (box && !bound) { box.addEventListener('click', onLibraryClick); bound = true; }
+    if (box && !bound) {
+      box.addEventListener('click', onLibraryClick);
+      box.addEventListener('input', e => { if (e.target.id === 'bsFind') { find = e.target.value; renderLibrary(); } });
+      box.addEventListener('change', e => { const k = e.target.dataset.lib; if (k === 'filter') verdict = e.target.value; else if (k === 'sort') sort = e.target.value; else return; renderLibrary(); });
+      bound = true;
+    }
     renderLibrary();
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
 
-  window.BrandStormLibrary = { actions, renderLibrary, printReport, load, MAX_PROJECTS, setGating, unlock, login, finishLogin, checkoutLogin, waitForPlan, logout, planState, canUse, PLAN_NAME };
+  window.BrandStormLibrary = { toolbar, wipe: () => { save({ items: [], projects: [] }); refresh(); }, actions, renderLibrary, printReport, load, MAX_PROJECTS, setGating, unlock, login, finishLogin, checkoutLogin, waitForPlan, logout, planState, canUse, PLAN_NAME };
 })();

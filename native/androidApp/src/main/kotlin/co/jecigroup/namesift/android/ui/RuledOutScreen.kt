@@ -19,6 +19,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -32,9 +33,11 @@ import androidx.compose.ui.unit.dp
 import co.jecigroup.namesift.Copy
 import co.jecigroup.namesift.account.Feature
 import co.jecigroup.namesift.android.AppViewModel
+import co.jecigroup.namesift.library.Filters
 import co.jecigroup.namesift.library.Library
 import co.jecigroup.namesift.library.RuledOut
 import co.jecigroup.namesift.library.RuledOutName
+import co.jecigroup.namesift.library.RuledOutOrder
 import co.jecigroup.namesift.results.NiceClasses
 
 @Composable
@@ -45,7 +48,12 @@ fun RuledOutScreen(vm: AppViewModel, onOpen: () -> Unit, onCheck: () -> Unit, on
     var openKey by remember { mutableStateOf<String?>(null) }
     var confirmClear by remember { mutableStateOf(false) }
     val all = vm.ruledOut
-    val list = all.filter { filter == "all" || it.verdict == filter }
+    var find by rememberSaveable { mutableStateOf(vm.takeFind()) }
+    var industry by rememberSaveable { mutableStateOf("") }
+    var order by rememberSaveable { mutableStateOf(RuledOutOrder.NEW) }
+    // Only industries a match was found in, so no choice leads to an empty list.
+    val fields = vm.content.industries.filter { i -> all.any { Filters.hits(it, i) } }
+    val list = Filters.ruledOut(all, find, if (filter == "all") "" else filter, fields.firstOrNull { it.id == industry }, order)
     val paid = vm.canUse(Feature.LIBRARY)
 
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -54,24 +62,24 @@ fun RuledOutScreen(vm: AppViewModel, onOpen: () -> Unit, onCheck: () -> Unit, on
             Muted("Names a check marked Reject or Hold, with the reasons, so you don't spend a check on them twice. Tap a name to open its saved report.")
         }
         item {
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            ChipRow {
                 FilterChip(filter == "all", { filter = "all" }, { Text("All (${all.size})") })
                 FilterChip(filter == "conflict", { filter = "conflict" }, { Text("Reject (${all.count { it.verdict == "conflict" }})") })
                 FilterChip(filter == "caution", { filter = "caution" }, { Text("Hold (${all.count { it.verdict == "caution" }})") })
             }
             Muted("${all.size} of ${vm.ruledOutCap} names kept · saved on this device only", Modifier.padding(top = 6.dp))
         }
-        if (!paid) item {
-            Card(accent = Ns.Violet) {
-                Muted("Free keeps your last ${RuledOut.FREE_MAX} ruled out names. Starter and Pro keep up to ${RuledOut.PAID_MAX}.")
+        if (all.isNotEmpty()) item {
+            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                FindField(find, { find = it }, "Find a ruled out name")
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    TextButton(onClick = onPlans) { Text("See plans") }
-                    TextButton(onClick = onAccount) { Text("Paid already? Log in") }
+                    if (fields.isNotEmpty()) Picker("Matches in", industry, listOf("" to "Any industry") + fields.map { it.id to it.name }, Modifier.weight(1f)) { industry = it }
+                    Picker("Sort", order.name, RuledOutOrder.entries.map { it.name to it.label }, Modifier.weight(1f)) { order = RuledOutOrder.valueOf(it) }
                 }
             }
         }
         if (list.isEmpty()) item {
-            Muted(if (all.isNotEmpty()) "No names with this verdict." else "No ruled out names yet. When a check comes back Reject or Hold, the name and the reasons land here.")
+            Muted(if (all.isNotEmpty()) "No ruled out name fits those filters." else "No ruled out names yet. When a check comes back Reject or Hold, the name and the reasons land here.")
         }
         items(list, key = { it.key }) { e ->
             RuledOutCard(
@@ -88,6 +96,15 @@ fun RuledOutScreen(vm: AppViewModel, onOpen: () -> Unit, onCheck: () -> Unit, on
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 TextButton(onClick = { shareText(context, "NameSift ruled out names", listText(list)) }) { Text("Share this list") }
                 TextButton(onClick = { confirmClear = true }) { Text("Clear the list") }
+            }
+        }
+        if (!paid) item {
+            Card(accent = Ns.Violet) {
+                Muted("Free keeps your last ${RuledOut.FREE_MAX} ruled out names. Starter and Pro keep up to ${RuledOut.PAID_MAX}.")
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    TextButton(onClick = onPlans) { Text("See plans") }
+                    TextButton(onClick = onAccount) { Text("Paid already? Log in") }
+                }
             }
         }
         item { Muted(Copy.STORAGE) }

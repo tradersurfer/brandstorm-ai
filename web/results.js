@@ -88,6 +88,31 @@
     return h;
   }
 
+  // One industry at a time, read from the 45-class table already in the result. Costs no check.
+  const industries = () => (window.NameSiftData || {}).industries || [];
+  function industryOf(codes) {
+    const key = (codes || []).slice().sort().join();
+    return key ? industries().find(i => i.classes.slice().sort().join() === key) || null : null;
+  }
+  function industryFilter(us) {
+    const rows = us.classes || [];
+    if (!rows.length || !industries().length) return '';
+    const mine = industryOf(us.target_classes);
+    const data = JSON.stringify(rows.map(c => [c.code, c.state, c.exact || 0, c.similar || 0]));
+    return '<div class="rs-ind"><label><span>Show matches for</span><select data-rows="' + esc(data) + '"><option value="">Every kind of business</option>' +
+      industries().map(i => '<option value="' + esc(i.id) + '"' + (mine && mine.id === i.id ? ' selected' : '') + '>' + esc(i.name) + '</option>').join('') + '</select></label><div class="rs-indout"></div></div>';
+  }
+  function industryLines(id, rows) {
+    const ind = industries().find(i => i.id === id);
+    if (!ind) return '';
+    const pick = ind.classes.map(c => rows.find(x => x[0] === c)).filter(Boolean);
+    const hits = pick.filter(x => x[2] || x[3]).length;
+    return '<p>' + (hits ? (hits === pick.length ? 'Matches in every class this business uses.' : 'Matches in ' + hits + ' of the ' + pick.length + ' classes this business uses.') :
+      (pick.some(x => x[1] === 'unchecked') ? 'No match read so far, but not every class was fully checked.' : 'No live mark has this full name in the class' + (pick.length > 1 ? 'es' : '') + ' this business uses.')) + '</p><ul>' +
+      pick.map(x => '<li class="k-' + esc(x[1]) + '"><b>' + esc(cls(x[0])) + '</b><span>' + (x[2] || x[3] ? [x[2] ? x[2] + ' with this exact name' : '', x[3] ? x[3] + ' similar' : ''].filter(Boolean).join(', ')
+        : (x[1] === 'unchecked' ? 'not fully checked' : 'no live match')) + '</span></li>').join('') + '</ul>';
+  }
+
   function trademark(r) {
     const us = r.uspto || {};
     const out = { title: 'Trademarks (USPTO)', notes: [], next: [] };
@@ -134,7 +159,7 @@
     if (similar.length) h += '<p class="rs-sub">Similar spelling or sound</p><ul class="rs-marks">' + similar.slice(0, 4).map(markLine).join('') + '</ul>';
     const hist = us.history || [];
     if (hist.length) h += '<p class="rs-sub">Old marks, no longer active</p><ul class="rs-marks dim">' + hist.slice(0, 3).map(markLine).join('') + '</ul>';
-    h += classGrid(us);
+    h = industryFilter(us) + h + classGrid(us);
     if (!h) h = '<p>Searched every class for: ' + esc((us.method_detail || '').split('spellings searched: ')[1] || r.name) + '.</p>';
     h += '<p class="rs-why">Trademarks protect a name for certain kinds of products or services, called classes. The same name can live in different classes, but the same class, or a famous name, is a real risk.</p>';
     out.html = h;
@@ -209,6 +234,7 @@
       '<p class="rs-why">Each state keeps its own list of registered businesses. A match there doesn\'t own the name everywhere, but it matters if you plan to register in that state.</p>';
     similar.forEach(e => out.notes.push('Similar business names are on file in ' + e[0] + ': ' + simNames(e).replace(/\.+$/, '') + '.'));
     exact.forEach(([k]) => out.notes.push('A business with this name is registered in ' + k + '.'));
+    if (out.state === 'unknown' && live.length) { out.chip = 'Partly checked'; out.unknown = 'business registries in ' + manual.map(([k]) => k).join(', '); }
     if (manual.length) out.next.push('Search ' + manual.map(([k]) => k).join(' and ') + ' on the state site' + (manual.length > 1 ? 's' : '') + ' (buttons below). It takes about a minute each.');
     return out;
   }
@@ -219,6 +245,7 @@
     const h = handle(r);
     const out = { title: 'Social handles', notes: [], next: [] };
     const names = Object.keys(pl);
+    if (so.status === 'skipped') { out.state = 'unknown'; out.chip = 'Turned off'; out.unknown = ''; out.summary = 'Not checked. Social handles are turned off in Settings.'; out.html = '<p><a href="/settings">Open Settings</a> to turn them back on.</p>'; return out; }
     if (!names.length) { out.state = 'unknown'; out.summary = 'Not checked.'; out.html = ''; return out; }
     const main = p => (pl[p] && typeof pl[p] === 'object') ? (pl[p][h] || 'unknown') : 'unknown';
     const known = names.filter(p => main(p) !== 'unknown');
@@ -253,6 +280,7 @@
         (m.url ? '<a class="rs-btn" href="' + esc(m.url) + '" target="_blank" rel="noopener">See the app ↗</a>' : '') + '</li>').join('') + '</ul>';
     } else if (apple.status === 'open') {
       out.summary = "No App Store app uses this exact name. Google Play and the web aren't checked automatically.";
+      out.chip = 'Partly checked'; out.unknown = 'Google Play and the web';
       top = '<p>Apple App Store: no app with this exact name right now.</p>';
     } else {
       out.summary = 'Not checked automatically yet. A few taps to look yourself.';
@@ -294,6 +322,16 @@
     return out;
   }
 
+  // Show only the parts that need a look, looked open, or couldn't be checked.
+  const GROUP = { taken: 'look', look: 'look', open: 'open', unknown: 'unknown' };
+  function sectionFilter(secs) {
+    const n = g => secs.filter(s => GROUP[s.state] === g).length;
+    const has = [['look', 'Needs a look'], ['open', 'Looks open'], ['unknown', 'Not fully checked']].filter(x => n(x[0]));
+    if (has.length < 2) return '';
+    return '<div class="rs-filter bs-tabs" role="group" aria-label="Filter this report"><button type="button" class="bs-tab on" data-sec="all" aria-pressed="true">All (' + secs.length + ')</button>' +
+      has.map(x => '<button type="button" class="bs-tab" data-sec="' + x[0] + '" aria-pressed="false">' + x[1] + ' (' + n(x[0]) + ')</button>').join('') + '</div>';
+  }
+
   function sheet(r) {
     const secs = [trademark(r), domains(r), registries(r), social(r), storesAndWeb(r)];
     if (r.deep) secs.push(deeper(r));
@@ -308,7 +346,8 @@
     }
     const when = r.checked_at ? new Date(r.checked_at).toLocaleString([], { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) : '';
     const notes = secs.flatMap(s => s.notes);
-    const unknown = secs.filter(s => s.state === 'unknown').map(s => s.title.toLowerCase());
+    const unknown = secs.filter(s => s.state === 'unknown').map(s => s.unknown === undefined ? s.title.toLowerCase() : s.unknown).filter(Boolean);
+    const field = industryOf((r.uspto || {}).target_classes);
     if (!notes.length) notes.push('No live trademark, website or social account turned up for this name in the checks that answered.');
     if (unknown.length) notes.push("Couldn't check automatically: " + unknown.join(', ') + '.');
     const next = secs.flatMap(s => s.next);
@@ -318,22 +357,34 @@
 
     let h = '<article class="rs v-' + esc(r.verdict) + '">';
     h += '<header class="rs-head"><p class="rs-meta">Checked ' + esc(when) + (r.duration_seconds != null ? ' · ' + esc(r.duration_seconds) + 's' : '') + '</p>' +
+      (field ? '<p class="rs-field">For: ' + esc(field.name) + '</p>' : '') +
       '<h3 class="rs-name">' + esc(r.name) + '</h3>' +
       '<div class="rs-verdict"><span class="rs-badge">' + v[0] + '</span><strong>' + v[1] + '</strong></div>' +
       '<p class="rs-sum">' + v[2] + '</p>' +
-      '<ul class="rs-chips">' + secs.map((s, i) => '<li class="c-' + s.state + '"><button type="button" class="rs-chip" data-open="' + i + '"><i>' + CHIP[s.state][0] + '</i><span>' + esc(s.title.replace(' (USPTO)', '')) + '<small>' + CHIP[s.state][1] + '</small></span></button></li>').join('') + '</ul></header>';
+      '<ul class="rs-chips">' + secs.map((s, i) => '<li class="c-' + s.state + '"><button type="button" class="rs-chip" data-open="' + i + '"><i>' + CHIP[s.state][0] + '</i><span>' + esc(s.title.replace(' (USPTO)', '')) + '<small>' + (s.chip || CHIP[s.state][1]) + '</small></span></button></li>').join('') + '</ul></header>';
     h += '<section class="rs-block"><h4>What this means</h4><ul>' + notes.map(n => '<li>' + esc(n) + '</li>').join('') + '</ul></section>';
     h += '<section class="rs-block rs-next"><h4>What to do next</h4><ol>' + next.map(n => '<li>' + esc(n) + '</li>').join('') + '</ol></section>';
-    h += '<div class="rs-secs">' + secs.map((s, i) => '<details class="rs-sec c-' + s.state + '" id="rs-sec-' + i + '"' + (s.state === 'taken' || s.state === 'look' ? ' open' : '') + '><summary><i>' + CHIP[s.state][0] + '</i><span><b>' + esc(s.title) + '</b><small>' + esc(s.summary) + '</small></span></summary><div class="rs-body">' + s.html + '</div></details>').join('') + '</div>';
+    h += sectionFilter(secs) + '<div class="rs-secs">' + secs.map((s, i) => '<details class="rs-sec c-' + s.state + '" id="rs-sec-' + i + '"' + (s.state === 'taken' || s.state === 'look' ? ' open' : '') + '><summary><i>' + CHIP[s.state][0] + '</i><span><b>' + esc(s.title) + '</b><small>' + esc(s.summary) + '</small></span></summary><div class="rs-body">' + s.html + '</div></details>').join('') + '</div>';
     h += '<div class="rs-actions" id="rsActions"></div>';
     h += '<p class="rs-disc">' + esc(r.disclaimer || 'Screening information only. Not legal advice or trademark clearance.') + '</p></article>';
     return h;
   }
 
   function wire(root) {
+    root.querySelectorAll('.rs-ind select').forEach(sel => {
+      const rows = JSON.parse(sel.dataset.rows), out = sel.closest('.rs-ind').querySelector('.rs-indout');
+      const draw = () => { out.innerHTML = industryLines(sel.value, rows); };
+      sel.addEventListener('change', draw); draw();
+    });
+    const bar = root.querySelector('.rs-filter');
+    const show = g => {
+      bar.querySelectorAll('[data-sec]').forEach(b => { const on = b.dataset.sec === g; b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on)); });
+      root.querySelectorAll('.rs-secs > .rs-sec').forEach(d => { d.hidden = g !== 'all' && GROUP[(d.className.match(/c-(\w+)/) || [])[1]] !== g; });
+    };
+    if (bar) bar.addEventListener('click', e => { const b = e.target.closest('[data-sec]'); if (b) show(b.dataset.sec); });
     root.querySelectorAll('[data-open]').forEach(a => a.addEventListener('click', e => {
       const d = root.querySelector('#rs-sec-' + a.dataset.open);
-      if (d) { e.preventDefault(); d.open = true; d.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
+      if (d) { e.preventDefault(); if (bar && d.hidden) show('all'); d.open = true; d.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
     }));
   }
 

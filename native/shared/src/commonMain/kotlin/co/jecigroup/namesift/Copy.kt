@@ -17,4 +17,6 @@ object Copy {
     const val TERMS_URL = "$SITE/terms"
     const val REFUNDS_URL = "$SITE/refunds"
     const val HOW_IT_WORKS_URL = "$SITE/how-it-works"
+    const val NEWS_URL = "$SITE/waitlist"
+    const val FULL_REPORT_URL = "$SITE/plans/full-report"
 }

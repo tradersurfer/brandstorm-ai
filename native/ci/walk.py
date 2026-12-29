@@ -205,7 +205,7 @@ back()
 tap("Clear"), tap("Names, guides")
 write("copperq")
 tap("Copperquill")
-see("Report not saved")
+see("Report not saved", far=True)
 shot("ruledout-found")
 back(), back()
 

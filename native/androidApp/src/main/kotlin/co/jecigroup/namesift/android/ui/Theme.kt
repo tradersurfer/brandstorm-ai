@@ -44,6 +44,9 @@ private val colors = darkColorScheme(
     onPrimaryContainer = Ns.Text,
     secondary = Ns.VioletSoft,
     onSecondary = Ns.Navy,
+    // Picked chips.
+    secondaryContainer = Ns.BlueViolet,
+    onSecondaryContainer = Ns.Text,
     background = Ns.Navy,
     onBackground = Ns.Text,
     surface = Ns.Navy2,

@@ -208,7 +208,7 @@ fun AppRoot(vm: AppViewModel, nav: NavHostController = rememberNavController()) 
         NavHost(nav, startDestination = "check", modifier = Modifier.padding(pad)) {
             composable("check") {
                 CheckScreen(
-                    vm, onResult = { buzz(); nav.navigate("results") }, onPlans = { nav.tab("plans") }, onRuledOut = { nav.tab("ruledout") },
+                    vm, onResult = { buzz(); nav.navigate("results") }, onPlans = { nav.tab("plans") }, onRuledOut = { open("ruledout") },
                     onLibrary = { nav.tab("library") }, onOpen = { open(it) },
                 )
             }

@@ -173,9 +173,9 @@ fun FindField(value: String, onChange: (String) -> Unit, label: String, modifier
 /** A labeled field that opens a list. Options are id to label. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun Picker(label: String, value: String, options: List<Pair<String, String>>, onPick: (String) -> Unit) {
+fun Picker(label: String, value: String, options: List<Pair<String, String>>, modifier: Modifier = Modifier, onPick: (String) -> Unit) {
     var open by remember { mutableStateOf(false) }
-    ExposedDropdownMenuBox(expanded = open, onExpandedChange = { open = it }) {
+    ExposedDropdownMenuBox(expanded = open, onExpandedChange = { open = it }, modifier = modifier) {
         OutlinedTextField(
             value = options.firstOrNull { it.first == value }?.second ?: options.first().second,
             onValueChange = {},
@@ -185,7 +185,8 @@ fun Picker(label: String, value: String, options: List<Pair<String, String>>, on
             trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = open) },
             modifier = Modifier.menuAnchor(MenuAnchorType.PrimaryNotEditable).fillMaxWidth(),
         )
-        ExposedDropdownMenu(expanded = open, onDismissRequest = { open = false }) {
+        // The list may be wider than a half-width field.
+        ExposedDropdownMenu(expanded = open, onDismissRequest = { open = false }, matchTextFieldWidth = false) {
             options.forEach { (id, text) -> DropdownMenuItem(text = { Text(text) }, onClick = { onPick(id); open = false }) }
         }
     }

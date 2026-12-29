@@ -72,16 +72,9 @@ fun RuledOutScreen(vm: AppViewModel, onOpen: () -> Unit, onCheck: () -> Unit, on
         if (all.isNotEmpty()) item {
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 FindField(find, { find = it }, "Find a ruled out name")
-                if (fields.isNotEmpty()) Picker("Matches in", industry, listOf("" to "Any industry") + fields.map { it.id to it.name }) { industry = it }
-                Picker("Sort", order.name, RuledOutOrder.entries.map { it.name to it.label }) { order = RuledOutOrder.valueOf(it) }
-            }
-        }
-        if (!paid) item {
-            Card(accent = Ns.Violet) {
-                Muted("Free keeps your last ${RuledOut.FREE_MAX} ruled out names. Starter and Pro keep up to ${RuledOut.PAID_MAX}.")
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    TextButton(onClick = onPlans) { Text("See plans") }
-                    TextButton(onClick = onAccount) { Text("Paid already? Log in") }
+                    if (fields.isNotEmpty()) Picker("Matches in", industry, listOf("" to "Any industry") + fields.map { it.id to it.name }, Modifier.weight(1f)) { industry = it }
+                    Picker("Sort", order.name, RuledOutOrder.entries.map { it.name to it.label }, Modifier.weight(1f)) { order = RuledOutOrder.valueOf(it) }
                 }
             }
         }
@@ -103,6 +96,15 @@ fun RuledOutScreen(vm: AppViewModel, onOpen: () -> Unit, onCheck: () -> Unit, on
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 TextButton(onClick = { shareText(context, "NameSift ruled out names", listText(list)) }) { Text("Share this list") }
                 TextButton(onClick = { confirmClear = true }) { Text("Clear the list") }
+            }
+        }
+        if (!paid) item {
+            Card(accent = Ns.Violet) {
+                Muted("Free keeps your last ${RuledOut.FREE_MAX} ruled out names. Starter and Pro keep up to ${RuledOut.PAID_MAX}.")
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    TextButton(onClick = onPlans) { Text("See plans") }
+                    TextButton(onClick = onAccount) { Text("Paid already? Log in") }
+                }
             }
         }
         item { Muted(Copy.STORAGE) }

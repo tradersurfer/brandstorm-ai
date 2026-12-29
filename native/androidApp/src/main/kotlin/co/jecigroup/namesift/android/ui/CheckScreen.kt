@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
@@ -28,6 +29,8 @@ import co.jecigroup.namesift.Copy
 import co.jecigroup.namesift.android.AppViewModel
 import co.jecigroup.namesift.content.Search
 import co.jecigroup.namesift.library.RuledOut
+
+private class Recent(val name: String, val word: String, val at: String?, val open: () -> Unit)
 
 private val FIRST_READS = setOf("pick-a-strong-name", "read-your-result", "before-you-launch")
 
@@ -72,7 +75,7 @@ fun CheckScreen(vm: AppViewModel, onResult: () -> Unit, onPlans: () -> Unit, onR
         PrimaryButton(if (vm.checking) "CHECKING…" else "CHECK IT", onClick = { run(false) }, enabled = !vm.checking && vm.name.isNotBlank())
         if (vm.checking) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                CircularProgressIndicator(Modifier.height(20.dp), strokeWidth = 2.dp)
+                CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp)
                 Muted("Asking USPTO, the registries and the social sites. Most checks take a few seconds.")
             }
         }
@@ -84,13 +87,14 @@ fun CheckScreen(vm: AppViewModel, onResult: () -> Unit, onPlans: () -> Unit, onR
         }
         vm.usageLine()?.let { Muted("$it.") }
 
-        // Saved checks first, then names they ruled out, three at most.
-        val saved = vm.library.sortedByDescending { it.checkedAt ?: "" }.take(3)
-        val out = vm.ruledOut.filter { e -> saved.none { RuledOut.norm(it.name) == e.key } }.take(3 - saved.size)
-        if (saved.isNotEmpty() || out.isNotEmpty()) {
+        // The last three names, saved or ruled out, newest first.
+        val saved = vm.library.map { c -> Recent(c.name, Search.word(c.verdict), c.checkedAt) { vm.show(c.result); onResult() } }
+        val have = vm.library.map { RuledOut.norm(it.name) }.toSet()
+        val out = vm.ruledOut.filter { it.key !in have }.map { e -> Recent(e.name, e.word, e.checkedAt) { if (vm.openRuledOut(e)) onResult() else { vm.openWith(e.name); onRuledOut() } } }
+        val recent = (saved + out).sortedByDescending { it.at ?: "" }.take(3)
+        if (recent.isNotEmpty()) {
             SectionTitle("Pick up where you left off")
-            saved.forEach { c -> LinkRow(c.name, Search.word(c.verdict) + " · checked " + shortDay(c.checkedAt)) { vm.show(c.result); onResult() } }
-            out.forEach { e -> LinkRow(e.name, e.word + " · checked " + shortDay(e.checkedAt)) { if (vm.openRuledOut(e)) onResult() else onRuledOut() } }
+            recent.forEach { r -> LinkRow(r.name, r.word + " · checked " + shortDay(r.at), onClick = r.open) }
         }
 
         SectionTitle("Do your homework")

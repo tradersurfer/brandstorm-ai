@@ -8,6 +8,8 @@ import co.jecigroup.namesift.api.NameSiftJson
 import co.jecigroup.namesift.billing.PurchaseStart
 import co.jecigroup.namesift.billing.StripeWebBilling
 import co.jecigroup.namesift.billing.Catalog
+import co.jecigroup.namesift.library.Library
+import co.jecigroup.namesift.library.RuledOut
 import co.jecigroup.namesift.library.RuledOutChange
 import co.jecigroup.namesift.results.CheckState
 import co.jecigroup.namesift.results.Results
@@ -178,5 +180,32 @@ class CheckoutLoginTest {
         assertIs<ApiResult.Ok<*>>(res)
         assertEquals(3, calls)
         assertEquals("Starter", core.account.plan.planName)
+    }
+}
+
+class RuledOutReportTest {
+    private fun check(name: String, at: String) = NameSiftJson.parseToJsonElement(
+        """{"name":"$name","verdict":"caution","reasons":["why"],"checked_at":"$at"}""",
+    ).jsonObject
+
+    @Test
+    fun ruledOutNameFindsItsSavedReport() {
+        val store = MemoryStore()
+        var t = 0L
+        val lib = Library(store) { ++t }
+        val out = RuledOut(store) { false }
+        listOf("my ceo" to "2026-12-20T10:00:00Z", "MyCEO" to "2026-12-24T10:00:00Z", "MYCEO" to "2026-12-22T10:00:00Z")
+            .forEach { (n, at) -> lib.save(check(n, at)) }
+        // The very same check wins.
+        out.record(check("MyCEO", "2026-12-22T10:00:00Z"))
+        assertEquals("2026-12-22T10:00:00Z", Library.savedFor(out.find("myceo")!!, lib.items)?.checkedAt)
+        // Checked again but not saved: the newest saved one.
+        out.record(check("MyCEO", "2026-12-29T10:00:00Z"))
+        assertEquals("2026-12-24T10:00:00Z", Library.savedFor(out.find("myceo")!!, lib.items)?.checkedAt)
+        // Never saved: nothing to open. Taking a name off the list leaves the Library alone.
+        out.record(check("Comedumpme", "2026-12-29T10:00:00Z"))
+        assertNull(Library.savedFor(out.find("comedumpme")!!, lib.items))
+        out.remove("myceo")
+        assertEquals(3, lib.items.size)
     }
 }

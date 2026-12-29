@@ -131,9 +131,25 @@
 .bs-rej{list-style:none;margin:0;padding:0;border-top:2px solid #14161a}
 .bs-rej>li{display:flex;align-items:stretch;border-bottom:1px solid #d8d7d0;border-left:5px solid #a15c00;background:#fff}
 .bs-rej>li.v-conflict{border-left-color:#c22d25}
-.bs-rej .bs-rej-body{flex:1;padding:12px 12px 12px 14px;display:flex;flex-direction:column;gap:4px}
+.bs-rej .bs-rej-main{flex:1;min-width:0}
+.bs-rej .bs-rej-body{position:relative;padding:12px 12px 12px 14px;display:flex;flex-direction:column;gap:4px}
 .bs-rej b{font-size:18px;letter-spacing:-.02em}.bs-rej span{font-size:13px;color:#6b6f73}
 .bs-rej ul{margin:4px 0 0;padding-left:18px;font-size:14px;line-height:1.5;list-style:disc}
 .bs-rej ul li{display:list-item;border:0;background:none;padding:2px 0}
 .bs-rej-tools{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
 .bs-rej-tools button{min-height:44px;padding:0 14px;border:1px solid #14161a;background:#fff;font-weight:800;font-size:13px}
+/* The name is the button; its :after covers the row, so the whole row takes the tap. The remove button sits beside it. */
+.bs-rej-open{align-self:flex-start;max-width:100%;border:0;padding:0;background:none;color:inherit;text-align:left;overflow-wrap:anywhere}
+.bs-rej-open:after{content:"";position:absolute;inset:0;cursor:pointer}
+.bs-rej-open:focus{outline:none}
+.bs-rej-open:focus-visible:after{outline:3px solid var(--blue);outline-offset:-3px}
+.bs-rej-open:active:after{background:rgba(74,63,212,.08)}
+.bs-rej .bs-del:focus-visible{outline:3px solid var(--blue);outline-offset:-3px}
+.bs-rej .bs-rej-go{margin-top:4px;font-weight:800}
+.bs-rej .bs-rej-go.has{color:var(--blue)}
+.bs-rej-none{padding:0 12px 14px 14px;font-size:14px;line-height:1.5}
+.bs-rej-none p{margin:0 0 10px;padding-top:10px;border-top:1px solid #d8d7d0}
+.bs-rej-none a{font-weight:800}
+.bs-rej-none button,.bs-rej-back{min-height:44px;padding:0 14px;border:1px solid #14161a;background:#fff;font-weight:800;font-size:13px}
+#rejReportTop{max-width:760px;margin:0 auto}
+.rs-name:focus{outline:none}

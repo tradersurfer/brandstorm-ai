@@ -11,10 +11,16 @@
  * warning. Free keeps the last 10 names. Starter and Pro (the Library
  * feature) keep up to 200 and can download the list as a PDF. Gating
  * follows BrandStormLibrary.canUse, so it is open until checkout is live.
+ *
+ * Tapping a name opens the report saved for it in the Library, on this page
+ * and without a new check. A report already on the device opens even when no
+ * plan is active: it is the person's own data, only saving needs a plan. A
+ * name with no saved report says so and offers to check it again.
  */
 (function () {
   'use strict';
   const KEY = 'brandstorm.rejected.v1';
+  const RECHECK_KEY = 'brandstorm.recheck.v1';   // name handed to the check form, this tab only
   const FREE_MAX = 10;
   const PAID_MAX = 200;
   const WORD = { conflict: 'Reject', caution: 'Hold' };
@@ -84,6 +90,19 @@
   function find(name) { const k = norm(name); return k ? load().find(e => e.key === k) || null : null; }
   function remove(key) { save(load().filter(e => e.key !== key)); render(); }
 
+  // The Library check that belongs to a ruled-out name: the very same check when
+  // it was saved, otherwise the newest saved check of that name. Null when none.
+  function savedChecks() {
+    const lib = L() && L().load ? L().load() : null;
+    return ((lib && lib.items) || []).filter(i => i && i.result && i.result.name);
+  }
+  function savedFor(e, items) {
+    if (!e) return null;
+    const mine = (items || savedChecks()).filter(i => norm(i.result.name) === e.key);
+    return mine.find(i => i.result.checked_at === e.checked_at) ||
+      mine.sort((a, b) => (Date.parse(b.result.checked_at) || 0) - (Date.parse(a.result.checked_at) || 0))[0] || null;
+  }
+
   // The note shown before spending a check on a name already ruled out.
   function seenNote(e) {
     const why = (e.reasons || [])[0] || '';
@@ -102,22 +121,38 @@
 
   // ---------- the /rejected page ----------
   let filter = 'all';
+  let openKey = null;   // the row without a saved report that is showing its options
+  let shownKey = null;  // the row whose report is on the page
   const CLASSWORD = c => {
     const R = window.BrandStormResults;
     const label = R && R.CLASS && R.CLASS[c.code] ? R.CLASS[c.code] + ' (' + Number(c.code) + ')' : 'class ' + Number(c.code);
     return label + (c.exact ? ' (' + c.exact + ')' : '');
   };
-  function item(e) {
+  // Shown under a tapped name that has no saved report.
+  function noReport(e) {
+    return '<div class="bs-rej-none" id="rejnone-' + esc(e.key) + '"><p><strong>This report wasn\'t saved.</strong> Only the reasons above were kept. ' +
+      'Checking ' + esc(e.name) + ' again uses one check and gives you a new report. ' +
+      (can('library') ? 'Tap Save to Library on it, and it opens from here next time.'
+        : 'Saving reports so they open from here comes with Starter or Pro. <a href="/pricing">See plans</a>') + '</p>' +
+      '<button type="button" data-act="rejagain" data-key="' + esc(e.key) + '">Check it again</button></div>';
+  }
+  function item(e, saved) {
+    const report = savedFor(e, saved), open = !report && openKey === e.key;
     const cl = e.classes || [];
     const ex = cl.filter(c => c.exact), sim = cl.filter(c => !c.exact);
     const where = [ex.length ? 'same name in ' + ex.length + ' class' + (ex.length > 1 ? 'es' : '') : '',
       sim.length ? 'similar names in ' + sim.length + ' more' : ''].filter(Boolean).join(', ');
-    return '<li class="v-' + esc(e.verdict) + '"><div class="bs-rej-body"><b>' + esc(e.name) + '</b><span>' +
+    return '<li class="v-' + esc(e.verdict) + '"><div class="bs-rej-main"><div class="bs-rej-body">' +
+      '<button type="button" class="bs-rej-open" data-act="rejopen" data-key="' + esc(e.key) + '"' +
+      (report ? ' aria-label="Open the saved report for ' + esc(e.name) + '"' : ' aria-expanded="' + open + '" aria-label="' + esc(e.name) + ', report not saved"') +
+      '><b>' + esc(e.name) + '</b></button><span>' +
       esc(WORD[e.verdict] || e.verdict) + ' · checked ' + esc(day(e.checked_at)) + (e.times > 1 ? ' · checked ' + e.times + ' times' : '') +
       (where ? ' · trademarks: ' + esc(where) : '') + '</span>' +
       '<ul>' + (e.reasons || []).map(x => '<li>' + esc(x) + '</li>').join('') +
       (ex.length ? '<li>Same name in: ' + esc(ex.slice(0, 6).map(CLASSWORD).join('; ')) + (ex.length > 6 ? '; and ' + (ex.length - 6) + ' more classes' : '') + '.</li>' : '') +
-      (e.partial ? '<li>Not every class was fully read in this check.</li>' : '') + '</ul></div>' +
+      (e.partial ? '<li>Not every class was fully read in this check.</li>' : '') + '</ul>' +
+      '<span class="bs-rej-go' + (report ? ' has' : '') + '" aria-hidden="true">' + (report ? 'Open saved report →' : 'Report not saved ' + (open ? '▴' : '▾')) + '</span></div>' +
+      (open ? noReport(e) : '') + '</div>' +
       '<button type="button" class="bs-del" data-act="rejdel" data-key="' + esc(e.key) + '" aria-label="Take ' + esc(e.name) + ' off the list">✕</button></li>';
   }
   function render() {
@@ -125,6 +160,7 @@
     if (!box) return;
     const all = load().slice(0, cap());
     const list = all.filter(e => filter === 'all' || e.verdict === filter);
+    const saved = savedChecks();
     const paid = can('library'), pdf = can('pdf');
     const n = v => all.filter(e => e.verdict === v).length;
     let h = '<div class="bs-tabs" role="tablist">' +
@@ -137,7 +173,7 @@
         'No rejected names yet. When a check comes back Reject or Hold, the name and the reasons land here, so you don\'t spend a check on it twice.') + '</p>';
     } else {
       h += '<div class="bs-rej-tools">' + (pdf ? '<button type="button" data-act="rejpdf">PDF of this list</button>' : '') +
-        '<button type="button" data-act="rejclear">Clear the list</button></div><ul class="bs-rej">' + list.map(item).join('') + '</ul>';
+        '<button type="button" data-act="rejclear">Clear the list</button></div><ul class="bs-rej">' + list.map(e => item(e, saved)).join('') + '</ul>';
     }
     box.innerHTML = h;
   }
@@ -159,11 +195,62 @@
     setTimeout(() => window.print(), 50);
   }
 
+  function focusRow(key) {
+    const box = $('bsRejected');
+    const b = box && key ? Array.from(box.querySelectorAll('.bs-rej-open')).find(x => x.dataset.key === key) : null;
+    if (b) b.focus();
+    return b || null;
+  }
+  // Opens the saved report under the list, or shows what can be done without one.
+  function openRow(key) {
+    const e = load().find(x => x.key === key);
+    if (!e) return;
+    const s = savedFor(e);
+    if (!s || !window.BrandStormShow) {
+      openKey = openKey === key ? null : key;
+      render(); focusRow(key);
+      return;
+    }
+    if (openKey) { openKey = null; render(); }
+    shownKey = key;
+    const top = $('rejReportTop');
+    if (top) {
+      const older = s.result.checked_at !== e.checked_at;
+      top.innerHTML = '<button type="button" class="bs-rej-back" id="rejBack">← Back to your list</button><p class="bs-cap">The report you saved. No check used.' +
+        (older ? ' It is from ' + esc(day(s.result.checked_at)) + '. You last checked this name on ' + esc(day(e.checked_at)) + '.' : '') + '</p>';
+      $('rejBack').onclick = closeReport;
+    }
+    window.BrandStormShow(s.result);
+    const h = document.querySelector('#resultList .rs-name');
+    if (h) { h.tabIndex = -1; h.focus({ preventScroll: true }); }
+  }
+  function closeReport() {
+    const sec = $('results'), list = $('resultList');
+    if (sec) sec.classList.remove('show');
+    if (list) list.innerHTML = '';
+    const b = focusRow(shownKey);
+    if (b) b.scrollIntoView({ block: 'center' });
+    shownKey = null;
+  }
+  // Hands the name to the check form on the home page. Nothing runs until they press Check it.
+  function checkAgain(key) {
+    const e = load().find(x => x.key === key);
+    if (!e) return;
+    try { sessionStorage.setItem(RECHECK_KEY, e.name); } catch (_) { /* private mode: they type it */ }
+    location.href = '/';
+  }
+  function takeRecheck() {
+    try { const n = sessionStorage.getItem(RECHECK_KEY); sessionStorage.removeItem(RECHECK_KEY); return n || ''; }
+    catch (_) { return ''; }
+  }
+
   function onClick(e) {
     const b = e.target.closest('[data-act]');
     if (!b) return;
     const act = b.dataset.act;
     if (act === 'rejfilter') { filter = b.dataset.f; render(); }
+    else if (act === 'rejopen') openRow(b.dataset.key);
+    else if (act === 'rejagain') checkAgain(b.dataset.key);
     else if (act === 'rejdel') remove(b.dataset.key);
     else if (act === 'rejpdf') printList();
     else if (act === 'rejclear' && window.confirm('Clear every rejected name on this device?')) { save([]); render(); }
@@ -176,5 +263,5 @@
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
 
-  window.BrandStormRejected = { record, find, remove, load, seenNote, changeNote, render, norm, FREE_MAX, PAID_MAX };
+  window.BrandStormRejected = { record, find, remove, load, seenNote, changeNote, render, norm, savedFor, takeRecheck, FREE_MAX, PAID_MAX };
 })();

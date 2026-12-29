@@ -252,6 +252,17 @@ class RuledOutOpensReport(unittest.TestCase):
         self.assertEqual((out["shown"], out["fetches"]), (0, 0))
         self.assertEqual((out["href"], out["name"]), ("/", "Comedumpme"))
 
+    def test_opening_a_report_closes_an_open_note(self):
+        out = self.run_js("""
+          items.push(saved('Giddyup AI', '2026-12-25T10:00:00Z'));
+          hold('Giddyup AI', '2026-12-25T10:00:00Z'); hold('Comedumpme', '2026-12-29T10:00:00Z');
+          tap('rejopen', {key: 'comedumpme'});
+          tap('rejopen', {key: 'giddyupai'});
+          return {html: box.innerHTML, shown: shown.length};
+        """)
+        self.assertNotIn('aria-expanded="true"', out["html"])
+        self.assertEqual(out["shown"], 1)
+
     def test_remove_button_only_removes(self):
         out = self.run_js("""
           items.push(saved('Giddyup AI', '2026-12-25T10:00:00Z'));

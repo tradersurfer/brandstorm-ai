@@ -211,7 +211,8 @@
       render(); focusRow(key);
       return;
     }
-    openKey = null; shownKey = key;
+    if (openKey) { openKey = null; render(); }
+    shownKey = key;
     const top = $('rejReportTop');
     if (top) {
       const older = s.result.checked_at !== e.checked_at;

@@ -23,6 +23,8 @@
         '<span>' + (note || (on ? (p.plan === 'report' ? 'Your Full report is ready to run.' : 'Library and PDF reports are ready' + (p.plan === 'pro' ? ', plus brand projects.' : '.')) : 'Free checks still work. Paid plans switch on after checkout.')) + '</span>' +
         (p && p.session ? '<a class="more" href="/report">Run a Full report you bought →</a>' : '');
     }
+    const use = $('acctUse'), line = window.BS && BS.usage ? BS.usage.line() : '';
+    if (use) { use.hidden = !line; use.textContent = line + '. The count starts over on the 1st.'; }
     if (out) out.hidden = !(p && (p.session || p.email));
   }
 

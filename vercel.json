@@ -103,6 +103,62 @@
       "destination": "/web/pages/contact.html"
     },
     {
+      "source": "/search",
+      "destination": "/web/pages/search.html"
+    },
+    {
+      "source": "/settings",
+      "destination": "/web/pages/settings.html"
+    },
+    {
+      "source": "/industries",
+      "destination": "/web/pages/industries.html"
+    },
+    {
+      "source": "/states",
+      "destination": "/web/pages/states.html"
+    },
+    {
+      "source": "/guides",
+      "destination": "/web/pages/guides.html"
+    },
+    {
+      "source": "/sample-report",
+      "destination": "/web/pages/sample-report.html"
+    },
+    {
+      "source": "/help",
+      "destination": "/web/pages/help.html"
+    },
+    {
+      "source": "/guides/read-your-result",
+      "destination": "/web/pages/guide-read-your-result.html"
+    },
+    {
+      "source": "/guides/pick-a-strong-name",
+      "destination": "/web/pages/guide-pick-a-strong-name.html"
+    },
+    {
+      "source": "/guides/when-two-names-clash",
+      "destination": "/web/pages/guide-when-two-names-clash.html"
+    },
+    {
+      "source": "/guides/when-a-name-is-taken",
+      "destination": "/web/pages/guide-when-a-name-is-taken.html"
+    },
+    {
+      "source": "/guides/llc-domain-trademark",
+      "destination": "/web/pages/guide-llc-domain-trademark.html"
+    },
+    {
+      "source": "/guides/trademark-classes",
+      "destination": "/web/pages/guide-trademark-classes.html"
+    },
+    {
+      "source": "/guides/before-you-launch",
+      "destination": "/web/pages/guide-before-you-launch.html"
+    },
+    {
       "source": "/download/NameSift.apk",
       "destination": "/web/downloads/NameSift.apk"
     },

@@ -82,6 +82,16 @@ class Library(private val store: KeyValueStore, private val now: () -> Long) {
     companion object {
         const val MAX_ITEMS = 200
         const val MAX_PROJECTS = 5
+
+        /**
+         * The saved check behind a ruled out name: the very same check when it was
+         * saved, otherwise the newest saved check of that name. Null when none.
+         */
+        fun savedFor(e: RuledOutName, items: List<SavedCheck>): SavedCheck? {
+            val mine = items.filter { RuledOut.norm(it.name) == e.key }
+            return mine.firstOrNull { it.checkedAt == e.checkedAt } ?: mine.maxByOrNull { it.checkedAt ?: "" }
+        }
+
         fun same(a: JsonObject, b: JsonObject) =
             a.str("name")?.lowercase() == b.str("name")?.lowercase() && a.str("checked_at") == b.str("checked_at")
     }

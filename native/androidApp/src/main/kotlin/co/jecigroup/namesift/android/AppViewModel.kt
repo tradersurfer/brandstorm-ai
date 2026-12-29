@@ -149,6 +149,23 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
 
     // ----- Ruled out -----
     fun removeRuledOut(key: String) { core.ruledOut.remove(key); refreshLists() }
+
+    /** Opens the Library report saved for this name. No check is spent. False when none was saved. */
+    fun openRuledOut(e: RuledOutName): Boolean {
+        val s = Library.savedFor(e, library) ?: return false
+        show(s.result)
+        toast = if (s.checkedAt != e.checkedAt) "This is the report you saved, from an earlier check of ${e.name}." else null
+        return true
+    }
+
+    /** Puts the name in the check form with its earlier verdict. Nothing runs until they press the button. */
+    fun prepareRecheck(e: RuledOutName) {
+        name = e.name
+        checkError = null
+        limitReached = false
+        seen = e
+    }
+
     fun clearRuledOut() { core.ruledOut.clear(); refreshLists() }
 
     // ----- Plans and checkout -----

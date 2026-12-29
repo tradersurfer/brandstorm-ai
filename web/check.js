@@ -60,6 +60,13 @@
       finally { btn.disabled = false; btn.textContent = 'CHECK IT ↗'; }
     });
   }
+  // Sent here from Ruled out to check a name again: fill it in and wait for the button.
+  const again = form && window.BrandStormRejected ? BrandStormRejected.takeRecheck() : '';
+  if (again) {
+    $('nameInput').value = again; form.dataset.again = BrandStormRejected.norm(again);
+    if ($('checkUsage')) { $('checkUsage').textContent = 'Press Check it to run a new check on ' + again + '. It uses one check.'; $('checkUsage').hidden = false; }
+    $('check').scrollIntoView(); $('checkBtn').focus({ preventScroll: true });
+  }
   const cta = $('closingCta');
   if (cta) cta.addEventListener('click', () => {
     const c = $('check');

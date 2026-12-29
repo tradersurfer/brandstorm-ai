@@ -324,10 +324,11 @@ PAGES = [
         "desc": "Names you checked that came back Reject or Hold, with the reasons and trademark classes behind each. Saved on this device only.",
         "body": '<section class="wrap library" id="rejected"><div class="eyebrow">Rejected names / saved on this device</div>'
         '<h2>Names you ruled out.</h2><p class="lede">Every check that comes back Reject or Hold lands here with the reasons and the trademark classes behind it. '
-        'Check one of these again and NameSift tells you why it failed before you spend a check. The list is saved on this device. NameSift\'s servers keep nothing you search.</p>'
+        'Tap a name to open its saved report. Check one of these again and NameSift tells you why it failed before you spend a check. The list is saved on this device. NameSift\'s servers keep nothing you search.</p>'
         '<div id="bsRejected"></div></section>'
+        '<section class="wrap results" id="results"><div id="rejReportTop"></div><div id="resultList"></div></section>'
         '<section class="wrap"><p class="pnav"><a href="/library">← Your library</a><a href="/">Check a new name →</a></p></section>\n',
-        "scripts": LIB_SCRIPTS,
+        "scripts": LIB_SCRIPTS + ["/web/check.js"],
     },
     {
         "path": "/login", "file": "pages/login.html",

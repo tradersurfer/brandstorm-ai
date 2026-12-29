@@ -100,7 +100,13 @@ fun AppRoot(vm: AppViewModel, nav: NavHostController = rememberNavController()) 
             composable("library") {
                 LibraryScreen(vm, onOpen = { nav.navigate("results") }, onCheck = { nav.tab("check") }, onPlans = { nav.tab("plans") }, onAccount = { nav.tab("account") })
             }
-            composable("ruledout") { RuledOutScreen(vm, onPlans = { nav.tab("plans") }, onAccount = { nav.tab("account") }) }
+            composable("ruledout") { RuledOutScreen(
+                vm,
+                onOpen = { nav.navigate("results") },
+                // Check is always the bottom screen, so pop back to it rather than restore an old result.
+                onCheck = { nav.popBackStack("check", inclusive = false) },
+                onPlans = { nav.tab("plans") }, onAccount = { nav.tab("account") },
+            ) }
             composable("plans") { PlansScreen(vm, onAccount = { nav.tab("account") }) }
             composable("account") { AccountScreen(vm, onPlans = { nav.tab("plans") }) }
         }

@@ -175,5 +175,98 @@ class RejectedRecordJS(unittest.TestCase):
         self.assertEqual(out, 14)
 
 
+@unittest.skipUnless(shutil.which("node"), "node not installed")
+class RuledOutOpensReport(unittest.TestCase):
+    """Tapping a name on /rejected: the saved report opens, or the row says why there is none."""
+
+    def run_js(self, body, paid=True):
+        script = """
+        const store = {}, session = {};
+        global.localStorage = {getItem: k => (k in store ? store[k] : null), setItem: (k, v) => { store[k] = String(v); }, removeItem: k => { delete store[k]; }};
+        global.sessionStorage = {getItem: k => (k in session ? session[k] : null), setItem: (k, v) => { session[k] = String(v); }, removeItem: k => { delete session[k]; }};
+        let click = null;
+        const box = {dataset: {}, innerHTML: '', addEventListener: (t, f) => { if (t === 'click') click = f; }, querySelectorAll: () => []};
+        global.document = {readyState: 'complete', getElementById: id => (id === 'bsRejected' ? box : null), addEventListener() {}, querySelector: () => null, body: {classList: {add() {}, remove() {}}}};
+        global.window = global;
+        global.location = {href: '/rejected'};
+        let fetches = 0; global.fetch = () => { fetches++; return new Promise(() => {}); };
+        const items = [];
+        window.BrandStormLibrary = {canUse: () => %s, load: () => ({items: items, projects: []})};
+        const shown = []; window.BrandStormShow = r => shown.push(r);
+        require(%s);
+        const RJ = window.BrandStormRejected;
+        const tap = (act, data) => click({target: {closest: () => ({dataset: Object.assign({act: act}, data)})}});
+        const saved = (name, at) => ({id: name + at, name: name, verdict: 'caution', checked_at: at, result: {name: name, verdict: 'caution', checked_at: at}});
+        const hold = (name, at) => RJ.record({name: name, verdict: 'caution', reasons: ['why'], checked_at: at});
+        const out = (() => { %s })();
+        console.log(JSON.stringify(out));
+        """ % ("true" if paid else "false", json.dumps(os.path.join(ROOT, "web", "rejected.js")), body)
+        res = subprocess.run(["node", "-e", script], capture_output=True, text=True, timeout=20)
+        self.assertEqual(res.returncode, 0, res.stderr)
+        return json.loads(res.stdout.strip().splitlines()[-1])
+
+    def test_tap_opens_the_saved_report_without_a_check(self):
+        out = self.run_js("""
+          items.push(saved('Giddyup AI', '2026-12-25T10:00:00Z'));
+          hold('Giddyup AI', '2026-12-25T10:00:00Z');
+          tap('rejopen', {key: 'giddyupai'});
+          return {shown: shown, fetches: fetches, html: box.innerHTML};
+        """)
+        self.assertEqual([r["name"] for r in out["shown"]], ["Giddyup AI"])
+        self.assertEqual(out["fetches"], 0)
+        self.assertIn('data-act="rejopen"', out["html"])
+        self.assertIn("Open saved report", out["html"])
+
+    def test_same_check_wins_then_newest_saved(self):
+        out = self.run_js("""
+          items.push(saved('my ceo', '2026-12-20T10:00:00Z'), saved('MyCEO', '2026-12-24T10:00:00Z'), saved('MYCEO', '2026-12-22T10:00:00Z'));
+          hold('MyCEO', '2026-12-22T10:00:00Z');
+          const exact = RJ.savedFor(RJ.find('myceo')).checked_at;
+          hold('MyCEO', '2026-12-29T10:00:00Z');
+          return [exact, RJ.savedFor(RJ.find('myceo')).checked_at];
+        """)
+        self.assertEqual(out, ["2026-12-22T10:00:00Z", "2026-12-24T10:00:00Z"])
+
+    def test_report_kept_on_the_device_opens_when_the_plan_is_off(self):
+        out = self.run_js("""
+          items.push(saved('Giddyup AI', '2026-12-25T10:00:00Z'));
+          hold('Giddyup AI', '2026-12-25T10:00:00Z');
+          tap('rejopen', {key: 'giddyupai'});
+          return shown.length;
+        """, paid=False)
+        self.assertEqual(out, 1)
+
+    def test_no_saved_report_explains_and_never_spends_a_check(self):
+        out = self.run_js("""
+          hold('Comedumpme', '2026-12-29T10:00:00Z');
+          const before = box.innerHTML;
+          tap('rejopen', {key: 'comedumpme'});
+          const open = box.innerHTML;
+          tap('rejagain', {key: 'comedumpme'});
+          return {before: before, open: open, shown: shown.length, fetches: fetches, href: location.href, name: sessionStorage.getItem('brandstorm.recheck.v1')};
+        """)
+        self.assertIn('aria-expanded="false"', out["before"])
+        self.assertIn('aria-expanded="true"', out["open"])
+        self.assertIn("wasn't saved", out["open"].replace("&#39;", "'"))
+        self.assertIn("uses one check", out["open"])
+        self.assertEqual((out["shown"], out["fetches"]), (0, 0))
+        self.assertEqual((out["href"], out["name"]), ("/", "Comedumpme"))
+
+    def test_remove_button_only_removes(self):
+        out = self.run_js("""
+          items.push(saved('Giddyup AI', '2026-12-25T10:00:00Z'));
+          hold('Giddyup AI', '2026-12-25T10:00:00Z');
+          tap('rejdel', {key: 'giddyupai'});
+          return {left: RJ.load().length, shown: shown.length, saved: items.length};
+        """)
+        self.assertEqual(out, {"left": 0, "shown": 0, "saved": 1})
+
+    def test_page_has_room_for_the_report(self):
+        html = open(os.path.join(ROOT, "web", "pages", "rejected.html")).read()
+        self.assertIn('id="resultList"', html)
+        self.assertLess(html.index('/web/rejected.js'), html.index('/web/check.js'))
+        self.assertNotIn('href="#', html)
+
+
 if __name__ == "__main__":
     unittest.main()

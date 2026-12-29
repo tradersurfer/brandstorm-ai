@@ -23,7 +23,7 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         handle(intent)
         setContent {
-            NameSiftTheme {
+            NameSiftTheme(vm.settings.largeText) {
                 val nav = rememberNavController()
                 LaunchedEffect(openAccount) {
                     if (openAccount) {

@@ -24,6 +24,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -33,7 +34,9 @@ import androidx.compose.ui.unit.sp
 import co.jecigroup.namesift.Copy
 import co.jecigroup.namesift.account.Feature
 import co.jecigroup.namesift.android.AppViewModel
+import co.jecigroup.namesift.library.Filters
 import co.jecigroup.namesift.library.Library
+import co.jecigroup.namesift.library.SavedOrder
 import co.jecigroup.namesift.results.Verdict
 
 private fun vColor(code: String) = when (Verdict.of(code)) {
@@ -48,7 +51,13 @@ fun LibraryScreen(vm: AppViewModel, onOpen: () -> Unit, onCheck: () -> Unit, onP
     val canProj = vm.canUse(Feature.PROJECTS)
     var filter by remember { mutableStateOf("all") }
     var newProject by remember { mutableStateOf(false) }
-    val items = vm.library.filter { filter == "all" || (filter == "none" && it.project == null) || it.project == filter }
+    var find by rememberSaveable { mutableStateOf("") }
+    var verdict by rememberSaveable { mutableStateOf("") }
+    var order by rememberSaveable { mutableStateOf(SavedOrder.NEW) }
+    val items = Filters.saved(
+        vm.library.filter { filter == "all" || (filter == "none" && it.project == null) || it.project == filter },
+        find, verdict, order,
+    )
 
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         item {
@@ -73,6 +82,15 @@ fun LibraryScreen(vm: AppViewModel, onOpen: () -> Unit, onCheck: () -> Unit, onP
                 if (vm.projects.size < Library.MAX_PROJECTS) TextButton(onClick = { newProject = true }) { Text("+ New project") }
             }
         }
+        if (vm.library.isNotEmpty()) item {
+            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                FindField(find, { find = it }, "Find a saved name")
+                ChipRow {
+                    listOf("" to "Any result", "clear" to "Pass", "caution" to "Hold", "conflict" to "Reject").forEach { (v, l) -> FilterChip(verdict == v, { verdict = v }, { Text(l) }) }
+                }
+                Picker("Sort", order.name, SavedOrder.entries.map { it.name to it.label }) { order = SavedOrder.valueOf(it) }
+            }
+        }
         if (vm.library.isEmpty()) item {
             // A sample card, so an empty Library shows what a saved check looks like.
             Muted(if (canLib) "Nothing saved yet. After a check, tap Save to Library. A saved check looks like this:" else "A saved check looks like this:")
@@ -80,7 +98,8 @@ fun LibraryScreen(vm: AppViewModel, onOpen: () -> Unit, onCheck: () -> Unit, onP
             Spacer8()
             PrimaryButton("CHECK A NAME", onClick = onCheck)
         } else if (items.isEmpty()) item {
-            Muted("No saved checks in this project yet.")
+            Muted(if (find.isBlank() && verdict.isEmpty()) "No saved checks in this project yet." else "No saved check fits those filters.")
+            if (find.isNotBlank() || verdict.isNotEmpty()) TextButton(onClick = { find = ""; verdict = "" }) { Text("Show all") }
         }
         items(items, key = { it.id }) { it ->
             SavedRow(

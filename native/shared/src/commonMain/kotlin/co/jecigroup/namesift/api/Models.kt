@@ -9,6 +9,8 @@ import kotlinx.serialization.json.JsonObject
 data class CheckRequest(
     val name: String,
     val states: List<String> = emptyList(),
+    /** Trademark classes for the person's industry, six at most. The check still reads all 45. */
+    val classes: List<String> = emptyList(),
     val social: Boolean = true,
     val account: AccountRef? = null,
 )

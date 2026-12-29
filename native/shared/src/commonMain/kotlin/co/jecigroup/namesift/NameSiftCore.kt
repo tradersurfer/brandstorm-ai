@@ -10,6 +10,7 @@ import co.jecigroup.namesift.billing.StripeWebBilling
 import co.jecigroup.namesift.library.Library
 import co.jecigroup.namesift.library.RuledOut
 import co.jecigroup.namesift.library.RuledOutChange
+import co.jecigroup.namesift.settings.SettingsRepo
 import co.jecigroup.namesift.storage.KeyValueStore
 import io.ktor.client.engine.HttpClientEngine
 
@@ -28,14 +29,20 @@ class NameSiftCore(
     val api = NameSiftApi(store, engine, baseUrl, userAgent)
     val account = AccountRepo(store, api, now)
     val library = Library(store, now)
+    val settings = SettingsRepo(store)
     val ruledOut = RuledOut(store) { account.canUse(Feature.LIBRARY) }
 
     data class Checked(val outcome: CheckOutcome, val change: RuledOutChange? = null)
 
     /** Run a check with this device's plan and record Reject/Hold names. */
-    suspend fun check(name: String, states: List<String>): Checked {
-        val outcome = api.check(name, states, account.session)
-        val change = (outcome as? CheckOutcome.Done)?.let { ruledOut.record(it.result) }
+    suspend fun check(name: String, states: List<String>, classes: List<String> = emptyList()): Checked {
+        val outcome = api.check(name, states, account.session, classes, settings.value.social)
+        val change = (outcome as? CheckOutcome.Done)?.takeIf { settings.value.keep }?.let { ruledOut.record(it.result) }
+        when (outcome) {
+            is CheckOutcome.Done -> outcome.usage?.let { settings.usage = it }
+            is CheckOutcome.LimitReached -> outcome.usage?.let { settings.usage = it }
+            is CheckOutcome.Failed -> Unit
+        }
         return Checked(outcome, change)
     }
 }

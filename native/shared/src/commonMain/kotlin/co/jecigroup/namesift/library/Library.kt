@@ -76,6 +76,9 @@ class Library(private val store: KeyValueStore, private val now: () -> Long) {
         save(d.copy(projects = d.projects.filterNot { it.id == id }, items = d.items.map { if (it.project == id) it.copy(project = null) else it }))
     }
 
+    /** Deletes every saved check and project on this device. */
+    fun clear() = save(LibraryData())
+
     private var counter = 0
     private fun newId(): String = now().toString(36) + (counter++).toString(36)
 

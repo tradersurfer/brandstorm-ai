@@ -11,10 +11,11 @@ import co.jecigroup.namesift.account.PlanState
 import co.jecigroup.namesift.api.ApiResult
 import co.jecigroup.namesift.api.CheckOutcome
 import co.jecigroup.namesift.api.PlansInfo
-import co.jecigroup.namesift.api.Usage
 import co.jecigroup.namesift.api.str
 import co.jecigroup.namesift.billing.Offer
 import co.jecigroup.namesift.billing.PurchaseStart
+import co.jecigroup.namesift.content.Content
+import co.jecigroup.namesift.content.Search
 import co.jecigroup.namesift.library.BrandProject
 import co.jecigroup.namesift.library.Library
 import co.jecigroup.namesift.library.RuledOut
@@ -22,22 +23,42 @@ import co.jecigroup.namesift.library.RuledOutName
 import co.jecigroup.namesift.library.SavedCheck
 import co.jecigroup.namesift.results.ResultSheet
 import co.jecigroup.namesift.results.Results
+import co.jecigroup.namesift.settings.Settings
+import co.jecigroup.namesift.settings.SettingsRepo
 import kotlinx.coroutines.launch
 import kotlinx.serialization.json.JsonObject
+import java.time.YearMonth
+import java.time.ZoneOffset
 
 class AppViewModel(app: Application) : AndroidViewModel(app) {
     private val core = (app as NameSiftApp).core
+    val content: Content = (app as NameSiftApp).content
+    val search = Search(content)
+
+    // ----- Settings -----
+    var settings by mutableStateOf(core.settings.value)
+        private set
+
+    /** Saves a setting. The check form follows the new industry and states. */
+    fun set(change: (Settings) -> Settings) {
+        val before = settings
+        settings = core.settings.update(change)
+        if (settings.industry != before.industry) industry = settings.industry
+        if (settings.states != before.states) states = settings.states
+    }
 
     // ----- Check -----
     var name by mutableStateOf("")
-    var states by mutableStateOf("")
+    /** An industry id from the shared content, or "" for all kinds of business. */
+    var industry by mutableStateOf(core.settings.value.industry)
+    var states by mutableStateOf(core.settings.value.states)
     var checking by mutableStateOf(false)
         private set
     var checkError by mutableStateOf<String?>(null)
         private set
     var limitReached by mutableStateOf(false)
         private set
-    var usage by mutableStateOf<Usage?>(null)
+    var usage by mutableStateOf(core.settings.usage)
         private set
     /** Set when the name was already ruled out on this device, before a check is spent. */
     var seen by mutableStateOf<RuledOutName?>(null)
@@ -49,6 +70,12 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         private set
     var sheet by mutableStateOf<ResultSheet?>(null)
         private set
+    val sample: JsonObject? get() = content.sample
+
+    /** Words for a list screen to open with, set by Search and used once. */
+    private var pendingFind = ""
+    fun openWith(find: String) { pendingFind = find }
+    fun takeFind(): String = pendingFind.also { pendingFind = "" }
 
     // ----- Device lists -----
     var library by mutableStateOf<List<SavedCheck>>(emptyList())
@@ -78,6 +105,8 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     fun canUse(feature: String) = core.account.canUse(feature)
+    /** "3 of 20 checks used this month", or null when this month's count isn't known yet. */
+    fun usageLine(): String? = if (plan.plan == "pro") null else SettingsRepo.usageLine(usage, YearMonth.now(ZoneOffset.UTC).toString())
     val ruledOutCap: Int get() = core.ruledOut.cap
 
     private fun refreshLists() {
@@ -92,7 +121,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     fun check(force: Boolean = false, onResult: () -> Unit) {
         val n = name.trim()
         if (n.isEmpty() || checking) return
-        val prior = core.ruledOut.find(n)
+        val prior = if (settings.warn) core.ruledOut.find(n) else null
         if (prior != null && !force && seen?.key != prior.key) {
             seen = prior
             return
@@ -102,7 +131,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         limitReached = false
         checking = true
         viewModelScope.launch {
-            val done = core.check(n, listOf(states))
+            val done = core.check(n, states, content.industry(industry)?.classes.orEmpty())
             checking = false
             when (val o = done.outcome) {
                 is CheckOutcome.Done -> {
@@ -142,6 +171,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
 
     fun projectOfCurrent(): String? = result?.let { r -> library.firstOrNull { Library.same(it.result, r) }?.project }
 
+    fun clearLibrary() { core.library.clear(); refreshLists() }
     fun removeSaved(id: String) { core.library.remove(id); refreshLists() }
     fun setProject(id: String, project: String?) { core.library.setProject(id, project); refreshLists() }
     fun addProject(name: String): BrandProject? = core.library.addProject(name).also { refreshLists() }
@@ -160,10 +190,16 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
 
     /** Puts the name in the check form with its earlier verdict. Nothing runs until they press the button. */
     fun prepareRecheck(e: RuledOutName) {
-        name = e.name
+        startWith(e.name)
+        seen = e
+    }
+
+    /** Puts a name in the check form. Nothing runs until they press the button. */
+    fun startWith(n: String) {
+        name = n.take(80)
         checkError = null
         limitReached = false
-        seen = e
+        seen = null
     }
 
     fun clearRuledOut() { core.ruledOut.clear(); refreshLists() }

@@ -7,7 +7,9 @@ The native face of NameSift on the same Python API the website uses
 native/
   shared/      Kotlin Multiplatform: API client, results sheet, Library, Ruled out,
                plan and log in, billing layer. Targets JVM (Android) and iOS.
-  androidApp/  Jetpack Compose app: Check, Results, Library, Ruled out, Plans, Account.
+  androidApp/  Jetpack Compose app: Check, Results, Library, Ruled out, Plans, Account,
+               Search, Settings, Industries, States, Guides, Sample report, Help.
+  ci/walk.py   Taps through the test app on an emulated phone and saves pictures.
 ```
 
 iOS comes next as a SwiftUI app on `shared` (framework `NameSiftShared`).
@@ -16,13 +18,19 @@ iOS comes next as a SwiftUI app on `shared` (framework `NameSiftShared`).
 
 | Call | Body | Answer |
 |---|---|---|
-| `POST /api/check` | `{name, states[≤8], social: true, account: {session}}` | the check result (kept raw), `usage`; 402 `limit_reached`; 429 too fast |
+| `POST /api/check` | `{name, states[≤8], classes[≤6], social, account: {session}}` | the check result (kept raw), `usage`; 402 `limit_reached`; 429 too fast |
 | `GET /api/plans` | | `links` (Stripe Payment Links), `gating`, `login`, `email_unlock` |
 | `POST /api/login` | `start` email / `verify` token / `checkout` session_id / `session` / `logout` | `plan`, `features`, `session` |
 
 The monthly allowance rides in the `bs_q` cookie, kept on the device. The app never
 sends a payment email alone as proof of a plan: only a session from an emailed link
 or the Stripe checkout return.
+
+## Content
+
+Industries, classes, states, guides, help and the sample report come from
+`androidApp/src/main/assets/content.json`. `python scripts/build_pages.py` writes it from
+`scripts/content.py`, the same source the website uses. Don't edit it by hand.
 
 ## Billing
 

@@ -211,6 +211,7 @@ back(), back()
 
 print("== lists")
 tap("Library", exact=True)
+see("Save checks with Starter or Pro")  # free phones see the offer, not the paid tools
 see("Find a saved name")
 see("Larkfield Pantry")
 tap("Hold", exact=True)

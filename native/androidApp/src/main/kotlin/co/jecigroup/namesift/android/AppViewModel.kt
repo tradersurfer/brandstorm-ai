@@ -140,6 +140,8 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                     toast = RuledOut.changeNote(done.change, o.result.str("name") ?: n).ifBlank { null }
                     refreshLists()
                     onResult()
+                    // The first ask for plans can fail when the app opens offline.
+                    if (plans.links.isEmpty()) reloadPlans()
                 }
                 is CheckOutcome.LimitReached -> {
                     usage = o.usage ?: usage

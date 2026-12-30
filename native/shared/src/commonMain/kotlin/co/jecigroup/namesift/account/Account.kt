@@ -32,8 +32,8 @@ data class PlanState(
 }
 
 /**
- * Who this device is and what it may use. Paid features stay open until the
- * site switches gating on (GET /api/plans gating=true), exactly like the website.
+ * Who this device is and what it may use. Paid features stay locked unless the
+ * site answers that plans aren't on sale (GET /api/plans gating=false), like the website.
  */
 class AccountRepo(private val store: KeyValueStore, private val api: NameSiftApi, private val now: () -> Long) {
     private val key = "namesift.plan.v1"

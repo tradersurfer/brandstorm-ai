@@ -35,7 +35,8 @@ data class PlansInfo(
     val links: Map<String, String> = emptyMap(),
     @SerialName("test_mode") val testMode: Boolean = false,
     val waitlist: String = "",
-    val gating: Boolean = false,
+    /** Locked unless the site says plans aren't on sale. No answer never opens a paid feature. */
+    val gating: Boolean = true,
     val login: Boolean = false,
     @SerialName("email_unlock") val emailUnlock: Boolean = false,
 )

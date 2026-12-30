@@ -5,7 +5,7 @@
  * "nothing you search is stored" still holds: the user chooses to keep a
  * check on their own device, and can delete it any time.
  *
- * Plan gating: Library + PDF are Starter features, five projects are Pro,
+ * Plan gating: Library, PDF and 2 projects are Starter features, 5 projects are Pro,
  * and a Full Report unlocks PDF. Paid features stay locked unless
  * /api/plans answers that plans aren't on sale yet (setGating), so a failed
  * or offline answer never opens them. People log in with a one-time link emailed to the
@@ -18,7 +18,7 @@
   const R = window.BrandStormResults;
   const esc = R.esc;
   const KEY = 'brandstorm.library.v1';
-  const MAX_PROJECTS = 5;
+  const PROJECT_LIMITS = { starter: 2, pro: 5 };
   const MAX_ITEMS = 200;
   const WORD = { clear: 'Preliminary pass', caution: 'Hold', conflict: 'Reject' };
 
@@ -35,9 +35,15 @@
     const p = planState();
     return !!(p && Array.isArray(p.features) && p.features.indexOf(feature) !== -1);
   }
+  // How many brand projects this plan can hold. Extra ones made on Pro stay readable after a move to Starter.
+  function maxProjects() {
+    if (!gating) return PROJECT_LIMITS.pro;
+    const p = planState();
+    return canUse('projects') ? (PROJECT_LIMITS[p.plan] || 0) : 0;
+  }
   const PLAN_NAME = { pro: 'Pro', starter: 'Starter', report: 'Full Report' };
   function lockNote() {
-    return '<p class="bs-lock">Saving to your Library and PDF reports come with Starter or Pro. Brand projects are Pro only. ' +
+    return '<p class="bs-lock">Saving to your Library and PDF reports come with Starter or Pro. Starter has 2 brand projects and Pro has 5. ' +
       '<a href="/login">Paid already? Log in</a> · <a href="/pricing">See plans</a></p>';
   }
   function unlock(email) {
@@ -146,7 +152,7 @@
       (canLib ? '<button type="button" class="primary" id="bsSave">' + (saved ? 'Saved ✓' : 'Save to Library') + '</button>' : '') +
       (canPdf ? '<button type="button" id="bsPdf">PDF report</button>' : '') +
       (canLib && canProj ? '<label class="wide bs-pick"><span>Brand project</span><select id="bsProject"><option value="">No project</option>' + opts +
-        (lib.projects.length < MAX_PROJECTS ? '<option value="__new">+ New project…</option>' : '') + '</select></label>' : '') +
+        (lib.projects.length < maxProjects() ? '<option value="__new">+ New project…</option>' : '') + '</select></label>' : '') +
       (!canLib || !canPdf ? '<div class="wide">' + lockNote() + '</div>' : '') +
       '<button type="button" class="wide" id="bsAgain">Check another name</button>' +
       '<p class="rs-toast" id="bsToast" role="status"></p>';
@@ -192,7 +198,8 @@
     name = String(name || '').trim().slice(0, 40);
     const lib = load();
     if (!name) return null;
-    if (lib.projects.length >= MAX_PROJECTS) { toast('You have 5 brand projects. Delete one to start another.'); return null; }
+    const max = maxProjects();
+    if (lib.projects.length >= max) { toast('Your plan holds ' + max + ' brand projects. Delete one to start another' + (max < PROJECT_LIMITS.pro ? ', or move up to Pro for ' + PROJECT_LIMITS.pro : '') + '.'); return null; }
     const p = { id: uid(), name, created: new Date().toISOString() };
     lib.projects.push(p);
     save(lib);
@@ -258,8 +265,8 @@
     let h = '<div class="bs-tabs" role="tablist">' +
       tab('all', 'All (' + count + ')') +
       lib.projects.map(p => tab(p.id, p.name + ' (' + lib.items.filter(i => i.project === p.id).length + ')')).join('') +
-      (canProj && lib.projects.length < MAX_PROJECTS ? '<button type="button" class="bs-tab add" data-act="newproj">+ Project</button>' : '') +
-      '</div><p class="bs-cap">' + (canProj ? lib.projects.length + ' of ' + MAX_PROJECTS + ' brand projects · ' : '') + 'saved on this device only</p>';
+      (canProj && lib.projects.length < maxProjects() ? '<button type="button" class="bs-tab add" data-act="newproj">+ Project</button>' : '') +
+      '</div><p class="bs-cap">' + (canProj ? lib.projects.length + ' of ' + maxProjects() + ' brand projects · ' : '') + 'saved on this device only</p>';
     if (proj) h += '<div class="bs-projbar">' + (items.length && canPdf ? '<button type="button" data-act="projpdf">PDF report for this project</button>' : '') + '<button type="button" data-act="projrename">Rename</button><button type="button" data-act="projdel">Delete project</button></div>';
     if (count) h += toolbar('bsFind', find, 'lib', [['', 'Any result'], ['clear', 'Preliminary pass'], ['caution', 'Hold'], ['conflict', 'Reject']], verdict, [['new', 'Newest first'], ['old', 'Oldest first'], ['az', 'A to Z']], sort);
     if (!items.length && inProject.length) {
@@ -346,5 +353,5 @@
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
 
-  window.BrandStormLibrary = { toolbar, wipe: () => { save({ items: [], projects: [] }); refresh(); }, actions, renderLibrary, printReport, load, MAX_PROJECTS, setGating, unlock, login, finishLogin, checkoutLogin, waitForPlan, logout, planState, canUse, PLAN_NAME };
+  window.BrandStormLibrary = { toolbar, wipe: () => { save({ items: [], projects: [] }); refresh(); }, actions, renderLibrary, printReport, load, maxProjects, setGating, unlock, login, finishLogin, checkoutLogin, waitForPlan, logout, planState, canUse, PLAN_NAME };
 })();

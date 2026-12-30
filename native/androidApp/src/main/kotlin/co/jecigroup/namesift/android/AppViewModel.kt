@@ -105,6 +105,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     fun canUse(feature: String) = core.account.canUse(feature)
+    val maxProjects: Int get() = core.account.maxProjects
     /** "3 of 20 checks used this month", or null when this month's count isn't known yet. */
     fun usageLine(): String? = if (plan.plan == "pro") null else SettingsRepo.usageLine(usage, YearMonth.now(ZoneOffset.UTC).toString())
     val ruledOutCap: Int get() = core.ruledOut.cap

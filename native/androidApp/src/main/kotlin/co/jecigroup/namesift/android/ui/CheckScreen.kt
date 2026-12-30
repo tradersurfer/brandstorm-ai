@@ -101,7 +101,7 @@ fun CheckScreen(vm: AppViewModel, onResult: () -> Unit, onPlans: () -> Unit, onR
         LinkRow("Industries", "What each of the 45 trademark classes covers, and which ones fit your business.") { onOpen("industries") }
         LinkRow("State registries", "Every state's official business search, and which ones we check for you.") { onOpen("states") }
         LinkRow("Sample report", "A full report on a made-up name, so you know what you'll get.") { onOpen("sample") }
-        LinkRow("Your library", "Save checks with Starter or Pro. Pro adds brand projects.") { onLibrary() }
+        LinkRow("Your library", "Save checks and group them into brand projects with Starter or Pro.") { onLibrary() }
         vm.content.guides.filter { it.slug in FIRST_READS }.forEach { g -> LinkRow(g.title, g.summary, tag = "Guide") { onOpen("guide/${g.slug}") } }
 
         Spacer(Modifier.height(8.dp))

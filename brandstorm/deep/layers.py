@@ -1,10 +1,11 @@
 """Deeper checks for paid plans, built on the Full Report engine.
 
-Each plan is a step up (Adrian's Dec 23 spec, limits approved Dec 28):
+Each plan is a step up (Adrian's Dec 23 spec, Pro cap lifted Dec 30):
 - Starter: registered companies (GLEIF, SEC) plus up to 2 web searches a check.
 - Pro: Starter, plus spelling variants through USPTO (up to 5), code and
-  plugin registries, Wikipedia, and up to 5 web searches a check, on the
-  first PRO_DEEP_MONTHLY checks a month (then the Starter layer).
+  plugin registries and Wikipedia on every check. Paid web searches (up to 5
+  a check) stay on the first PRO_WEB_MONTHLY checks a month, then drop to
+  Starter's 2, so a heavy month stays predictable.
 Web searches run only with a search key. Repeat names reuse a cached answer
 for CACHE_DAYS on the same server instance, so they cost nothing.
 """
@@ -18,7 +19,7 @@ from concurrent.futures import ThreadPoolExecutor
 from ..generator import compact as _compact
 from . import analysis, sources, variants
 
-PRO_DEEP_MONTHLY = 200
+PRO_WEB_MONTHLY = 200
 CACHE_DAYS = 7
 PLANS = {
     "starter": {"web": 2, "variants": 0,
@@ -47,24 +48,28 @@ def _store(key: tuple, value: dict) -> None:
         _cache[key] = (time.time(), value)
 
 
-def layer_for(plan: str, used_this_month: int) -> str | None:
+def layer_for(plan: str) -> str | None:
     """Which deep layer a check gets: 'pro', 'starter' or None (free)."""
-    if plan == "pro":
-        return "pro" if used_this_month < PRO_DEEP_MONTHLY else "starter"
-    if plan == "starter":
-        return "starter"
-    return None
+    return plan if plan in PLANS else None
 
 
-def run_layer(name: str, layer: str, base: dict, targets: list[str] | None = None) -> dict:
+def web_limit(layer: str, used_this_month: int) -> int:
+    """Paid web searches this check may use."""
+    if layer == "pro" and used_this_month >= PRO_WEB_MONTHLY:
+        return PLANS["starter"]["web"]
+    return PLANS[layer]["web"]
+
+
+def run_layer(name: str, layer: str, base: dict, targets: list[str] | None = None, web: int | None = None) -> dict:
     """The deep layer for one checked name. base is the standard check result."""
     from .report import Budget, _variant_marks
     cfg = PLANS[layer]
-    key = (layer, sources.norm(name), tuple(sorted(targets or [])))
+    web = cfg["web"] if web is None else web
+    key = (layer, web, sources.norm(name), tuple(sorted(targets or [])))
     hit = _cached(key)
     if hit is not None:
         return dict(hit, cached=True)
-    budget = Budget(web=cfg["web"], ai_usd=0, variants=cfg["variants"])
+    budget = Budget(web=web, ai_usd=0, variants=cfg["variants"])
     c = _compact(name)
     checklist = variants.checklist(name, limit=cfg["variants"]) if cfg["variants"] else []
     with ThreadPoolExecutor(max_workers=10) as pool:

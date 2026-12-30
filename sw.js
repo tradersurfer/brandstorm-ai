@@ -2,7 +2,7 @@
    (web/app.js), never on the public website. Pages load from the network first and
    fall back to a saved copy, so the Library and Ruled out pages (and the names saved
    on the phone) still open without a connection. API calls are never cached. */
-const VERSION = 'bs-app-v4';
+const VERSION = 'bs-app-v5';
 const PAGES = ['/', '/library', '/rejected', '/pricing', '/login', '/restore', '/search', '/settings', '/industries', '/states', '/guides', '/sample-report', '/help'];
 const ASSETS = ['/web/site.css', '/web/results.css', '/web/app.css', '/web/site.js', '/web/app.js', '/web/results.js',
   '/web/library.js', '/web/rejected.js', '/web/check.js', '/web/login.js', '/web/data.js', '/web/content.json', '/web/search.js', '/web/settings.js', '/web/sample.js', '/assets/namesift-mark.svg', '/assets/namesift-logo-dark.svg',

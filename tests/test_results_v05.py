@@ -97,7 +97,7 @@ class WebResultsSheet(unittest.TestCase):
         self.assertIn("fetch('/api/unlock'", self.lib)
         self.assertIn("fetch('/api/login'", self.lib)
         self.assertIn("JSON.stringify({ email: email })", self.lib)
-        self.assertIn("MAX_PROJECTS = 5", self.lib)
+        self.assertIn("PROJECT_LIMITS = { starter: 2, pro: 5 }", self.lib)
 
     def test_page_loads_sheet_and_library(self):
         for ref in ("/web/results.js", "/web/library.js", "/web/results.css", 'id="bsLibrary"', 'id="bsPrint"'):

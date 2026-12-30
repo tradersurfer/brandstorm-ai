@@ -414,7 +414,7 @@ PAID_NOTE = '<div class="paidnote" id="paidNote" role="status" hidden><div class
 LIB_SCRIPTS = ['/web/data.js', '/web/results.js', '/web/library.js', '/web/rejected.js']
 
 ANDROID_APK = "/download/NameSift.apk"
-ANDROID_VERSION = "1.0 (build 3)"
+ANDROID_VERSION = "1.0 (build 7)"
 
 ANDROID_BODY = (
     '<section class="wrap section planpage"><div class="planbox apkbox">' + ANDROID_ICON +
@@ -425,7 +425,7 @@ ANDROID_BODY = (
     '<ol class="steps"><li>Tap <b>Download the Android app</b> on your phone, then open <b>NameSift.apk</b> when it finishes.</li>'
     '<li>If Android asks, tap <b>Settings</b> and turn on <b>Allow from this source</b> for your browser. You only do this once.</li>'
     '<li>Tap <b>Install</b>. If Google Play Protect warns about an unknown app, tap <b>More details</b>, then <b>Install anyway</b>.</li></ol>'
-    '<h2>Why the warning?</h2><p>NameSift isn\'t in Google Play yet, so Android asks before installing an app from a website.</p><h2>What\'s in the app</h2><p>The same name checks as this site, made for your phone: Check, Library, Ruled out, Plans and Account. Your saved checks and ruled out names stay on your phone. To switch a paid plan on, log in on the Account tab with the email you paid with.</p><h2>Have the older NameSift app?</h2><p>This version installs next to it. Once you\'re happy with the new one, you can remove the old one.</p>'
+    '<h2>Why the warning?</h2><p>NameSift isn\'t in Google Play yet, so Android asks before installing an app from a website.</p><h2>What\'s in the app</h2><p>The same name checks as this site, made for your phone, with search, settings, filters, naming guides, every state registry and all 45 trademark classes built in. Your saved checks and ruled out names stay on your phone. To switch a paid plan on, log in on the Account tab with the email you paid with.</p><h2>Have the older NameSift app?</h2><p>This version installs next to it. Once you\'re happy with the new one, you can remove the old one.</p>'
     '<h2>On iPhone?</h2><p>The iPhone app is on the way. For now, open NameSift in Safari, tap Share, then <b>Add to Home Screen</b>.</p>'
     '<p class="hint small">Android is a trademark of Google LLC.</p></section>\n'
 )

@@ -92,9 +92,10 @@ def test_store_id_from_token():
 
 def test_web_gates_only_when_live():
     lib = open("web/library.js").read()
+    assert "let gating = true;" in lib  # no answer from the server never opens a paid feature
     assert "function canUse(feature)" in lib and "if (!gating) return true;" in lib
     html = _site()
-    assert 'id="loginForm"' in html and "setGating(!!d.gating)" in html
+    assert 'id="loginForm"' in html and "setGating(d.gating !== false)" in html
 
 
 def _site():

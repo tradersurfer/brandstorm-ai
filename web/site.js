@@ -113,7 +113,7 @@
   }));
   BS.plans = fetch('/api/plans').then(r => r.ok ? r.json() : { links: {} }).catch(() => ({ links: {} }));
   BS.plans.then(d => {
-    if (window.BrandStormLibrary) BrandStormLibrary.setGating(!!d.gating);
+    if (window.BrandStormLibrary) BrandStormLibrary.setGating(d.gating !== false);
     links = d.links || {};
     if (!Object.keys(links).length) return;
     document.querySelectorAll('.billing').forEach(t => { t.hidden = !(links.starter_year || links.pro_year); });

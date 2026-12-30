@@ -6,9 +6,9 @@
  * check on their own device, and can delete it any time.
  *
  * Plan gating: Library + PDF are Starter features, five projects are Pro,
- * and a Full Report unlocks PDF. Gating switches on only when /api/plans
- * says checkout and unlock are both live (setGating). Until then every
- * feature stays open. People log in with a one-time link emailed to the
+ * and a Full Report unlocks PDF. Paid features stay locked unless
+ * /api/plans answers that plans aren't on sale yet (setGating), so a failed
+ * or offline answer never opens them. People log in with a one-time link emailed to the
  * address they paid with (/api/login), or straight back from Stripe checkout.
  * The payment email alone no longer unlocks anything. The plan is remembered
  * on this device and checked again once a day.
@@ -24,7 +24,7 @@
 
   const PLAN_KEY = 'brandstorm.plan.v1';
   const RECHECK_MS = 24 * 60 * 60 * 1000;
-  let gating = false;
+  let gating = true;
   function planState() {
     try { const p = JSON.parse(localStorage.getItem(PLAN_KEY) || 'null'); return p && typeof p === 'object' ? p : null; }
     catch (_) { return null; }

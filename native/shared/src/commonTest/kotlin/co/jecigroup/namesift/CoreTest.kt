@@ -142,7 +142,7 @@ class CoreTest {
     }
 
     @Test
-    fun gatingStaysOpenUntilTheSiteLocks() = runTest {
+    fun paidFeaturesStayLockedWithoutAnAnswer() = runTest {
         val engine = MockEngine { req ->
             val body = if (req.url.encodedPath.endsWith("/api/plans"))
                 """{"links":{"pro_month":"https://buy.stripe.com/abc","starter_month":"http://evil.test/x"},"gating":true,"login":true}"""
@@ -150,7 +150,7 @@ class CoreTest {
             respond(body, HttpStatusCode.OK, headersOf(HttpHeaders.ContentType, "application/json"))
         }
         val core = NameSiftCore(MemoryStore(), { 5L }, engine, "https://example.test")
-        assertTrue(core.account.canUse("library"))
+        assertFalse(core.account.canUse("library"))
         core.account.refreshPlans()
         assertFalse(core.account.canUse("library"))
         val billing = StripeWebBilling()

@@ -46,6 +46,20 @@ def test_starter_has_projects():
     assert E.FEATURES["starter"] == ["library", "pdf", "projects"]
 
 
+def test_footer_full_report_is_a_normal_link():
+    import glob
+    source = read("scripts/build_pages.py")
+    assert '<a href="/plans/full-report">Full report</a>' in source
+    assert 'Full report <em data-soon="report">Coming soon</em>' not in source
+    pages = ["web/index.html"] + glob.glob("web/pages/*.html")
+    for page in pages:
+        html = read(page)
+        foot = html.split('class="sitefoot"', 1)[1].split("</footer>", 1)[0]
+        assert '<a href="/plans/full-report">Full report</a>' in foot, page
+        assert "Coming soon" not in foot, page
+        assert 'data-soon="report"' not in foot, page
+
+
 @pytest.mark.skipif(not shutil.which("node"), reason="node not installed")
 @pytest.mark.parametrize("plan,features,limit", [("starter", E.FEATURES["starter"], 2), ("pro", E.FEATURES["pro"], 5),
                                                  ("report", E.FEATURES["report"], 0), ("starter", ["library", "pdf"], 0)])

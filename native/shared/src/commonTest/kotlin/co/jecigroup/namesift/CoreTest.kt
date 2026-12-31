@@ -192,7 +192,7 @@ class RuledOutReportTest {
     fun ruledOutNameFindsItsSavedReport() {
         val store = MemoryStore()
         var t = 0L
-        val lib = Library(store) { ++t }
+        val lib = Library(store, now = { ++t })
         val out = RuledOut(store) { false }
         listOf("my ceo" to "2026-12-20T10:00:00Z", "MyCEO" to "2026-12-24T10:00:00Z", "MYCEO" to "2026-12-22T10:00:00Z")
             .forEach { (n, at) -> lib.save(check(n, at)) }

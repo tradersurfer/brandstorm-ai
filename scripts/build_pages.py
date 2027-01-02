@@ -119,13 +119,12 @@ PLANS = {
     },
     "pro": {
         "name": "Pro", "month": "$14.99", "year": "$149.90",
-        "line": "Name checks with no monthly cap, with fair use. Five brand projects and priority runs.",
+        "line": "Name checks with no monthly cap, with fair use. Five brand projects and deeper checks on every name.",
         "points": [
             "Name checks with no monthly cap. Fair use means the names you're really weighing for your own business or clients. Automated bulk runs and reselling results aren't covered.",
             "Everything in Starter: Library and PDF reports",
             "Deeper checks on every name: sound-alike and plural spellings through USPTO, GitHub, npm, PyPI, WordPress, VS Code and Wikipedia",
             "Group checks into up to 5 brand projects, with a PDF for a whole project",
-            "Priority runs",
         ],
     },
 }
@@ -488,7 +487,7 @@ PAGES = [
     {
         "path": "/plans/pro", "file": "pages/plans-pro.html",
         "title": "Pro plan — NameSift",
-        "desc": "NameSift Pro: $14.99 a month or $149.90 a year. Name checks with no monthly cap, five brand projects, priority runs.",
+        "desc": "NameSift Pro: $14.99 a month or $149.90 a year. Name checks with no monthly cap, five brand projects, deeper checks on every name.",
         "body": plan_page("pro"),
     },
     {

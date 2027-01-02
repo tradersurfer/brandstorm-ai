@@ -46,6 +46,13 @@ def test_starter_has_projects():
     assert E.FEATURES["starter"] == ["library", "pdf", "projects"]
 
 
+def test_no_page_promises_priority_runs():
+    import glob
+    files = ["scripts/build_pages.py", "web/index.html", "web/content.json"] + glob.glob("web/pages/*.html")
+    for f in files:
+        assert "priority run" not in read(f).lower(), f
+
+
 def test_footer_full_report_is_a_normal_link():
     import glob
     source = read("scripts/build_pages.py")

@@ -19,7 +19,7 @@ data class SavedCheck(
     val checkedAt: String? get() = result.str("checked_at")
 }
 
-/** A brand project groups saved checks (Pro, up to 5). */
+/** A brand project groups saved checks (Starter up to 2, Pro up to 5). */
 @Serializable
 data class BrandProject(val id: String, val name: String)
 
@@ -27,7 +27,7 @@ data class BrandProject(val id: String, val name: String)
 private data class LibraryData(val items: List<SavedCheck> = emptyList(), val projects: List<BrandProject> = emptyList())
 
 /** The Library: saved checks on this device (Starter and Pro). Nothing goes to a server. */
-class Library(private val store: KeyValueStore, private val now: () -> Long) {
+class Library(private val store: KeyValueStore, private val now: () -> Long, private val maxProjects: () -> Int = { MAX_PROJECTS }) {
     private val key = "namesift.library.v1"
 
     private fun load(): LibraryData = store.get(key)?.let {
@@ -65,7 +65,7 @@ class Library(private val store: KeyValueStore, private val now: () -> Long) {
     fun addProject(name: String): BrandProject? {
         val d = load()
         val clean = name.trim().take(40)
-        if (clean.isEmpty() || d.projects.size >= MAX_PROJECTS) return null
+        if (clean.isEmpty() || d.projects.size >= maxProjects()) return null
         val p = BrandProject(newId(), clean)
         save(d.copy(projects = d.projects + p))
         return p

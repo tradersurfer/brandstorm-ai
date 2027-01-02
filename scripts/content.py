@@ -264,8 +264,10 @@ HELP = [
         ("Is a pass legal clearance?", "No. It's a first screen. Have a trademark attorney confirm before you file, sign or print."),
     ]),
     ("Plans and billing", [
-        ("How many checks do I get?", "Free gives you 20 a month. Starter gives you 50. Pro has no monthly cap, with fair use. The count starts over on the first of each month."),
-        ("What do I get for paying?", "Starter and Pro save full reports to your Library, make PDFs, run deeper checks and keep up to 200 ruled out names. Pro adds five brand projects and checks more spellings."),
+        ("What does each plan cost?", "Free is $0, with no sign-up. Starter is $7.99 a month, or $79.90 a year, which works out to about $6.66 a month. Pro is $14.99 a month, or $149.90 a year, about $12.49 a month. Paying yearly gives you 2 months free. Prices are in US dollars."),
+        ("What do I get for the money?", "Free covers 20 checks a month. Starter covers 50, so each check comes to about 16 cents, and it checks registered companies, saves full reports to your Library, makes PDFs, keeps up to 200 ruled out names and holds 2 brand projects. Pro has no monthly cap, holds 5 brand projects, and also looks for sound-alike and plural spellings and names used on code sites."),
+        ("How many checks do I get?", "Free gives you 20 a month. Starter gives you 50. Pro has no monthly cap. The count starts over on the first of each month."),
+        ("What does fair use mean on Pro?", "Check as many names as you're really weighing, for your own business or your clients. It doesn't cover automated bulk runs or reselling results. Every plan also has a short limit on checks per minute, so the site stays fast for everyone."),
         ("What is the $29 Full report?", "One deep screen of a single name, paid once. It includes one free re-run of the same name within 7 days."),
         ("How do I cancel?", "Write to support from the email you paid with. Your plan stays on until the end of the time you paid for."),
         ("Can I get a refund?", "Yes, in full, if you ask within 7 days of a charge."),

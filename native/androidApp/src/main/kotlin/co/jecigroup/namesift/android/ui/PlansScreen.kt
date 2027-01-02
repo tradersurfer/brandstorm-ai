@@ -45,7 +45,7 @@ fun PlansScreen(vm: AppViewModel, onAccount: () -> Unit) {
                     Text("${o.price} ${o.period}", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = Ns.VioletSoft)
                 }
                 o.note?.let { Muted(it) }
-                if (yearly) Muted(if (o.plan == "pro") "Pro monthly features: no monthly cap, Library, PDF reports, 5 brand projects." else "Starter monthly features: 50 checks a month, Library, PDF reports.")
+                if (yearly) Muted(if (o.plan == "pro") "Pro monthly features: no monthly cap, Library, PDF reports, 5 brand projects." else "Starter monthly features: 50 checks a month, Library, PDF reports, 2 brand projects.")
                 if (current) Muted("This is your plan.")
                 else PrimaryButton("GET ${o.title.uppercase()}", onClick = {
                     when (val s = vm.startPurchase(o)) {

@@ -99,7 +99,7 @@ def test_guides_name_their_sources_and_stay_plain():
 
 def test_the_reason_to_buy_is_unchanged():
     lib = JS["library.js"]
-    assert "Saving to your Library and PDF reports come with Starter or Pro. Brand projects are Pro only. " in lib
+    assert "Saving to your Library and PDF reports come with Starter or Pro. Starter has 2 brand projects and Pro has 5. " in lib
     assert "const FREE_MAX = 10;" in JS["rejected.js"] and "const PAID_MAX = 200;" in JS["rejected.js"]
     q = read("api/_quota.py")
     assert "FREE_LIMIT = 20" in q and "STARTER_LIMIT = 50" in q

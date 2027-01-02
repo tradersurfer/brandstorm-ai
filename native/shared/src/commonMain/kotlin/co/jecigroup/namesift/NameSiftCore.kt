@@ -28,7 +28,7 @@ class NameSiftCore(
 ) {
     val api = NameSiftApi(store, engine, baseUrl, userAgent)
     val account = AccountRepo(store, api, now)
-    val library = Library(store, now)
+    val library = Library(store, now) { account.maxProjects }
     val settings = SettingsRepo(store)
     val ruledOut = RuledOut(store) { account.canUse(Feature.LIBRARY) }
 

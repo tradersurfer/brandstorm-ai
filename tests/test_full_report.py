@@ -216,9 +216,13 @@ from brandstorm.deep import layers
 
 
 def test_layer_for_plans():
-    assert layers.layer_for("none", 0) is None and layers.layer_for("report", 0) is None
-    assert layers.layer_for("starter", 49) == "starter"
-    assert layers.layer_for("pro", 199) == "pro" and layers.layer_for("pro", 200) == "starter"
+    assert layers.layer_for("none") is None and layers.layer_for("report") is None
+    assert layers.layer_for("starter") == "starter" and layers.layer_for("pro") == "pro"
+
+
+def test_heavy_pro_month_keeps_deep_checks_but_fewer_paid_searches():
+    assert layers.web_limit("pro", 199) == 5 and layers.web_limit("pro", 200) == 2
+    assert layers.web_limit("starter", 0) == 2
 
 
 def test_pro_layer_has_more_than_starter_and_caches(monkeypatch):

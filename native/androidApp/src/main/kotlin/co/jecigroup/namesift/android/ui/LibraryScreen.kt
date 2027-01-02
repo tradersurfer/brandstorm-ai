@@ -67,7 +67,7 @@ fun LibraryScreen(vm: AppViewModel, onOpen: () -> Unit, onCheck: () -> Unit, onP
         if (!canLib) item {
             Card(accent = Ns.Violet) {
                 Text("Save checks with Starter or Pro", style = MaterialTheme.typography.titleMedium)
-                Muted("Keep up to ${Library.MAX_ITEMS} checks on this phone, reopen them any time, and group them into brand projects with Pro.")
+                Muted("Keep up to ${Library.MAX_ITEMS} checks on this phone, reopen them any time, and group them into brand projects: 2 on Starter, 5 on Pro.")
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     TextButton(onClick = onPlans) { Text("See plans") }
                     TextButton(onClick = onAccount) { Text("Paid already? Log in") }
@@ -79,7 +79,7 @@ fun LibraryScreen(vm: AppViewModel, onOpen: () -> Unit, onCheck: () -> Unit, onP
                 FilterChip(selected = filter == "all", onClick = { filter = "all" }, label = { Text("All") })
                 vm.projects.forEach { p -> FilterChip(selected = filter == p.id, onClick = { filter = p.id }, label = { Text(p.name) }) }
                 FilterChip(selected = filter == "none", onClick = { filter = "none" }, label = { Text("No project") })
-                if (vm.projects.size < Library.MAX_PROJECTS) TextButton(onClick = { newProject = true }) { Text("+ New project") }
+                if (vm.projects.size < vm.maxProjects) TextButton(onClick = { newProject = true }) { Text("+ New project") }
             }
         }
         if (vm.library.isNotEmpty()) item {

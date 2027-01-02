@@ -89,7 +89,7 @@ FOOTER = """<footer class="sitefoot"><div class="wrap">
 <div class="foot-top"><div class="foot-brand"><a class="brand" href="/"><img class="ns-logo" src="/assets/namesift-logo-dark.svg" alt="NameSift" width="166" height="40"></a><p>NameSift helps founders check a business name against live trademark, domain, social and state records before they build on it.</p><span class="statuspill" id="statusPill"><i></i><b id="statusText">Free checks open</b></span></div>
 <nav class="foot-cols" aria-label="Footer"><div><h4>Product</h4><a href="/">Check a name</a><a href="/how-it-works">How it works</a><a href="/how-we-check">How we check</a><a href="/library">Your library</a><a href="/rejected">Rejected names</a><a href="/android" class="apklink">ICON_SMALLAndroid app</a><a href="/login">Log in</a><a href="/settings">Settings</a></div>
 <div><h4>Research</h4><a href="/search">Search</a><a href="/industries">Industries</a><a href="/states">State registries</a><a href="/guides">Naming guides</a><a href="/sample-report">Sample report</a><a href="/help">Help</a></div>
-<div><h4>Plans</h4><a href="/pricing">Pricing</a><a href="/plans/starter">Starter</a><a href="/plans/pro">Pro</a><a href="/plans/full-report">Full report <em data-soon="report">Coming soon</em></a><a href="/restore">Restore a purchase</a></div>
+<div><h4>Plans</h4><a href="/pricing">Pricing</a><a href="/plans/starter">Starter</a><a href="/plans/pro">Pro</a><a href="/plans/full-report">Full report</a><a href="/restore">Restore a purchase</a></div>
 <div><h4>Company</h4><a href="/about">About</a><a href="/contact">Contact</a><a href="/waitlist">Product news</a><a href="https://jecigroup.co" rel="noopener">JECI Group ↗</a></div>
 <div><h4>Policies</h4><a href="/terms">Terms</a><a href="/privacy">Privacy</a><a href="/refunds">Refunds</a></div></nav></div>
 <div class="foot-bar"><span>© 2026 JECI Group, LLC. NameSift™ is a JECI Group product.</span><span>Screening information only. Not legal advice or trademark clearance.</span></div>
@@ -105,27 +105,26 @@ BILLING = '<div class="billing" hidden><button type="button" data-bill="month" a
 
 PLANS = {
     "starter": {
-        "name": "Starter", "month": "$19", "year": "$190",
-        "line": "50 name checks a month. Save to your Library and download PDF reports.",
+        "name": "Starter", "month": "$7.99", "year": "$79.90",
+        "line": "50 name checks a month. Save to your Library, download PDF reports and keep 2 brand projects.",
         "points": [
             "50 name checks a month",
             "Every check runs domains, live USPTO marks in every class, social handles and state registry links",
             "Plus registered companies worldwide and US SEC filers with the same name",
             "Save checks to your Library, saved on this device",
             "Download a PDF report of any check to share",
+            "Group checks into up to 2 brand projects, with a PDF for a whole project",
             "Keep up to 200 rejected names with the reasons, plus a PDF of the list",
         ],
     },
     "pro": {
-        "name": "Pro", "month": "$49", "year": "$490",
-        "line": "Name checks with no monthly cap, with fair use. Five brand projects and priority runs.",
+        "name": "Pro", "month": "$14.99", "year": "$149.90",
+        "line": "Name checks with no monthly cap, with fair use. Five brand projects and deeper checks on every name.",
         "points": [
-            "Name checks with no monthly cap, with fair use",
+            "Name checks with no monthly cap. Fair use means the names you're really weighing for your own business or clients. Automated bulk runs and reselling results aren't covered.",
             "Everything in Starter: Library and PDF reports",
-            "Deeper checks on 200 names a month: sound-alike and plural spellings through USPTO, GitHub, npm, PyPI, WordPress, VS Code and Wikipedia",
-            "Group checks into up to 5 brand projects",
-            "PDF report for a whole project",
-            "Priority runs",
+            "Deeper checks on every name: sound-alike and plural spellings through USPTO, GitHub, npm, PyPI, WordPress, VS Code and Wikipedia",
+            "Group checks into up to 5 brand projects, with a PDF for a whole project",
         ],
     },
 }
@@ -214,8 +213,8 @@ HOME_CARDS = """<section class="wrap section homecards"><div class="eyebrow">Do 
 <a class="card" href="/industries"><b>Industries</b><span>What each of the 45 trademark classes covers, and which ones fit your business.</span><i>Find yours →</i></a>
 <a class="card" href="/states"><b>State registries</b><span>Every state's official business search, and which ones we check for you.</span><i>See states →</i></a>
 <a class="card" href="/sample-report"><b>Sample report</b><span>A full report on a made-up name, so you know what you'll get.</span><i>Open it →</i></a>
-<a class="card" href="/library"><b>Your library</b><span>Save checks and download PDF reports with Starter or Pro. Pro adds brand projects.</span><i>Open library →</i></a>
-<a class="card" href="/pricing"><b>Pricing</b><span>Your first 20 checks each month are free. Starter is $19 a month and Pro is $49 a month, or 2 months free yearly.</span><i>See plans →</i></a>
+<a class="card" href="/library"><b>Your library</b><span>Save checks and download PDF reports with Starter or Pro. Group names into brand projects.</span><i>Open library →</i></a>
+<a class="card" href="/pricing"><b>Pricing</b><span>Your first 20 checks each month are free. Starter is $7.99 a month and Pro is $14.99 a month, or 2 months free yearly.</span><i>See plans →</i></a>
 <a class="card" href="/how-it-works"><b>How it works</b><span>What each check asks, what it can tell you, and what it can't.</span><i>Read more →</i></a>
 </div></section>
 """
@@ -375,11 +374,11 @@ COMPARE = [
     ("Trademarks in all 45 classes", "✓", "✓", "✓"),
     ("Domains, handles, App Store, states", "✓", "✓", "✓"),
     ("Registered companies and SEC filers", "", "✓", "✓"),
-    ("Sound-alikes, plurals and code sites", "", "", "200 names a month"),
+    ("Sound-alikes, plurals and code sites", "", "", "✓"),
     ("Save reports to your Library", "", "✓", "✓"),
     ("PDF reports", "", "✓", "✓"),
     ("Ruled out names kept", "10", "200", "200"),
-    ("Brand projects", "", "", "5"),
+    ("Brand projects", "", "2", "5"),
 ]
 
 
@@ -406,7 +405,7 @@ LIB_MORE = ('<section class="wrap section libmore"><div class="eyebrow">What a s
     '<li><b>Reopens any time.</b> The full report comes back, even with no signal in the app.</li>'
     '<li><b>Lines names up.</b> Filter by result, sort by date or name, and see what\'s still in the running.</li>'
     '<li><b>Travels.</b> Send a PDF to a partner, client or attorney.</li>'
-    '<li><b>Stays sorted.</b> Pro groups names into up to 5 brand projects.</li></ul>'
+    '<li><b>Stays sorted.</b> Group names into brand projects: up to 2 on Starter, 5 on Pro.</li></ul>'
     '<div class="ctarow"><a class="startcta dark" href="/sample-report">See a sample report →</a><a class="startcta ghost" href="/">Check a name →</a></div></section>\n')
 
 PAID_NOTE = '<div class="paidnote" id="paidNote" role="status" hidden><div class="wrap"><strong>Payment received. Thank you.</strong> Stripe has emailed your receipt. Open <a href="/login">Account</a> to see your plan on this device. <button type="button" id="paidClose" aria-label="Close">×</button></div></div>\n'
@@ -473,7 +472,7 @@ PAGES = [
     {
         "path": "/pricing", "file": "pages/pricing.html",
         "title": "Pricing — NameSift",
-        "desc": "NameSift pricing: first check free, Starter $19 a month, Pro $49 a month, Full report $29 one time.",
+        "desc": "NameSift pricing: 20 free checks a month, Starter $7.99 a month, Pro $14.99 a month, Full report $29 one time.",
         "body": page_head("Pricing", "Start free. Go deeper when you need to.", "20 checks a month are free. Starter, Pro and the $29 Full report check out through Stripe.")
         + '<section class="section pricing"><div class="wrap">' + BILLING + PRICE_LINE
         + '<p class="pnav"><a href="/login">Paid already? Log in →</a><a href="/waitlist">Get product news →</a></p>'
@@ -482,13 +481,13 @@ PAGES = [
     {
         "path": "/plans/starter", "file": "pages/plans-starter.html",
         "title": "Starter plan — NameSift",
-        "desc": "NameSift Starter: $19 a month or $190 a year. 50 name checks a month, Library and PDF reports.",
+        "desc": "NameSift Starter: $7.99 a month or $79.90 a year. 50 name checks a month, Library, PDF reports and two brand projects.",
         "body": plan_page("starter"),
     },
     {
         "path": "/plans/pro", "file": "pages/plans-pro.html",
         "title": "Pro plan — NameSift",
-        "desc": "NameSift Pro: $49 a month or $490 a year. Name checks with no monthly cap, five brand projects, priority runs.",
+        "desc": "NameSift Pro: $14.99 a month or $149.90 a year. Name checks with no monthly cap, five brand projects, deeper checks on every name.",
         "body": plan_page("pro"),
     },
     {
@@ -652,7 +651,7 @@ POLICY_PAGES = [
             ("Who we are", ["NameSift is a software product from JECI Group, LLC (\"we\"). It runs at brandstorm.jecigroup.co."]),
             ("What NameSift does", ["NameSift checks a name you type against public sources: USPTO trademark records, domain names, social media handles, Apple App Store listings and some state business registries. It shows what those sources said at the time of the check.",
                 "NameSift is screening information only. It is not legal advice, a trademark clearance opinion or a promise that a name is free to use or register. Sources can be incomplete, slow to update or unavailable, and when a source doesn't answer we say so instead of guessing. Talk to a trademark attorney before you file, rename or launch."]),
-            ("Plans and limits", ["The Free plan includes 20 name checks a month. Starter ($19 a month or $190 a year) includes 50 checks a month plus your Library and PDF reports. Pro ($49 a month or $490 a year) has no monthly check cap, with fair use, and adds brand projects. The Pricing page shows the current plans.",
+            ("Plans and limits", ["The Free plan includes 20 name checks a month. Starter ($7.99 a month or $79.90 a year) includes 50 checks a month plus your Library, PDF reports and 2 brand projects. Pro ($14.99 a month or $149.90 a year) has no monthly check cap, with the fair use described below, and up to 5 brand projects. The Pricing page shows the current plans.",
                 "Every plan has a short per-minute limit to keep the service fast for everyone."]),
             ("Billing", ["Stripe processes payments. Paid plans renew automatically each month or year until you cancel. Prices are in US dollars.",
                 "You can cancel anytime by contacting us from the email you paid with at " + contact_line() + ". Your plan stays on until the end of the period you paid for. Refunds follow our <a href=\"/refunds\">Refund policy</a>."]),

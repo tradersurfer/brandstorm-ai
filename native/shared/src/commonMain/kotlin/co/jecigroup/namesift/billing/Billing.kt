@@ -35,10 +35,10 @@ interface BillingGateway {
 object Catalog {
     // Prices from the website's Plans page (Dec 2026). Yearly = 2 months free.
     val ALL = listOf(
-        Offer("starter_month", "starter", "Starter", "$19", "a month", "50 checks a month, Library, PDF reports"),
-        Offer("starter_year", "starter", "Starter", "$190", "a year", "2 months free"),
-        Offer("pro_month", "pro", "Pro", "$49", "a month", "No monthly cap, Library, PDF reports, 5 brand projects"),
-        Offer("pro_year", "pro", "Pro", "$490", "a year", "2 months free"),
+        Offer("starter_month", "starter", "Starter", "$7.99", "a month", "50 checks a month, Library, PDF reports, 2 brand projects"),
+        Offer("starter_year", "starter", "Starter", "$79.90", "a year", "2 months free"),
+        Offer("pro_month", "pro", "Pro", "$14.99", "a month", "No monthly cap, Library, PDF reports, 5 brand projects"),
+        Offer("pro_year", "pro", "Pro", "$149.90", "a year", "2 months free"),
     )
 }
 

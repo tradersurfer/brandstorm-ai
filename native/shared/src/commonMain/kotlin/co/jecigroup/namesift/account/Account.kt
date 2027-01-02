@@ -7,7 +7,7 @@ import co.jecigroup.namesift.api.PlansInfo
 import co.jecigroup.namesift.storage.KeyValueStore
 import kotlinx.serialization.Serializable
 
-/** Paid features: library (Starter, Pro), pdf (Starter, Pro, Full Report), projects (Pro). */
+/** Paid features: library (Starter, Pro), pdf (Starter, Pro, Full Report), projects (Starter 2, Pro 5). */
 object Feature {
     const val LIBRARY = "library"
     const val PDF = "pdf"
@@ -46,6 +46,13 @@ class AccountRepo(private val store: KeyValueStore, private val api: NameSiftApi
         private set
 
     fun canUse(feature: String): Boolean = !plans.gating || feature in plan.features
+
+    /** How many brand projects this plan can hold. */
+    val maxProjects: Int get() = when {
+        !plans.gating || plan.plan == "pro" -> 5
+        canUse(Feature.PROJECTS) -> 2
+        else -> 0
+    }
 
     val session: String? get() = plan.session
 

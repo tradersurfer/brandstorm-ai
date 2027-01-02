@@ -42,7 +42,7 @@ TOLERANCE = 300  # seconds a webhook signature stays valid
 LIVE_STATUSES = {"active", "trialing"}
 FEATURES = {
     "pro": ["library", "pdf", "projects"],
-    "starter": ["library", "pdf"],
+    "starter": ["library", "pdf", "projects"],  # up to 2 projects; the device keeps the count
     "report": ["pdf"],
     "none": [],
 }

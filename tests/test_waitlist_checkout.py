@@ -73,7 +73,7 @@ def test_no_hash_links_and_every_page_has_its_own_url():
         assert os.path.exists(dest.lstrip("/")), dest
         html = open(dest.lstrip("/")).read()
         assert html.count("<title>") == 1 and 'name="description"' in html
-        assert '<link rel="canonical" href="https://brandstorm.jecigroup.co%s">' % route in html
+        assert '<link rel="canonical" href="https://namesift.jecigroup.co%s">' % route in html
     titles = [re.search(r"<title>(.*?)</title>", open(f).read()).group(1) for f in ["web/index.html"] + glob.glob("web/pages/*.html")]
     assert len(titles) == len(set(titles))
     # every internal link points at a real page

@@ -5,7 +5,7 @@
   const root = document.documentElement;
   if (!root.classList.contains('bs-app')) return;
   const C = window.Capacitor || null;
-  const SITE = 'https://brandstorm.jecigroup.co';
+  const SITE = 'https://namesift.jecigroup.co';
 
   function plugin(name) {
     if (!C) return null;

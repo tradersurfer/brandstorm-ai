@@ -61,8 +61,8 @@ def test_session_follows_plan_changes():
 
 
 def test_login_email_has_the_link_and_no_other_address():
-    msg = E.login_email("pay@x.com", "https://brandstorm.jecigroup.co/login?token=abc")
-    assert "https://brandstorm.jecigroup.co/login?token=abc" in msg["text"]
+    msg = E.login_email("pay@x.com", "https://namesift.jecigroup.co/login?token=abc")
+    assert "https://namesift.jecigroup.co/login?token=abc" in msg["text"]
     assert msg["html"].count("https://") == 1
     assert "15 minutes" in msg["text"]
 

@@ -11,7 +11,7 @@ object Copy {
 
     const val DISCLAIMER = "Screening information only. Not legal advice or trademark clearance."
 
-    const val SITE = "https://brandstorm.jecigroup.co"
+    const val SITE = "https://namesift.jecigroup.co"
     const val SUPPORT_URL = "$SITE/contact"
     const val PRIVACY_URL = "$SITE/privacy"
     const val TERMS_URL = "$SITE/terms"

@@ -135,6 +135,7 @@ class CoreTest {
     @Test
     fun loginTokenFromLinkOrPaste() {
         val tok = "A".repeat(43)
+        assertEquals(tok, AccountRepo.tokenFrom("https://namesift.jecigroup.co/login?token=$tok"))
         assertEquals(tok, AccountRepo.tokenFrom("https://brandstorm.jecigroup.co/login?token=$tok"))
         assertEquals(tok, AccountRepo.tokenFrom("  $tok "))
         assertNull(AccountRepo.tokenFrom("hello"))
@@ -176,7 +177,7 @@ class CheckoutLoginTest {
             else respond("""{"plan":"starter","features":["library","pdf"],"session":"${"k".repeat(40)}"}""", HttpStatusCode.OK, headersOf(HttpHeaders.ContentType, "application/json"))
         }
         val core = NameSiftCore(MemoryStore(), { 9L }, engine, "https://example.test")
-        val res = core.account.finishLogin("https://brandstorm.jecigroup.co/login?checkout=cs_live_abcdefghijklmn", wait = {})
+        val res = core.account.finishLogin("https://namesift.jecigroup.co/login?checkout=cs_live_abcdefghijklmn", wait = {})
         assertIs<ApiResult.Ok<*>>(res)
         assertEquals(3, calls)
         assertEquals("Starter", core.account.plan.planName)

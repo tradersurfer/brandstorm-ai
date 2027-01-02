@@ -49,10 +49,15 @@ class MainActivity : ComponentActivity() {
     /** An emailed log in link or the Stripe checkout return opened the app. */
     private fun handle(intent: Intent?) {
         val data = intent?.data ?: return
-        if (intent.action != Intent.ACTION_VIEW || data.host != "brandstorm.jecigroup.co" || data.path != "/login") return
+        if (intent.action != Intent.ACTION_VIEW || data.host !in LOGIN_HOSTS || data.path != "/login") return
         if (data.getQueryParameter("token") != null || data.getQueryParameter("checkout") != null) {
             vm.finishLogin(data.toString())
             openAccount = true
         }
+    }
+
+    private companion object {
+        /** The site's address, and its first one, which older emails and checkout links still use. */
+        val LOGIN_HOSTS = setOf("namesift.jecigroup.co", "brandstorm.jecigroup.co")
     }
 }

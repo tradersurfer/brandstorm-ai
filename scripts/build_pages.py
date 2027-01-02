@@ -16,7 +16,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, "scripts"))
 import content as C  # noqa: E402  (industries, classes, states, guides, help, sample)
 
-SITE = "https://brandstorm.jecigroup.co"
+SITE = "https://namesift.jecigroup.co"
 # Support inbox shown on Contact, Terms, Privacy and Refunds. Empty until the
 # owner picks the address; pages then say the inbox is being set up.
 CONTACT_EMAIL = "support@jecigroup.co"
@@ -648,7 +648,7 @@ POLICY_PAGES = [
         "desc": "The terms for using NameSift, the business name screening tool from JECI Group.",
         "body": lambda: policy_body("Policies", "Terms of use.",
             "The plain rules for using NameSift. By running a check or buying a plan, you agree to them.", [
-            ("Who we are", ["NameSift is a software product from JECI Group, LLC (\"we\"). It runs at brandstorm.jecigroup.co."]),
+            ("Who we are", ["NameSift is a software product from JECI Group, LLC (\"we\"). It runs at namesift.jecigroup.co."]),
             ("What NameSift does", ["NameSift checks a name you type against public sources: USPTO trademark records, domain names, social media handles, Apple App Store listings and some state business registries. It shows what those sources said at the time of the check.",
                 "NameSift is screening information only. It is not legal advice, a trademark clearance opinion or a promise that a name is free to use or register. Sources can be incomplete, slow to update or unavailable, and when a source doesn't answer we say so instead of guessing. Talk to a trademark attorney before you file, rename or launch."]),
             ("Plans and limits", ["The Free plan includes 20 name checks a month. Starter ($7.99 a month or $79.90 a year) includes 50 checks a month plus your Library, PDF reports and 2 brand projects. Pro ($14.99 a month or $149.90 a year) has no monthly check cap, with the fair use described below, and up to 5 brand projects. The Pricing page shows the current plans.",
@@ -718,21 +718,21 @@ APP_HEAD = (
 def render(pg):
     path = pg["path"]
     canon = SITE + ("" if path == "/" else path)
-    scripts = ["/web/site.js"] + pg.get("scripts", []) + ["/web/app.js"]
+    scripts = ["/web/move.js", "/web/site.js"] + pg.get("scripts", []) + ["/web/app.js"]
     return (
         '<!doctype html>\n<html lang="en">\n<head>\n<meta charset="utf-8">\n'
         '<meta name="viewport" content="width=device-width,initial-scale=1">\n'
         '<meta name="theme-color" content="#f1f0eb">\n'
         '<title>%s</title>\n<meta name="description" content="%s">\n'
         '<link rel="canonical" href="%s">\n'
-        '<meta property="og:title" content="%s">\n<meta property="og:description" content="%s">\n<meta property="og:url" content="%s">\n<meta property="og:image" content="https://brandstorm.jecigroup.co/assets/namesift-og.png">\n<meta name="twitter:card" content="summary_large_image">\n'
+        '<meta property="og:title" content="%s">\n<meta property="og:description" content="%s">\n<meta property="og:url" content="%s">\n<meta property="og:image" content="%s/assets/namesift-og.png">\n<meta name="twitter:card" content="summary_large_image">\n'
         '<link rel="manifest" href="/web/manifest.webmanifest">\n'
         '<link rel="icon" href="/favicon.ico" sizes="any">\n<link rel="icon" href="/web/icon.svg" type="image/svg+xml">\n'
         '<link rel="apple-touch-icon" href="/web/icons/apple-touch-icon.png">\n'
         '%s'
         '<link rel="stylesheet" href="/web/results.css">\n<link rel="stylesheet" href="/web/site.css">\n<link rel="stylesheet" href="/web/app.css">\n'
         '</head>\n<body>\n<!-- Built by scripts/build_pages.py from web/partials. Edit those, then rebuild. -->\n'
-        % (pg["title"], pg["desc"], canon, pg["title"], pg["desc"], canon, APP_HEAD)
+        % (pg["title"], pg["desc"], canon, pg["title"], pg["desc"], canon, SITE, APP_HEAD)
         + pg.get("top", "") + header(path) + "<main>\n" + pg["body"] + "</main>\n" + FOOTER
         + '<div id="bsPrint"></div>\n'
         + "".join('<script src="%s"></script>\n' % s for s in scripts)

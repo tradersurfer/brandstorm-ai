@@ -34,6 +34,7 @@
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />
                 <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="https" android:host="namesift.jecigroup.co" android:path="/login" />
                 <data android:scheme="https" android:host="brandstorm.jecigroup.co" android:path="/login" />
             </intent-filter>
         </activity>

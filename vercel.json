@@ -173,6 +173,10 @@
     {
       "source": "/download/BrandStorm.apk",
       "destination": "/web/downloads/NameSift.apk"
+    },
+    {
+      "source": "/move",
+      "destination": "/web/move.html"
     }
   ],
   "headers": [
@@ -235,9 +239,40 @@
           "value": "text/javascript; charset=utf-8"
         }
       ]
+    },
+    {
+      "source": "/move",
+      "headers": [
+        {
+          "key": "Content-Security-Policy",
+          "value": "frame-ancestors https://namesift.jecigroup.co"
+        },
+        {
+          "key": "Cache-Control",
+          "value": "no-cache"
+        }
+      ]
     }
   ],
   "redirects": [
+    {
+      "source": "/((?!api/|web/|assets/|download/|move$|sw\\.js$|favicon\\.ico$|apple-touch-icon\\.png$|\\.well-known/).*)",
+      "has": [
+        {
+          "type": "host",
+          "value": "brandstorm.jecigroup.co"
+        }
+      ],
+      "missing": [
+        {
+          "type": "header",
+          "key": "user-agent",
+          "value": ".*(BrandStormApp/|NameSiftApp/|; wv\\)).*"
+        }
+      ],
+      "destination": "https://namesift.jecigroup.co/$1",
+      "permanent": false
+    },
     {
       "source": "/web/index.html",
       "destination": "/",

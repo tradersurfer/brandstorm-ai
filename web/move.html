@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>NameSift has a new address</title>
+</head>
+<body>
+<p>NameSift is now at <a href="https://namesift.jecigroup.co">namesift.jecigroup.co</a>.</p>
+<script>
+/* Opened in a hidden frame by web/move.js. Hands what this browser saved at the old address
+   to the new address only (the second argument of postMessage), then clears it once the new
+   address says it has it. Nothing goes to a server. */
+(function () {
+  var NEW = 'https://namesift.jecigroup.co';
+  var KEYS = ['brandstorm.library.v1', 'brandstorm.rejected.v1', 'brandstorm.plan.v1', 'namesift.settings.v1'];
+  if (window.parent === window || location.origin === NEW) return;
+  var saved = {};
+  try { KEYS.forEach(function (k) { var v = localStorage.getItem(k); if (v) saved[k] = v; }); } catch (_) { return; }
+  window.addEventListener('message', function (e) {
+    if (e.origin !== NEW || e.source !== window.parent || !e.data || e.data.type !== 'namesift-moved') return;
+    try { KEYS.forEach(function (k) { localStorage.removeItem(k); }); } catch (_) { /* stays as a spare copy */ }
+  });
+  window.parent.postMessage({ type: 'namesift-move', saved: saved }, NEW);
+})();
+</script>
+</body>
+</html>

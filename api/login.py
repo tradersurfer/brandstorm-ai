@@ -21,7 +21,7 @@ except ImportError:
     from _common import read_json, send_json, rate_limited
     import _entitle as E
 
-SITE = "https://brandstorm.jecigroup.co"
+SITE = "https://namesift.jecigroup.co"
 
 
 class handler(BaseHTTPRequestHandler):

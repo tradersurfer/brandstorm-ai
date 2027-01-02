@@ -1,4 +1,4 @@
-# BrandStorm web (v0.4) — brandstorm.jecigroup.co
+# BrandStorm web (v0.4) — namesift.jecigroup.co
 
 The web version runs on Vercel as static files plus two Python
 serverless functions. It reuses the same stdlib-only core as the CLI
@@ -38,9 +38,13 @@ and Hermes plugin; nothing is forked.
 
 ## Live setup (Dec 18, 2026)
 
-1. Vercel project `brandstorm`, domain `brandstorm.jecigroup.co`.
-2. jecigroup.co DNS is at Namecheap: a CNAME `brandstorm` points to
-   the target Vercel shows for the domain.
+1. Vercel project `brandstorm`, domain `namesift.jecigroup.co`.
+2. jecigroup.co DNS is at Namecheap: CNAMEs `namesift` and `brandstorm` point to
+   the targets Vercel shows for each domain.
+   `brandstorm.jecigroup.co` is the first address. It stays on the project: its pages
+   redirect to the new one (`vercel.json`), while `/api/`, `/download/` and the older
+   phone apps keep working there. `/move` hands what a browser saved there to the new
+   address once (`web/move.js`).
 3. Rate limit: `api/_common.py` allows 10 checks and 3 storms a minute
    per IP on each serverless instance. A Vercel firewall rule on
    `/api/*` is the stronger layer; the API refused to create one from

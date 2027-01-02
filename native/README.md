@@ -51,6 +51,6 @@ The app id is `co.jecigroup.namesift`, so it installs next to the current web-wr
 
 ## Deep links
 
-Log in links and the checkout return (`https://brandstorm.jecigroup.co/login?token=…`
+Log in links and the checkout return (`https://namesift.jecigroup.co/login?token=…`
 or `?checkout=cs_…`) open the app once the site serves `/.well-known/assetlinks.json`
 for this app's signing key. Until then, the Account tab takes a pasted link.

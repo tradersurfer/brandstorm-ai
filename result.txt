@@ -1,0 +1,6 @@
+FAILED:
+- didn't see “What to do next”
+- didn't see “For: Restaurants and catering”
+- didn't see “Read it for one industry”
+- didn't see “checks used this month”
+- GET STARTER didn't open Stripe checkout
